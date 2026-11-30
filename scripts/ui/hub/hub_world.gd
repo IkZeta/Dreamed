@@ -55,6 +55,8 @@ var _wardrobe: HubWardrobe
 var _museum: HubMuseum
 var _stones: Array[Vector4] = []
 var _poof_t := 0.0     # x, y, sprite, fase / x, y, sprite, phase
+## Cosas pintadas en el suelo de las islas, por encima de su textura (HubDecor) / Things painted on the islands' floors, over their texture (HubDecor)
+var floor_painters: Array[Callable] = []
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -252,6 +254,10 @@ func _build() -> void:
 			"lilkey": _build_lilkey()
 			"lynx": _build_lynx()
 			"luna": _build_luna()
+	# Decorado extra de las islas (va aparte) / Extra island set dressing (kept apart)
+	var decor := HubDecor.new(self)
+	for id in _isles:
+		decor.build(id)
 	_plan_visits()
 
 ## Puente de piedras flotantes de una isla a otra / Bridge of floating stones from one island to another
@@ -1630,6 +1636,8 @@ func draw_ground(ci: CanvasItem) -> void:
 		var tex := Sprites.tex("hub_isle_" + id)
 		var bob := roundf(sin(_t * 0.6 + float(id.length())) * 0.0)
 		ci.draw_texture(tex, d["pos"] + d["offset"] + Vector2(0, bob))
+	for fp in floor_painters:
+		fp.call(ci)
 	# Puentes: piedras que flotan y un hilo de luz / Bridges: floating stones and a thread of light
 	for b in _bridges:
 		var col: Color = b["aura"]
