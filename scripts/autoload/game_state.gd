@@ -682,7 +682,7 @@ func pick_offer() -> Array[String]:
 	var out: Array[String] = []
 	if GUIDE_COMBOS and active_combos().is_empty():
 		for g in pool:
-			if g in ["magnus", "duo"]:
+			if g in ["magnus", "duo"] or _rival_taken(g):
 				continue
 			var hit := false
 			for w in weapons():
@@ -715,7 +715,22 @@ func _giver_weight(g: String) -> float:
 		return 1.0
 	if g == "duo":
 		return 6.0
-	return 1.0 + (stat("luck") / 20.0 if best_level(g) > 0 else 0.0)
+	var w := 1.0 + (stat("luck") / 20.0 if best_level(g) > 0 else 0.0)
+	if _rival_taken(g):
+		w *= RIVAL_WEIGHT
+	return w
+
+
+## Stolk y Doc juntos se compensan demasiado bien (Doc devuelve la vida que quita Stolk): si ya
+## llevas a uno y aún no al otro, el otro sale bastante menos. Si ya llevas a los dos, normal.
+## Stolk and Doc together cover each other too well (Doc gives back the health Stolk takes): if you
+## already have one and not yet the other, the other shows up a lot less. With both, back to normal.
+const RIVALS := {"stolk": "doc", "doc": "stolk"}
+const RIVAL_WEIGHT := 0.3
+
+
+func _rival_taken(g: String) -> bool:
+	return RIVALS.has(g) and best_level(g) == 0 and best_level(RIVALS[g]) > 0
 
 
 ## --- Mejoras dúo / Duo upgrades -------------------------------------------------------
