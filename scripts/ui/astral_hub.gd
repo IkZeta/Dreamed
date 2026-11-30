@@ -260,6 +260,9 @@ func _prompt_text(spot: Dictionary) -> String:
 			if not GameState.weapon_unlocked(spot["id"]):
 				return ""
 			if GameState.selected_character == spot["id"]:
+				var n := Mastery.done_count(spot["id"])
+				if n > 0:
+					return Settings.controls_text(tr("HUB_RECOLOR")) % [Mastery.skin(spot["id"]) + 1, n + 1]
 				return tr("HUB_WORN")
 			return Settings.controls_text(tr("HUB_WEAR"))
 	return Settings.controls_text(tr("HUB_LOOK"))
@@ -280,13 +283,18 @@ func _place_card(spot: Dictionary) -> void:
 
 
 ## La carta del pijama sale al acercarte a su soporte / The pajama card appears when you walk up to its stand
+var _card_skin := 0
+
+
 func _update_card(spot: Dictionary) -> void:
 	var id: String = spot["id"] if not spot.is_empty() and spot["kind"] == "pajama" else ""
 	var worn := id != "" and GameState.selected_character == id
-	if id == _card_id and worn == _card_worn:
+	var skin := Mastery.skin(id) if id != "" else 0
+	if id == _card_id and worn == _card_worn and skin == _card_skin:
 		return
 	_card_id = id
 	_card_worn = worn
+	_card_skin = skin
 	for c in _card_slot.get_children():
 		c.queue_free()
 	if id == "":
@@ -449,7 +457,14 @@ func _open_album() -> void:
 
 ## Ponerse un pijama del armario / Put on a pajama from the wardrobe
 func _wear(id: String) -> void:
-	if not GameState.weapon_unlocked(id) or GameState.selected_character == id:
+	if not GameState.weapon_unlocked(id):
+		return
+	# Ya puesto: con colores de maestría ganados, F cambia de color / Already worn: with mastery colours earned, F switches colour
+	if GameState.selected_character == id:
+		if Mastery.done_count(id) > 0:
+			Mastery.cycle_skin(id)
+			Audio.play("fluff", -8.0)
+			_world.poof()
 		return
 	GameState.selected_character = id
 	Audio.play("pickup", -6.0)

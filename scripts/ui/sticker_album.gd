@@ -32,6 +32,8 @@ static func all() -> Array:
 		out.append(["duo", id])
 	for g: String in GameState.GIVERS:
 		out.append(["legend", g])
+	for n in range(1, DiaryPage.COUNT + 1):
+		out.append(["page", str(n)])
 	return out
 
 
@@ -47,6 +49,7 @@ static func sticker_name(kind: String, id: String) -> String:
 	match kind:
 		"combo": return tr_s("COMBO_%s_NAME" % id.to_upper())
 		"duo": return tr_s("DUO_%s_NAME" % id.to_upper())
+		"page": return tr_s("DIARY_PAGE_TITLE") % int(id)
 	return tr_s("STICKER_LEGEND_NAME").format({"who": tr_s("GIVER_%s_NAME" % id.to_upper())})
 
 
@@ -89,7 +92,7 @@ func _build() -> void:
 	v.add_child(head)
 	var sub := UITheme.label("ALBUM_SUB", 18, Color(INK, 0.65), "italic")
 	v.add_child(sub)
-	for section in [["combo", "ALBUM_COMBOS"], ["duo", "ALBUM_DUOS"], ["legend", "ALBUM_LEGENDS"]]:
+	for section in [["combo", "ALBUM_COMBOS"], ["duo", "ALBUM_DUOS"], ["legend", "ALBUM_LEGENDS"], ["page", "ALBUM_PAGES"]]:
 		v.add_child(UITheme.label(section[1], 20, Color(INK, 0.85), "caps"))
 		var grid := HFlowContainer.new()
 		grid.add_theme_constant_override("h_separation", 10)
@@ -151,6 +154,7 @@ func _show(kind: String, id: String) -> void:
 		match kind:
 			"combo": desc = tr("COMBO_%s_DESC" % id.to_upper())
 			"duo": desc = UpgradeText.duo_desc(id)
+			"page": desc = "«%s»" % tr("DIARY_PAGE_%s" % id)
 			_: desc = tr("STICKER_LEGEND_DESC").format({"who": tr("GIVER_%s_NAME" % id.to_upper())})
 		Keywords.set_text(_desc, desc)
 		return
@@ -158,6 +162,8 @@ func _show(kind: String, id: String) -> void:
 	match kind:
 		"combo":
 			Keywords.set_text(_desc, tr("ALBUM_HINT_COMBO"))
+		"page":
+			Keywords.set_text(_desc, tr("ALBUM_HINT_PAGE"))
 		"duo":
 			var d: Dictionary = GameState.DUOS[id]
 			Keywords.set_text(_desc, tr("ALBUM_HINT_DUO").format({"a": tr("GIVER_%s_NAME" % String(d["a"]).to_upper()), "b": tr("GIVER_%s_NAME" % String(d["b"]).to_upper()),
@@ -191,7 +197,7 @@ class Sticker extends Control:
 	func _ready() -> void:
 		rotation = randf_range(-0.12, 0.12)
 		pivot_offset = Vector2(42, 42)
-		if got and kind != "combo":
+		if got and kind != "combo" and kind != "page":
 			_mask = Control.new()
 			_mask.mouse_filter = MOUSE_FILTER_IGNORE
 			_mask.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
@@ -216,6 +222,16 @@ class Sticker extends Control:
 			_dashed(c, R, Color(StickerAlbum.INK, 0.35))
 			draw_circle(c, R - 3.0, Color(StickerAlbum.INK, 0.06))
 			draw_string(UITheme.font("display"), c + Vector2(-9, 12), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color(StickerAlbum.INK, 0.35))
+			return
+		if kind == "page":
+			# Hoja de cuaderno pegada con celo y su número / Notebook sheet taped down, with its number
+			var sheet := Rect2(c - Vector2(24, 30), Vector2(48, 60))
+			draw_rect(sheet, Color("f4ecd8"))
+			for k in 6:
+				draw_line(Vector2(sheet.position.x + 4, sheet.position.y + 12 + k * 8), Vector2(sheet.end.x - 4, sheet.position.y + 12 + k * 8), Color("8fa8d8", 0.7), 1.0)
+			draw_line(Vector2(sheet.position.x + 10, sheet.position.y + 2), Vector2(sheet.position.x + 10, sheet.end.y - 2), Color("e88a8a", 0.8), 1.0)
+			draw_rect(Rect2(c + Vector2(-12, -34), Vector2(24, 8)), Color(1.0, 0.95, 0.7, 0.6))
+			draw_string(UITheme.font("display"), c + Vector2(-8 if int(id) < 10 else -14, 14), id, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, StickerAlbum.INK)
 			return
 		if kind == "combo":
 			var pts := PackedVector2Array()

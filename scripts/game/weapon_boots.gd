@@ -180,6 +180,8 @@ func _spin_attack() -> void:
 	for s: Node in run.world.get_children():
 		if s is EnemyShot and not (s as EnemyShot).reflected and (s as EnemyShot).global_position.distance_to(origin()) < r + 20.0:
 			(s as EnemyShot).reflect(nearest(600.0))
+			if primary:
+				Mastery.note("reflect")
 	_timer = cooldown * 1.3
 	swung()
 	Audio.play("swing", -3.0, 0.1)

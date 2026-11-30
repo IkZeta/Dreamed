@@ -285,6 +285,28 @@ PAJAMAS = {
 }
 
 
+## Colores de maestría: tres variantes por pijama (mismo estampado), que se ganan con los objetivos
+## de Mastery (scripts/data/mastery.gd). base, estampado, ribete, zapatillas.
+## Mastery colours: three variants per pajama (same print), earned with the Mastery goals.
+## base, pattern, piping, slippers.
+SKINS = {
+    "bat": [("#8f2f3f", "#f4e6d0", "#f4e6d0", "#33457f"), ("#2f6e4a", "#f2e9c8", "#f2e9c8", "#d8a040"), ("#c99a2e", "#fff3c4", "#fff3c4", "#6a3a8a")],
+    "shield": [("#6e8fb4", "#3f5a7c", "#eef3f8", "#3a4e6d"), ("#8fb46e", "#5a7c3f", "#f2f6e9", "#4e6d3a"), ("#d9b24a", "#9c6f1e", "#fff6d8", "#5a3a6d")],
+    "book": [("#5a2b8f", "#ffd6f2", "#ffd6f2", "#341d60"), ("#1f5f5a", "#f6d993", "#f6d993", "#143d3a"), ("#14142a", "#ffe066", "#ffe066", "#c9a02e")],
+    "vacuum": [("#e0a050", "#fff4e0", "#fff4e0", "#8a5a2a"), ("#9a8ad8", "#f4f1ff", "#f4f1ff", "#4e3f8a"), ("#e8c050", "#fffbe6", "#fffbe6", "#a07020")],
+    "finger": [("#1f3a57", "#ffd23c", "#7ff5ff", "#ffd23c"), ("#2a4a2a", "#7fff9a", "#ff7ad9", "#7fff9a"), ("#151515", "#ffd700", "#ffffff", "#ffd700")],
+    "teddy": [("#e0b8c8", "#fff0f6", "#fff0f6", "#a06070"), ("#8fb0d0", "#eef6ff", "#eef6ff", "#4a6a8a"), ("#d8b040", "#fff6d0", "#fff6d0", "#7a5a1a")],
+    "ball": [("#f4f4f8", "#2f5fb3", "#2f5fb3", "#e8283c"), ("#e8283c", "#ffffff", "#ffffff", "#1a1a1a"), ("#1a1a1a", "#ffd23c", "#ffd23c", "#ffd23c")],
+    "laptop": [("#e8e8f0", "#3c7cff", "#3c7cff", "#9aa0c0"), ("#3a1a3a", "#ff7ad9", "#ff7ad9", "#6a3a6a"), ("#0a0a14", "#ffd23c", "#ffd23c", "#c9a02e")],
+    "boots": [("#5a2f2a", "#d8a040", "#e8c070", "#2a1a14"), ("#3a3a4a", "#c0c8d8", "#e0e4f0", "#1a1a24"), ("#6a4a1a", "#ffd870", "#fff0b0", "#3a2a12")],
+    "druid": [("#7a4a2a", "#e8a040", "#f0d8a0", "#3a2a1a"), ("#2a4a6a", "#a8e0f0", "#e0f4ff", "#1a2a3a"), ("#4a2a5a", "#ffd0f0", "#fff0fa", "#2a1a3a")],
+    "yoyo": [("#a8d8f0", "#2a5a7a", "#fbf3dc", "#2a5a7a"), ("#c8f0a8", "#3a6a2a", "#fbf3dc", "#3a6a2a"), ("#ffd870", "#a04a2a", "#fff8e0", "#a04a2a")],
+}
+for _o, _vs in SKINS.items():
+    for _i, (_b, _p, _pi, _sl) in enumerate(_vs):
+        PAJAMAS["%s_s%d" % (_o, _i + 1)] = {"base": _b, "pattern": _p, "piping": _pi, "slippers": _sl, "print": PAJAMAS[_o]["print"]}
+
+
 def pattern_fill(pj, d):
     """Estampado del pijama en pixel art: motivos opacos y gorditos (Kroker se dibuja muy pequeño,
     así que cada motivo mide al menos un píxel y medio), recortados a la forma "d".

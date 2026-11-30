@@ -80,6 +80,7 @@ func hand_pos() -> Vector2:
 func yank(e: Enemy) -> void:
 	if e.is_boss() or not e.can_fall():
 		return
+	e.set_meta("yank_ms", Time.get_ticks_msec())
 	_throws = 0
 	var from := e.global_position
 	var me := player.global_position

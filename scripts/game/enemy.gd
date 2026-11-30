@@ -113,6 +113,10 @@ var burn_pct := 0.0
 var _dot_tick := 0.0
 
 var _fall_t := -1.0          # cayendo por un agujero / falling down a hole
+var _redrop_t := -1.0          # cayendo al sueño de abajo / falling into the dream below
+var _redrop_at := Vector2.ZERO
+var _redrop_mark: Node2D
+var no_drop := false         # se lo ha comido algo: no vuelve a caer / something ate it: it won't drop back
 var _fall_from := Vector2.ZERO
 var _fall_to := Vector2.ZERO
 
@@ -232,6 +236,9 @@ func _physics_process(delta: float) -> void:
 				if not is_boss():
 					scale = Vector2.ONE
 		State.DYING:
+			if _redrop_t >= 0.0:
+				_update_redrop(delta)
+				return
 			if _fall_t >= 0.0:
 				_update_fall(delta)
 				return
@@ -479,6 +486,18 @@ func _start_fall(to: Vector2) -> void:
 		run.on_fall_chain(self, _fall_from)
 	if run.has_method("hole_bonus"):
 		run.hole_bonus(to)
+	# Maestría del pijama / Pajama mastery
+	if not get_meta("eaten", false):
+		Mastery.note("falls")
+		if heavy_t > 0.0:
+			Mastery.note("heavy_falls")
+		if vacuumed:
+			Mastery.note("vacuum_falls")
+		if Time.get_ticks_msec() - int(get_meta("yank_ms", -99999)) < 2500:
+			Mastery.note("yank_falls")
+	var monster := get_tree().get_first_node_in_group("hole_monster") as HoleMonster
+	if monster:
+		monster.on_fall(self, to)
 	_death_sound()
 	run.on_enemy_killed(self)
 	# Tirar enemigos por los agujeros da Realidad Fragmentada / Throwing enemies down holes gives Fragmented Reality
@@ -497,8 +516,121 @@ func _update_fall(delta: float) -> void:
 	if k >= 1.0:
 		run.fx.ring(_fall_to, 16.0, Color("8d7ff0"), 0.4, 2.0)
 		run.fx.ring(_fall_to, 30.0, Color("8d7ff0", 0.5), 0.6, 1.4)
-		queue_free()
+		_fall_t = -1.0
+		if not _start_drop():
+			queue_free()
 	queue_redraw()
+
+
+## --- Caen al sueño de abajo / They fall into the dream below ---------------------------
+## Lo que cae por un agujero no desaparece: es un sueño dentro de otro, así que al rato cae desde
+## el cielo encima del grupo de enemigos más apretado y los aplasta. Avisa con una sombra que crece.
+## What falls down a hole doesn't vanish: it's a dream inside a dream, so a moment later it drops
+## from the sky onto the tightest group of enemies and squashes them. A growing shadow warns first.
+const DROP_HIDDEN := 0.45    # lo que tarda en «atravesar» el sueño / time spent "going through" the dream
+const DROP_FALL := 0.55      # caída visible / visible fall
+const DROP_HEIGHT := 520.0
+const DROP_RADIUS := 78.0
+
+
+func _start_drop() -> bool:
+	if no_drop or is_boss() or preview or statue or not is_instance_valid(run) or run.player == null or GameState.training:
+		return false
+	var best: Node2D = null
+	var best_score := -1.0
+	for e: Node in run.foes():
+		var en := e as Enemy
+		if en == null or en == self or en.state != State.ALIVE or not en.is_targetable():
+			continue
+		if en.global_position.distance_to(run.player.global_position) > 680.0:
+			continue
+		var near := 0.0
+		for o: Node in run.foes():
+			if o != en and o is Enemy and (o as Enemy).state == State.ALIVE and (o as Node2D).global_position.distance_squared_to(en.global_position) < 95.0 * 95.0:
+				near += 1.0
+		var score := near + randf() * 1.5
+		if score > best_score:
+			best_score = score
+			best = en
+	if best == null:
+		return false
+	_redrop_at = run.clamp_to_arena(best.position, radius)
+	_redrop_t = 0.0
+	visible = false
+	rotation = 0.0
+	z_index = 20
+	_redrop_mark = DropMark.new()
+	_redrop_mark.position = _redrop_at
+	(_redrop_mark as DropMark).r = DROP_RADIUS
+	(_redrop_mark as DropMark).src = self
+	run.world.add_child(_redrop_mark)
+	return true
+
+
+func _update_redrop(delta: float) -> void:
+	_redrop_t += delta
+	var total := DROP_HIDDEN + DROP_FALL
+	if is_instance_valid(_redrop_mark):
+		(_redrop_mark as DropMark).k = clampf(_redrop_t / total, 0.0, 1.0)
+	if _redrop_t < DROP_HIDDEN:
+		return
+	var f := clampf((_redrop_t - DROP_HIDDEN) / DROP_FALL, 0.0, 1.0)
+	visible = true
+	_fade = 1.0
+	scale = Vector2.ONE * (0.6 + 0.4 * f)
+	rotation = (1.0 - f) * 4.0 * _facing
+	position = _redrop_at + Vector2(0, -DROP_HEIGHT * (1.0 - f * f))
+	queue_redraw()
+	if f < 1.0:
+		return
+	_redrop_land()
+
+
+func _redrop_land() -> void:
+	position = _redrop_at
+	rotation = 0.0
+	if is_instance_valid(_redrop_mark):
+		_redrop_mark.queue_free()
+	var dmg := clampf(max_hp * 0.35, 5.0, 30.0)
+	var hits := 0
+	for e: Node in run.foes():
+		var en := e as Enemy
+		if en == null or en == self or en.state != State.ALIVE:
+			continue
+		var d := en.global_position - global_position
+		if d.length() < DROP_RADIUS + en.radius:
+			en.hit(dmg, d.normalized() * 380.0 if d.length() > 1.0 else Vector2.RIGHT * 380.0)
+			hits += 1
+	run.fx.shock(global_position, DROP_RADIUS, Color("b48cff"), 0.4, 8.0)
+	run.fx.ring(global_position, DROP_RADIUS * 0.6, Color("ffe3a3"), 0.35, 1.8)
+	run.fx.burst(global_position, FX.DEATH_COLORS.get(bestiary_id, Color("dfe3f0")), true)
+	run.fx.text(global_position + Vector2(0, -60), tr("ENEMY_DROPPED"), Color("d8c4ff"), 20, true)
+	run.shake(4.0)
+	run.punch(0.02)
+	Audio.play_at("heavy_whomp", global_position, -6.0, 0.1)
+	if hits > 0:
+		Progress.add_stat("drop_hits", hits)
+		Progress.tip("drop")
+	queue_free()
+
+
+## La sombra que crece donde va a caer / The shadow growing where it's going to land
+class DropMark extends Node2D:
+	var k := 0.0
+	var r := 70.0
+	var src: Node
+
+	func _process(_d: float) -> void:
+		if not is_instance_valid(src):
+			queue_free()
+			return
+		queue_redraw()
+
+	func _draw() -> void:
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.42))
+		draw_circle(Vector2.ZERO, r * (0.25 + 0.75 * k), Color(0.06, 0.02, 0.14, 0.18 + 0.32 * k))
+		draw_arc(Vector2.ZERO, r, 0.0, TAU, 32, Color(Settings.warning_color(), 0.25 + 0.5 * k), 3.0)
+		draw_arc(Vector2.ZERO, r * k, 0.0, TAU, 32, Color(Settings.warning_color(), 0.6), 2.0)
 
 
 func _ricochet() -> void:
@@ -639,6 +771,7 @@ func _join(o: Enemy) -> void:
 	Audio.play("fluff", -8.0, 0.15)
 	run.fx.ring((global_position + o.global_position) / 2.0 + Vector2(0, -20), 18.0 + 6.0 * merged.size(), Color("f4e9da"), 0.4, 2.0)
 	if merged.size() >= CLUMP_KILL:
+		Mastery.note("clumps")
 		_crush(merged)
 
 

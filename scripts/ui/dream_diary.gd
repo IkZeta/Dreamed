@@ -82,6 +82,10 @@ func _build(won: bool) -> void:
 		for stk: Array in s.new_stickers:
 			st_names.append(StickerAlbum.sticker_name(stk[0], stk[1]))
 		v.add_child(_text("[b]%s[/b] %s." % [tr("DIARY_STICKERS"), ", ".join(st_names)]))
+	# Las páginas perdidas: las encontradas en esta partida y, al ganar con todas, el epílogo
+	# Lost pages: the ones found this run and, winning with all of them, the epilogue
+	if won and DiaryPage.all_found():
+		v.add_child(_text(tr("DIARY_ALL_PAGES")))
 	# Quien más le ayudó, con su frase / Whoever helped most, with their line
 	var best := _best_helper()
 	if best != "":

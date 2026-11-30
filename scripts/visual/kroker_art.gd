@@ -15,6 +15,9 @@ const HAIR := Color("16141f")
 
 ## Pijamas: base, dibujo, ribete, zapatillas y estampado.
 ## Pajamas: base, pattern, piping, slippers and print type.
+## Sufijo del color de maestría que se está dibujando / Suffix of the mastery colour being drawn
+static var _skin := ""
+
 const PAJAMAS := {
 	"": {"base": Color("8e99dc"), "pattern": Color("ffffff"), "piping": Color("2f3a7a"), "slippers": Color("3b3f73"), "print": "plain"},
 	"bat": {"base": Color("33457f"), "pattern": Color("ece6f4"), "piping": Color("ece6f4"), "slippers": Color("c9536b"), "print": "stripes"},
@@ -103,6 +106,9 @@ static func draw(ci: CanvasItem, xf: Transform2D, outfit: String, t: float, opts
 	var breath := 1.0 + sin(t * 1.8) * 0.008
 	_xf = xf * Transform2D(0.0, Vector2(facing, breath), 0.0, Vector2(100.0 - 100.0 * facing, 288.0 * (1.0 - breath)))
 	var o := outfit if PAJAMAS.has(outfit) and outfit != "" else "bat"
+	# Color de maestría elegido en el armario / Mastery colour picked in the wardrobe
+	var skin: int = opts.get("skin", Mastery.skin(o))
+	_skin = "_s%d" % skin if skin > 0 else ""
 	var mod := Sprites.flash_color(flash)
 
 	# Sombra suave en el suelo / Soft ground shadow
@@ -186,11 +192,11 @@ static func draw(ci: CanvasItem, xf: Transform2D, outfit: String, t: float, opts
 	var leg_c := CRAWL_LEG * crawl
 	var leg_sw := sin(cph) * 0.22 * crawl
 	_limb(swing - 1.25 * float(opts.get("kick_l", 0.0)) + leg_c - leg_sw, Vector2(87, 227), lift_l * (1.0 - crawl))
-	Sprites.draw(ci, _sp("kroker_leg_l_" + o), mod)
+	Sprites.draw(ci, _sp("kroker_leg_l_" + o + _skin), mod)
 	if boots:
 		_boot("l", t, thrust, mod)
 	_limb(-swing - 1.25 * float(opts.get("kick_r", 0.0)) + leg_c + leg_sw, Vector2(113, 227), lift_r * (1.0 - crawl))
-	Sprites.draw(ci, _sp("kroker_leg_r_" + o), mod)
+	Sprites.draw(ci, _sp("kroker_leg_r_" + o + _skin), mod)
 	if boots:
 		_boot("r", t, thrust, mod)
 
@@ -199,9 +205,9 @@ static func draw(ci: CanvasItem, xf: Transform2D, outfit: String, t: float, opts
 		_xf = _xf * Transform2D(CRAWL_TILT * crawl, HIP) * Transform2D(0.0, -HIP)
 	# Brazos (detrás del torso) / Arms (behind the torso)
 	_limb(arm_l, SH_L)
-	Sprites.draw(ci, _sp("kroker_arm_l_" + o), mod)
+	Sprites.draw(ci, _sp("kroker_arm_l_" + o + _skin), mod)
 	_limb(arm_r, SH_R)
-	Sprites.draw(ci, _sp("kroker_arm_r_" + o), mod)
+	Sprites.draw(ci, _sp("kroker_arm_r_" + o + _skin), mod)
 	_use(Transform2D.IDENTITY)
 
 	# En la mano izquierda, todo menos la almohada y el oso va por detrás del cuerpo
@@ -218,7 +224,7 @@ static func draw(ci: CanvasItem, xf: Transform2D, outfit: String, t: float, opts
 		_use(Transform2D.IDENTITY)
 
 	# Pijama / Pajamas
-	Sprites.draw(ci, _sp("kroker_torso_" + o), mod)
+	Sprites.draw(ci, _sp("kroker_torso_" + o + _skin), mod)
 	# Collar de druida al cuello (el colgante brilla del color de la forma)
 	# Druid collar around the neck (the pendant glows in the form's colour)
 	var druid_col: Color = opts.get("druid", Color(0, 0, 0, 0))

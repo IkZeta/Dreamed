@@ -1773,3 +1773,60 @@ SFX.update({"dream_pop": (sfx_dream_pop, 0.3, 0.05), "heavy_whomp": (sfx_heavy_w
             "streak_end": (sfx_streak_end, 0.26, 0.1), "dream_clear": (sfx_dream_clear, 0.38, 0.4)})
 
 OVERRIDES = set(MUSIC) | set(SFX)
+
+
+def sfx_monster_growl():
+    """El monstruo de debajo de la cama gruñe desde el agujero: grave, ahogado y corto, nada agresivo
+    / The monster under the bed growls from the hole: low, muffled and short, nothing harsh."""
+    d = 0.75
+    t = t_axis(d)
+    v = vowel(d, 95, 70, 0.5) * (1.0 + 0.45 * np.sin(2 * np.pi * 13.0 * t))
+    return lp(v + lp(noise(d), 220) * np.sin(np.pi * t / d) * 0.12, 700)
+
+
+def sfx_monster_snap():
+    """Zarpazo que sale del agujero: un soplo rápido y un chasquido blando / A swipe out of the hole: a quick whoosh and a soft snap."""
+    return mix(A.sweep_noise(0.18, 500, 2400, 3.0, 0.14), np.pad(thump(120, 0.12, 0.35, 18), (int(SR * 0.12), 0)),
+               np.pad(bar(midi(50), 0.2, 0.12, "wood", 0.5), (int(SR * 0.13), 0)))
+
+
+def sfx_monster_gulp():
+    """«Ñam»: un trago que baja y un bloop / "Yum": a gulp going down and a bloop."""
+    d = 0.32
+    t = t_axis(d)
+    bloop = np.sin(2 * np.pi * np.cumsum(420 - 300 * t / d) / SR) * np.exp(-t * 9) * 0.35
+    return lp(mix(vowel(0.22, 180, 120, 0.3), bloop), 1800)
+
+
+def sfx_monster_burp():
+    """El monstruo se harta: un eructo cómico y un arpegio de premio / The monster is full: a comic burp and a reward arpeggio."""
+    d = 0.6
+    t = t_axis(d)
+    burp = vowel(d, 130, 85, 0.5) * (1.0 + 0.6 * np.sin(2 * np.pi * 31.0 * t))
+    x = np.zeros((int(SR * 1.3), 2))
+    for i, n in enumerate([72, 76, 79, 84]):
+        place(x, bar(midi(n), 0.4, 0.16, "kalimba", 0.3), 0.55 + i * 0.07, -0.2 + i * 0.13, human=False)
+    return mix(x, lp(burp, 1200))
+
+
+def sfx_page_pickup():
+    """Una hoja del diario: papel que se despliega y un brillo de celesta / A diary page: paper unfolding and a celesta glint."""
+    t = t_axis(0.35)
+    rustle = bp(noise(0.35), 1800, 5200) * np.exp(-t * 7) * (0.6 + 0.4 * np.sin(2 * np.pi * 23 * t)) * 0.16
+    x = np.zeros((int(SR * 1.2), 2))
+    for i, n in enumerate([79, 84, 88]):
+        place(x, glock(midi(n), 0.6, 0.12), 0.12 + i * 0.09, 0.0, human=False)
+    return mix(x, rustle)
+
+
+def sfx_mastery():
+    """Objetivo de maestría cumplido: tres notas de campanilla ascendentes / Mastery goal done: three rising chime notes."""
+    x = np.zeros((int(SR * 1.2), 2))
+    for i, n in enumerate([76, 81, 88]):
+        place(x, glock(midi(n), 0.7, 0.14), i * 0.1, -0.2 + i * 0.2, human=False)
+    return x
+
+
+SFX.update({"monster_growl": (sfx_monster_growl, 0.25, 0.1), "monster_snap": (sfx_monster_snap, 0.2, 0.05),
+            "monster_gulp": (sfx_monster_gulp, 0.2, 0.05), "monster_burp": (sfx_monster_burp, 0.3, 0.1),
+            "page_pickup": (sfx_page_pickup, 0.25, 0.05), "mastery": (sfx_mastery, 0.25, 0.1)})

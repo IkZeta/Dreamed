@@ -320,6 +320,8 @@ class Turret extends Node2D:
 				var up := lvl > level
 				level = lvl
 				if up:
+					if weapon.primary:
+						Mastery.note("turret_lv", level)
 					weapon.run.fx.ring(global_position + Vector2(0, -20), 30.0, LEVEL_COLOR[level - 1], 0.4, 2.5)
 					weapon.run.fx.text(global_position + Vector2(0, -70), "Lv %d" % level, LEVEL_COLOR[level - 1], 20)
 					Audio.play("chime", -14.0, 0.1)

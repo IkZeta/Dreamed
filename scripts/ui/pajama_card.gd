@@ -175,7 +175,28 @@ static func _profile(data: Dictionary) -> Control:
 	flow.add_child(_chip(_t("SELECT_RANGED" if ranged else "SELECT_MELEE"), Color(accent, 1.0), true))
 	for perk: Dictionary in UpgradeText.pajama_perks(id):
 		flow.add_child(_chip(perk["text"], UITheme.MIST if perk["good"] else UITheme.EMBER, false))
+	# Maestría: tres objetivos, cada uno da un color nuevo / Mastery: three goals, each gives a new colour
+	if Mastery.GOALS.has(id):
+		v.add_child(UITheme.rule(Color(UITheme.LINE, 0.4)))
+		var head := HBoxContainer.new()
+		head.add_child(UITheme.label("MASTERY_TITLE", 12, UITheme.ASH, "caps"))
+		var sp := Control.new()
+		sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		head.add_child(sp)
+		var colours := UITheme.label("", 12, UITheme.GOLD, "caps")
+		colours.text = tr_static("MASTERY_COLOURS") % [Mastery.done_count(id), Mastery.SKINS]
+		head.add_child(colours)
+		v.add_child(head)
+		for i in Mastery.GOALS[id].size():
+			var done := Mastery.is_done(id, i)
+			var row := Keywords.label(("◆ " if done else "▸ ") + Mastery.goal_text(id, i), 15, UITheme.GOLD if done else Color(UITheme.BONE, 0.75), "body")
+			row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			v.add_child(row)
 	return panel
+
+
+static func tr_static(key: String) -> String:
+	return TranslationServer.translate(key)
 
 
 ## Etiqueta redondeada (con palabras clave) / Rounded tag (with keywords)

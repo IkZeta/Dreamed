@@ -587,6 +587,7 @@ const PARRY_BOSS_DAMAGE := 30.0
 
 func _parry(source: Node2D) -> void:
 	_invuln = HIT_INVULN
+	Mastery.note("parry")
 	cast_anim = 1.0
 	# Se tiene que notar: chasquido con brillo, temblor, un fogonazo suave y un instante a cámara lenta
 	# It has to be felt: a shimmering snap, shake, a soft flash and a moment of slow motion

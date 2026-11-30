@@ -182,6 +182,8 @@ func _set_form(f: String, announce: bool) -> void:
 		_was_animal = true
 	form = f
 	_form_t = FORM_TIME
+	if announce and primary:
+		Mastery.note("shifts")
 	cooldown = {"bear": BEAR_CD, "panther": CAT_CD, "vulture": VULTURE_CD}[f]
 	_timer = minf(_timer, 0.3)
 	# Hasta que empieza la oleada sigue siendo Kroker, sin nada de la forma / Until the wave starts he's still Kroker, with nothing of the form

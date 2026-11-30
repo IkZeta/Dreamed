@@ -234,6 +234,11 @@ func noir_intro(depth: int) -> void:
 	var keys: Array[String] = []
 	for i in 8:
 		keys.append("NOIR_%d" % (i + 1))
+	# Con todas las páginas del diario, el detective sabe de dónde sale cada sombra
+	# With every diary page, the detective knows where each shadow comes from
+	if DiaryPage.all_found():
+		keys.insert(7, "NOIR_PAGES_2")
+		keys.insert(7, "NOIR_PAGES_1")
 	intro.monologue(keys)
 	await intro.finished
 	# Estallan los edificios / The buildings blow up

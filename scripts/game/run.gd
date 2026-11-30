@@ -298,6 +298,8 @@ func _begin_training() -> void:
 ## Empieza el sueño de verdad / The dream really starts
 func _begin(depth: int) -> void:
 	hud.visible = true
+	Mastery.note("depth", depth)
+	DiaryPage.maybe_spawn(self, depth)
 	Progress.tip("move")
 	hud.start(depth)
 	hud.show_event(event)
@@ -1011,7 +1013,7 @@ func freeze_flash() -> void:
 
 ## Algunos sueños traen un evento al azar / Some dreams bring a random event
 ## Eventos posibles de un sueño / Possible events in a dream
-const EVENTS: Array[String] = ["dark", "tilt", "meteors", "ice", "frenzy", "sleepy", "yawn"]
+const EVENTS: Array[String] = ["dark", "tilt", "meteors", "ice", "frenzy", "sleepy", "yawn", "monster"]
 const EVENT_CHANCE := 0.55
 ## Fiebre de estrellas y sonámbulos: velocidad de los enemigos y cada cuánto salen
 ## Star fever and sleepwalkers: enemy speed and how often they spawn

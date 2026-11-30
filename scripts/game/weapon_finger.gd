@@ -91,6 +91,8 @@ func attack() -> bool:
 	shot.dir = dir
 	var crit := CRIT + (GameState.duo_value("stolk_magnus", "pct") / 100.0 if GameState.has_duo("stolk_magnus") and primary else 0.0)
 	shot.damage = dmg * (crit if kind == "crit" else 1.0)
+	if kind == "crit" and primary:
+		Mastery.note("crits")
 	shot.max_travel = RANGE * range_mult() * 1.3
 	shot.bounces = 1 + int(uv("svinho", "extra")) if kind == "bounce" else 0
 	shot.pierces = 2 if kind == "pierce" else 0

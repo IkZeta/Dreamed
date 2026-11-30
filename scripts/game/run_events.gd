@@ -69,6 +69,9 @@ func roll_event(depth: int) -> void:
 	# Nunca el mismo que en el sueño anterior / Never the same as in the previous dream
 	var pool := run.EVENTS.duplicate()
 	pool.erase(GameState.last_event)
+	# El monstruo vive en los agujeros: sin agujeros no sale / The monster lives in holes: no holes, no monster
+	if run.room.hole_count() == 0 or depth < 3:
+		pool.erase("monster")
 	run.event = pool[randi() % pool.size()]
 	GameState.last_event = run.event
 	match run.event:
@@ -83,6 +86,8 @@ func roll_event(depth: int) -> void:
 			run.world.move_child(ice, run.room.get_index() + 1)
 		"yawn":
 			YawnHoles.ensure(run).set_event()
+		"monster":
+			HoleMonster.start(run)
 		"dark":
 			var d := Darkness.new()
 			d.run = run
