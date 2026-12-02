@@ -46,6 +46,10 @@ const TIN := Color("4a2a30")
 const TIN_L := Color("6e3a40")
 
 var entering := 0.0              # 1 → 0 mientras baja del cielo / 1 → 0 while descending from the sky
+var lift := 0.0                  # altura extra al cruzar la ciudad volando / extra height while flying across the city
+## Vuela por encima de la ciudad: se dibuja sobre los edificios para que no parezca que los atraviesa
+## He flies over the city: drawn above the buildings so he doesn't look like he goes through them
+const OVER_BUILDINGS_Z := 8
 var program := "shop"
 var _prog_t := 0.0
 var _prog_i := 0
@@ -81,6 +85,7 @@ func _ready() -> void:
 	_fade = 1.0
 	if preview:
 		return
+	z_index = OVER_BUILDINGS_Z
 	_target = position
 
 
@@ -448,7 +453,7 @@ func _draw_body(offset: Vector2, tint: Color, a: float) -> void:
 			draw_rect(Rect2(p, Vector2(6, 4)), Color(1, 1, 1, randf() * 0.6 * a))
 		return
 	var mod := Sprites.flash_color(_flash * 0.6, a) * tint
-	var up := entering * 900.0
+	var up := entering * 900.0 + lift
 	var bob := sin(_t * 2.2) * 8.0
 	var base := offset + Vector2(0, -ALT - up + bob)
 	# Sombra en el suelo / Ground shadow

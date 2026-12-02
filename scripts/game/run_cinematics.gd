@@ -307,12 +307,19 @@ func noir_intro(depth: int) -> void:
 	run._evil.laugh(3.0)
 	await run.get_tree().create_timer(1.0, false).timeout
 	# Vuelve la cámara y Evil Ad se planta delante de Kroker / The camera comes back and Evil Ad plants himself in front of Kroker
-	var meet := run.clamp_to_arena(run.player.position + Vector2(360, 40), 80.0)
+	# Cruza la ciudad volando alto, por encima de los edificios, y baja en una calle libre junto a Kroker
+	# He crosses the city flying high, above the buildings, and lands on a clear street next to Kroker
+	var meet := _evil_meet_spot(city)
 	run.cam_focus = (run.player.position + meet) / 2.0
 	var back := run.create_tween().set_parallel()
 	back.tween_property(run._camera, "zoom", base_zoom, 2.2).set_trans(Tween.TRANS_SINE)
 	back.tween_property(run._evil, "position", meet, 2.2).set_trans(Tween.TRANS_SINE)
+	back.tween_method(func(k: float) -> void:
+		if is_instance_valid(run._evil):
+			run._evil.lift = sin(k * PI) * 320.0, 0.0, 1.0, 2.2)
 	await back.finished
+	if is_instance_valid(run._evil):
+		run._evil.lift = 0.0
 	run._cam_free = false
 	run.player.set_facing(1.0)
 	# Diálogo antes de la pelea / Dialogue before the fight
@@ -330,6 +337,29 @@ func noir_intro(depth: int) -> void:
 	run.cam_focus = Vector2.INF
 	run.get_tree().create_timer(1.0, false).timeout.connect(intro.queue_free)
 	run._begin(depth)
+
+
+## Dónde se planta Evil Ad delante de Kroker: un sitio a unos 360 px sin edificios en medio ni encima
+## Where Evil Ad plants himself in front of Kroker: a spot about 360 px away with no buildings in between or on it
+func _evil_meet_spot(city: Act4Room) -> Vector2:
+	var from := run.player.position
+	for dist: float in [360.0, 280.0, 460.0]:
+		for dir: Vector2 in [Vector2(1, 0.1), Vector2(-1, 0.1), Vector2(0.8, 0.6), Vector2(-0.8, 0.6), Vector2(0, 1), Vector2(0.8, -0.6), Vector2(-0.8, -0.6), Vector2(0, -1)]:
+			var to := run.clamp_to_arena(from + dir.normalized() * dist, 80.0)
+			if _evil_spot_clear(city, from, to):
+				return to
+	return run.clamp_to_arena(from + Vector2(360, 40), 80.0)
+
+
+## Sitio libre (con margen para lo grande que es) y sin edificios entre él y Kroker
+## A clear spot (with room for how big he is) and no buildings between him and Kroker
+func _evil_spot_clear(city: Act4Room, from: Vector2, to: Vector2) -> bool:
+	for i in range(3, 11):
+		var p := from.lerp(to, i / 10.0)
+		for r: Rect2 in city.blockers_near(p):
+			if r.grow(90.0 if i == 10 else 0.0).has_point(p):
+				return false
+	return true
 
 
 ## Intro: Kroker duerme, se revuelve, se incorpora, se estira, se pone las gafas,
