@@ -24,9 +24,13 @@ STYLES = {
     "steampunk": dict(sky=("#3a2418", "#8a5430", "#e0a45a"), far="#5a3a28", bld=("#6a3e28", "#8a5436", "#a86a42"),
                       win=("#ffd27a", "#ffb04a", "#f6e2a0"), trim="#c9961e", road="#5a4636", walk="#7a5e48", curb="#c9961e",
                       line="#c9961e", car=("#8a5436", "#c9961e"), lamp="#ffb04a", uni=("#2a3456", "#c9961e", "#e8e0d0"), van=("#5a3a28", "#c9961e")),
-    "cheese": dict(sky=("#8fd0ff", "#c8ecff", "#fff6d0"), far="#f2d35a", bld=("#f0a828", "#ffc83a", "#ffdc6a"),
-                   win=("#7a4520", "#a85a28", "#fff2b0"), trim="#7a4520", road="#e8a85a", walk="#fff0b8", curb="#7a4520",
-                   line="#fff6e0", car=("#ff9a3a", "#fff2b0"), lamp="#fff2b0", uni=("#f2c94c", "#e0702a", "#fff6e0"), van=("#f2c94c", "#e0702a")),
+    # Ciudad de merienda: casas de emmental, cheddar y queso azul, tejados de cera roja, aceras de pan
+    # de molde, plaza de galleta, calles de chocolate, césped de lechuga, árboles de uvas y fondue
+    # Snack city: emmental, cheddar and blue-cheese houses, red-wax roofs, sliced-bread pavements, a
+    # cracker plaza, chocolate streets, lettuce lawns, grape trees and fondue
+    "cheese": dict(sky=("#8fd0ff", "#c8ecff", "#fff6d0"), far="#f2d35a", bld=("#fbf0d4", "#ffd95e", "#f59a2e"),
+                   win=("#6a3a1a", "#8a4a22", "#fff6dc"), trim="#d8382e", road="#e8a85a", walk="#f7e6c0", curb="#b8702e",
+                   line="#fff3dc", car=("#d8382e", "#fff1cc"), lamp="#fff0b0", uni=("#f2c94c", "#e0702a", "#fff6e0"), van=("#f2c94c", "#e0702a")),
     "aero": dict(sky=("#2a9fe0", "#8fe0ff", "#f4fdff"), far="#bfe8ff", bld=("#3aa8e8", "#5cc4f2", "#8ad8f8"),
                  win=("#1a7ac8", "#2ad0b0", "#ffffff"), trim="#2cc84a", road="#a8d8f0", walk="#d0ecf8", curb="#2cc84a",
                  line="#ffffff", car=("#4ac0f0", "#ffffff"), lamp="#ffffff", uni=("#f4fbff", "#4ac0f0", "#5fd07a"), van=("#f4fbff", "#4ac0f0")),
@@ -96,28 +100,46 @@ def build(ms):
             # Chimenea / Chimney
             b += R(x + w / 2 - 10, top - 40, 20, 40, dark(col, 0.3))
         elif name == "cheese":
-            # Queso con agujeros grandes con fondo y brillo, chorreón de chocolate arriba
-            # Cheese with big holes with depth and a gleam, a chocolate drip on top
-            for i in range(int(w * h / 4200)):
-                r = rng.uniform(10, 28)
-                cx, cy = rng.uniform(x + r, x + w - r), rng.uniform(top + r + 30, bottom - r - 10)
-                b += "<ellipse cx='%g' cy='%g' rx='%g' ry='%g' fill='%s'/>" % (cx, cy, r, r * 0.85, dark(col, 0.22))
-                b += "<ellipse cx='%g' cy='%g' rx='%g' ry='%g' fill='%s'/>" % (cx + r * 0.12, cy + r * 0.15, r * 0.8, r * 0.62, dark(col, 0.42))
-                b += "<path d='M%g,%g A%g,%g 0 0 1 %g,%g' fill='none' stroke='%s' stroke-width='3'/>" % (cx - r * 0.7, cy + r * 0.35, r, r * 0.85, cx + r * 0.7, cy + r * 0.35, light(col, 0.3))
-            for wy in range(int(top + 60), bottom - 60, 80):
-                for wx in range(int(x + 30), int(x + w - 50), 96):
-                    b += "<rect x='%g' y='%g' width='40' height='44' rx='20' fill='%s'/>" % (wx, wy, "#5a2e14")
-                    b += "<rect x='%g' y='%g' width='32' height='38' rx='16' fill='%s'/>" % (wx + 4, wy + 4, rng.choice(["#fff2b0", "#ffe08a"]))
-                    b += R(wx + 4, wy + 22, 32, 3, "#5a2e14")
-            choc = "#6a3818"
-            d = "M%g,%g L%g,%g" % (x, top, x + w, top)
-            pts = [(x, top)]
-            for k in range(9):
-                px = x + w * (k + 0.5) / 9
-                pts += [(px - 10, top + 22), (px, top + 22 + (rng.uniform(10, 36) if k % 2 else 8)), (px + 10, top + 22)]
-            pts += [(x + w, top + 22), (x + w, top)]
-            b += P(pts, choc) + R(x, top, w, 6, "#8a5028")
-            b += R(x, bottom - 14, w, 14, "#e8b468") + R(x, bottom - 14, w, 3, "#f4cc88")
+            # Tres quesos según el color: azul (vetas), emmental (agujeros limpios) y cheddar (vetas
+            # naranjas); ventanas redondeadas con marco de corteza y cortinas, y corteza abajo
+            # Three cheeses by colour: blue (veins), emmental (clean holes) and cheddar (orange
+            # streaks); rounded windows with rind frames and curtains, and a rind at the bottom
+            kind = "blue" if col == st["bld"][0] else ("cheddar" if col == st["bld"][2] else "emmental")
+            rind = {"blue": "#e2cfa0", "emmental": "#e6b44a", "cheddar": "#c8701e"}[kind]
+            if kind == "blue":
+                for i in range(int(w * h / 4400)):
+                    vx, vy = rng.uniform(x + 6, x + w - 6), rng.uniform(top + 30, bottom - 20)
+                    pts = [(vx, vy)]
+                    for k in range(4):
+                        vx += rng.uniform(-14, 14)
+                        vy += rng.uniform(4, 12)
+                        pts.append((vx, vy))
+                    d = "M" + " L".join("%g,%g" % q for q in pts)
+                    b += "<path d='%s' fill='none' stroke='%s' stroke-width='%g' stroke-linecap='round'/>" % (d, rng.choice(["#6f9fb8", "#5a8aa6", "#89b4c8"]), rng.uniform(2.5, 5))
+                    b += C(pts[-1][0], pts[-1][1], rng.uniform(2, 4), "#4f7f98")
+            elif kind == "emmental":
+                for i in range(int(w * h / 7000)):
+                    r = rng.uniform(9, 20)
+                    cx, cy = rng.uniform(x + r + 4, x + w - r - 4), rng.uniform(top + r + 30, bottom - r - 24)
+                    b += "<ellipse cx='%g' cy='%g' rx='%g' ry='%g' fill='%s'/>" % (cx, cy, r, r * 0.86, "#e8b43a")
+                    b += "<ellipse cx='%g' cy='%g' rx='%g' ry='%g' fill='%s'/>" % (cx + r * 0.1, cy + r * 0.14, r * 0.78, r * 0.64, "#c8902a")
+                    b += "<path d='M%g,%g A%g,%g 0 0 0 %g,%g' fill='none' stroke='%s' stroke-width='3'/>" % (cx - r * 0.8, cy + r * 0.2, r, r * 0.86, cx + r * 0.8, cy + r * 0.2, "#fff2a8")
+            else:
+                for i in range(int(w * h / 3000)):
+                    cx, cy = rng.uniform(x + 8, x + w - 30), rng.uniform(top + 30, bottom - 30)
+                    b += "<path d='M%g,%g q%g,%g %g,%g' fill='none' stroke='%s' stroke-width='3' stroke-linecap='round'/>" % (cx, cy, 10, -4, 22, 2, rng.choice(["#e08a22", "#ffb85a"]))
+            fr = "#6a3a1a"
+            for wy in range(int(top + 56), bottom - 70, 84):
+                for wx in range(int(x + 28), int(x + w - 50), 98):
+                    b += "<rect x='%g' y='%g' width='44' height='52' rx='22' fill='%s'/>" % (wx - 2, wy - 2, fr)
+                    b += "<rect x='%g' y='%g' width='36' height='44' rx='18' fill='%s'/>" % (wx + 2, wy + 2, rng.choice(["#fff6dc", "#ffe9b0", "#cfe8f4"]))
+                    b += "<path d='M%g,%g Q%g,%g %g,%g L%g,%g Z' fill='%s'/>" % (wx + 2, wy + 12, wx + 10, wy + 26, wx + 6, wy + 46, wx + 2, wy + 46, "#d8382e")
+                    b += "<path d='M%g,%g Q%g,%g %g,%g L%g,%g Z' fill='%s'/>" % (wx + 38, wy + 12, wx + 30, wy + 26, wx + 34, wy + 46, wx + 38, wy + 46, "#d8382e")
+                    b += R(wx - 6, wy + 46, 52, 7, "#8a5a2a") + R(wx - 6, wy + 46, 52, 2, "#b07a3a")
+                    for k in range(3):
+                        b += C(wx + 4 + k * 16, wy + 44, 5, "#5fae4a")
+                        b += C(wx + 8 + k * 16, wy + 41, 2.5, "#e8402e")
+            b += R(x, bottom - 18, w, 18, rind) + R(x, bottom - 18, w, 3, light(rind, 0.25)) + R(x, top, w, 8, light(col, 0.15))
         elif name == "aero":
             # Muro cortina de cristal con degradado, franjas brillantes, burbujas y remate verde
             # Glass curtain wall with a gradient, glossy bands, bubbles and a green top
@@ -353,13 +375,11 @@ def build(ms):
                 for x in range(-20 + (gy % 2) * 15, T, 30):
                     b += "<rect x='%d' y='%d' width='27' height='17' rx='6' fill='%s'/>" % (x, y + 1, rng.choice([walk, light(walk, 0.08), dark(walk, 0.1)]))
         elif name == "cheese":
-            # Loncha de queso: canto suave y agujeros con sombra / Cheese slice: soft edge and shaded holes
-            b += R(0, 0, T, 2, dark(walk, 0.08)) + R(0, 0, 2, T, dark(walk, 0.08))
-            for i in range(2):
-                r = rng.uniform(7, 13)
-                cx, cy = rng.uniform(22, 100), rng.uniform(22, 100)
-                b += "<ellipse cx='%g' cy='%g' rx='%g' ry='%g' fill='%s'/>" % (cx, cy, r, r * 0.7, dark(walk, 0.16))
-                b += "<ellipse cx='%g' cy='%g' rx='%g' ry='%g' fill='%s'/>" % (cx + 1, cy + 2, r * 0.7, r * 0.45, dark(walk, 0.26))
+            # Rebanada de pan de molde: miga con poros y corteza dorada / Slice of sandwich bread: crumb with pores and a golden crust
+            b += R(0, 0, T, T, "#d39a4f") + "<rect x='5' y='5' width='%d' height='%d' rx='16' fill='%s'/>" % (T - 10, T - 10, walk)
+            b += "<rect x='5' y='5' width='%d' height='6' rx='3' fill='#ffffff' opacity='0.35'/>" % (T - 10)
+            for i in range(16):
+                b += "<ellipse cx='%g' cy='%g' rx='%g' ry='%g' fill='%s'/>" % (rng.uniform(16, T - 16), rng.uniform(16, T - 16), rng.uniform(1.5, 3.2), rng.uniform(1, 2), "#e2c890")
         elif name == "aero":
             b += R(0, 0, T, 2, "#b4dcf0") + R(0, 0, 2, T, "#b4dcf0") + R(2, 2, T - 2, 2, "#f4fbff") + R(2, 2, 2, T - 2, "#f4fbff")
             b += "<ellipse cx='40' cy='34' rx='26' ry='8' fill='#ffffff' opacity='0.6'/>"
@@ -403,10 +423,15 @@ def build(ms):
                     b += "<rect x='%d' y='%d' width='46' height='21' rx='5' fill='%s'/>" % ((gx + o) % T - 2 - T, gy + 2, rng.choice(["#7a5e48", "#86684e", "#6e5440"]))
         elif name == "cheese":
             # Galleta salada con agujeritos / Cracker with little holes
-            b += R(0, 0, T, T, "#e8b468") + R(0, 0, T, 4, "#c8904a") + R(0, 0, 4, T, "#c8904a") + R(4, 4, T - 8, 3, "#f4cc88")
-            for gy in range(22, T, 34):
-                for gx in range(22, T, 34):
-                    b += C(gx, gy, 3.5, "#b07a3a")
+            # Galleta salada: borde suave (que no se note la cuadrícula), agujeritos y granos de sal
+            # Cracker: soft edge (so the grid doesn't show), little holes and salt grains
+            b += R(0, 0, T, T, "#e6b665") + "<rect x='3' y='3' width='%d' height='%d' rx='10' fill='#f0c674'/>" % (T - 6, T - 6)
+            b += R(10, 5, T - 20, 2, "#f8d898")
+            for gy in range(31, T - 20, 32):
+                for gx in range(31, T - 20, 32):
+                    b += C(gx + 1, gy + 1, 3, "#f8d898") + C(gx, gy, 3, "#c08440")
+            for i in range(7):
+                b += R(rng.uniform(12, T - 14), rng.uniform(12, T - 14), 3, 2, "#fff6dc")
         elif name == "aero":
             b += R(0, 0, T, T, "#8ad0f0") + R(0, 0, T, 4, "#5ab4e0") + R(0, 0, 4, T, "#5ab4e0")
             b += R(4, 4, T - 4, 3, "#c8ecfa") + "<ellipse cx='44' cy='30' rx='30' ry='7' fill='#ffffff' opacity='0.45'/>"
@@ -440,20 +465,48 @@ def build(ms):
             b += R(0, 0, T, 2, "#16161a") + R(0, 0, 2, T, "#16161a")
         room_add("city_%s_plaza" % name, 0, 0, T, T, b, colors=8, outline=None, tile=True)
         # Césped y flores / Grass and flowers
-        gcol = {"cheese": "#a8c850", "synthwave": "#2a6a5a", "dieselpunk": "#3a5a3a", "brutalist": "#5a7a4a", "aero": "#3cd060", "noir": "#2a3a2e"}.get(name, "#5fb86a")
+        gcol = {"cheese": "#86c25a", "synthwave": "#2a6a5a", "dieselpunk": "#3a5a3a", "brutalist": "#5a7a4a", "aero": "#3cd060", "noir": "#2a3a2e"}.get(name, "#5fb86a")
         b = R(0, 0, T, T, gcol)
+        if name == "cheese":
+            # Lechuga: hojas rizadas con nervios / Lettuce: ruffled leaves with veins
+            for i in range(7):
+                x, y, r = rng.uniform(0, T), rng.uniform(0, T), rng.uniform(18, 28)
+                for ox, oy in ((0, 0), (T, 0), (-T, 0), (0, T), (0, -T)):
+                    cx, cy = x + ox, y + oy
+                    pts = []
+                    for k in range(14):
+                        a = k * math.tau / 14
+                        rr = r * (1.0 if k % 2 else 0.84)
+                        pts.append((cx + math.cos(a) * rr, cy + math.sin(a) * rr * 0.7))
+                    b += P(pts, rng.choice(["#9cd468", "#78b84c", "#a8dc78"]))
+                    b += "<path d='M%g,%g L%g,%g' stroke='%s' stroke-width='2'/>" % (cx - r * 0.6, cy, cx + r * 0.6, cy - 2, "#d8f0b0")
         for i in range(14):
             x, y = rng.uniform(0, 112), rng.uniform(0, 112)
             b += R(x, y, 4, 8, light(gcol, 0.18)) + R(x + 3, y + 2, 3, 6, dark(gcol, 0.15))
         room_add("city_%s_grass" % name, 0, 0, T, T, b, colors=6, outline=None, tile=True)
         for i in range(10):
             x, y = rng.uniform(8, 104), rng.uniform(8, 104)
+            if name == "cheese":
+                # Tomatitos cherry y aceitunas / Cherry tomatoes and olives
+                if i % 3:
+                    b += C(x, y, 6, "#e8402e") + C(x - 2, y - 2, 2, "#ffb0a0") + R(x - 1, y - 7, 2, 3, "#3f8a2a")
+                else:
+                    b += "<ellipse cx='%g' cy='%g' rx='5' ry='4' fill='#3a4a2a'/>" % (x, y) + C(x, y, 1.6, "#e8402e")
+                continue
             col = rng.choice(["#ff8fb0", "#f6d993", "#ffffff", "#c8a0ff", "#ff6a6a"])
             b += C(x, y, 5, col) + C(x, y, 2, "#fff0a0")
         room_add("city_%s_flowers" % name, 0, 0, T, T, b, colors=10, outline=None, tile=True)
         # Agua (del color de cada sueño) / Water (in each dream's colour)
-        wcol = {"cheese": "#ff9a3a", "synthwave": "#3a1a8a", "steampunk": "#3a5a6a", "dieselpunk": "#2a3a4a", "brutalist": "#5a7a8a", "noir": "#1a2030"}.get(name, "#4ac0f0")
+        wcol = {"cheese": "#ffbd3c", "synthwave": "#3a1a8a", "steampunk": "#3a5a6a", "dieselpunk": "#2a3a4a", "brutalist": "#5a7a8a", "noir": "#1a2030"}.get(name, "#4ac0f0")
         b = R(0, 0, T, T, wcol)
+        if name == "cheese":
+            # Fondue: remolinos claros y burbujas / Fondue: light swirls and bubbles
+            for i in range(4):
+                x, y = rng.uniform(10, 110), rng.uniform(10, 110)
+                b += "<path d='M%g,%g q12,-8 24,0 q12,8 24,0' fill='none' stroke='#ffe9a0' stroke-width='3'/>" % (x - 24, y)
+            for i in range(5):
+                x, y, r = rng.uniform(10, 110), rng.uniform(10, 110), rng.uniform(3, 7)
+                b += C(x, y, r, "#e8952a") + C(x - r * 0.3, y - r * 0.3, r * 0.4, "#fff3c0")
         for i in range(5):
             x, y = rng.uniform(0, 100), rng.uniform(0, 110)
             b += R(x, y, 22, 3, light(wcol, 0.35))
@@ -468,7 +521,9 @@ def build(ms):
                 for x in range(-10 + (y // 20 % 2) * 15, T, 30):
                     b += "<path d='M%d,%d Q%d,%d %d,%d' fill='%s'/>" % (x, y + 20, x + 15, y, x + 30, y + 20, "#a86a42")
         elif name == "cheese":
-            b += R(0, 0, T, T, "#f2c83a") + C(30, 40, 12, "#d8a020") + C(84, 80, 16, "#d8a020")
+            # Cera roja de gouda, brillante / Shiny red gouda wax
+            b += R(0, 0, T, T, "#d8382e") + R(0, 0, T, 6, "#b02a22") + "<path d='M10,30 Q40,18 70,30' fill='none' stroke='#f07a64' stroke-width='5'/>"
+            b += "<path d='M50,84 Q80,74 110,86' fill='none' stroke='#f07a64' stroke-width='4'/>"
         elif name == "aero":
             b += R(0, 0, T, T, "#c8ecff") + R(0, 10, T, 14, "#ffffff")
         elif name == "solarpunk":
@@ -516,12 +571,26 @@ def build(ms):
                 b += "<path d='M0,-154 Q%g,%g %g,%g' fill='none' stroke='%s' stroke-width='7' stroke-linecap='round'/>" % (ex * 0.5, -178 + math.sin(ang) * 30, ex, ey - 2, leaf)
             b += C(-6, -146, 7, "#5ff2ff") + C(7, -144, 7, "#3ad0e0")
         elif name == "cheese":
-            # Árbol de cuña de queso con agujeros / Cheese wedge tree with holes
-            b += shaded("M-56,-62 L56,-62 L46,-80 L0,-182 Z", leaf, rim=0.3)
-            b += P([(-56, -62), (56, -62), (56, -48), (-56, -48)], dark(leaf, 0.2))
-            for (x, y, r) in ((-14, -100, 9), (16, -84, 7), (2, -130, 6), (-30, -74, 5), (26, -110, 5)):
-                b += "<ellipse cx='%g' cy='%g' rx='%g' ry='%g' fill='%s'/>" % (x, y, r, r * 0.8, "#d8a020")
-                b += "<ellipse cx='%g' cy='%g' rx='%g' ry='%g' fill='%s'/>" % (x + 1, y + 1.5, r * 0.6, r * 0.5, "#b07a10")
+            # Parra de uvas sobre un palito de pan: racimos morados con hojas de parra
+            # Grape vine on a breadstick: purple bunches with vine leaves
+            b = "<ellipse cx='4' cy='0' rx='50' ry='14' fill='#000000' opacity='0.3'/>"
+            b += shaded("M-7,0 L7,0 L6,-96 L-6,-96 Z", "#e2b26a", rim=0.3)
+            for k in range(6):
+                b += R(-5, -10 - k * 15, 10, 2, "#c8904a") + C(-2 + (k % 2) * 4, -16 - k * 15, 1.5, "#fff1cc")
+            for (lx, ly, rr, rot) in ((-34, -110, 26, -20), (34, -112, 26, 20), (0, -140, 28, 0), (-20, -150, 18, -30), (22, -152, 18, 30)):
+                pts = []
+                for k in range(10):
+                    a = math.radians(rot) + k * math.tau / 10
+                    rad = rr * (1.0 if k % 2 == 0 else 0.62)
+                    pts.append((lx + math.cos(a) * rad, ly + math.sin(a) * rad * 0.8))
+                b += P(pts, rng.choice(["#5fae4a", "#4f9a3e", "#6cc054"]))
+                b += "<path d='M%g,%g L%g,%g' stroke='#8ad070' stroke-width='2'/>" % (lx - rr * 0.5, ly, lx + rr * 0.5, ly - 3)
+            for (gx, gy, n) in ((-22, -96, 5), (20, -100, 5), (0, -118, 6)):
+                for row in range(n):
+                    for k in range(n - row):
+                        px = gx + (k - (n - row - 1) / 2.0) * 10
+                        py = gy + row * 9
+                        b += C(px, py, 6, "#5a2e8a") + C(px, py, 5, rng.choice(["#7a4ab0", "#8a5ac0", "#6a3aa0"])) + C(px - 2, py - 2, 1.6, "#d8c0ff")
         elif name == "noir":
             # Árbol pelado, de ramas retorcidas / Bare tree with twisted branches
             for (x0, y0, x1, y1, w0) in ((0, -72, -34, -140, 9), (0, -72, 30, -150, 9), (-34, -140, -56, -176, 5), (-34, -140, -10, -184, 5),
@@ -560,15 +629,19 @@ def build(ms):
                 b += shaded(rect_d(-48, -150, 96, 100), leaf, rim=0.3) + R(-48, -150, 96, 12, light(leaf, 0.2)) + R(-48, -62, 96, 12, dark(leaf, 0.2))
         room_add("city_%s_tree" % name, -70, -196, 140, 214, b, colors=14)
         # Seto con hojitas y flores / Hedge with leaves and flowers
-        hc = dark(leaf, 0.15) if name != "cheese" else "#e0a020"
+        hc = dark(leaf, 0.15) if name != "cheese" else "#78b84c"
         b = "<ellipse cx='4' cy='2' rx='64' ry='10' fill='#000000' opacity='0.25'/>"
         b += shaded("M-62,0 L62,0 L62,-44 Q52,-60 30,-56 Q14,-66 0,-58 Q-16,-66 -32,-56 Q-52,-60 -62,-44 Z", hc, rim=0.3)
         for i in range(18):
             x, y = rng.uniform(-56, 52), rng.uniform(-54, -10)
             b += R(x, y, 6, 4, light(hc, 0.22) if i % 2 else dark(hc, 0.22))
-        if name in ("solarpunk", "aero", "cheese"):
+        if name in ("solarpunk", "aero"):
             for i in range(4):
                 b += C(rng.uniform(-50, 50), rng.uniform(-50, -24), 4, "#ffb0c8" if i % 2 else "#fff0a0")
+        if name == "cheese":
+            for i in range(5):
+                tx, ty = rng.uniform(-50, 50), rng.uniform(-50, -22)
+                b += C(tx, ty, 5, "#e8402e") + C(tx - 1.5, ty - 1.5, 1.6, "#ffb0a0")
         room_add("city_%s_hedge" % name, -68, -70, 136, 80, b, colors=8)
         # Farola: base, poste con anillos y farol de cada estética / Lamp: base, post with rings and each look's lantern
         pole = dark(st["walk"], 0.45)
@@ -586,6 +659,15 @@ def build(ms):
             # Globo de cristal con anillo de cromo, estilo cohete / Glass globe with a chrome ring, rocket style
             b += shaded("M-10,-196 L10,-196 L0,-232 Z", "#c8c4cc", rim=0.5)
             b += shaded(ellipse_d(0, -212, 15, 15), lamp, rim=0.5) + R(-20, -214, 40, 4, "#c8c4cc") + C(-5, -217, 4, "#ffffff")
+        elif name == "cheese":
+            # Palito de pan con una aceituna rellena de luz / Breadstick with a light-stuffed olive
+            b = "<ellipse cx='4' cy='0' rx='22' ry='6' fill='#000000' opacity='0.3'/>"
+            b += shaded("M-6,0 L6,0 L4,-196 L-4,-196 Z", "#e2b26a", rim=0.35)
+            for k in range(9):
+                b += R(-4, -14 - k * 20, 8, 2, "#c8904a") + C(-1 + (k % 2) * 2, -22 - k * 20, 1.4, "#fff1cc")
+            b += "<circle cx='0' cy='-212' r='34' fill='%s' opacity='0.25'/>" % lamp
+            b += shaded(ellipse_d(0, -212, 15, 19), "#6a8a2a", rim=0.5) + shaded(ellipse_d(0, -208, 8, 9), lamp, outline=False, rim=0.5)
+            b += C(-3, -211, 3, "#ffffff")
         else:
             b += shaded(ellipse_d(0, -210, 16, 14), lamp, rim=0.5) + C(-5, -215, 4, "#ffffff")
         room_add("city_%s_lamp" % name, -34, -244, 68, 252, b, colors=10)
@@ -604,7 +686,7 @@ def build(ms):
         b += R(-16, -48, 32, 6, dark(tc, 0.45)) + R(-10, -34, 3, 26, light(tc, 0.1)) + R(-2, -34, 3, 26, light(tc, 0.1)) + R(6, -34, 3, 26, light(tc, 0.1))
         room_add("city_%s_bin" % name, -24, -54, 48, 62, b, colors=6)
         # Máquina expendedora / Vending machine
-        vc = {"cheese": "#e0702a", "solarpunk": "#4fa85a", "brutalist": "#c83a3a"}.get(name, st["curb"])
+        vc = {"cheese": "#d8382e", "solarpunk": "#4fa85a", "brutalist": "#c83a3a"}.get(name, st["curb"])
         b = "<ellipse cx='6' cy='0' rx='36' ry='8' fill='#000000' opacity='0.3'/>" + shaded(rect_d(-30, -104, 60, 104), vc, rim=0.35)
         b += R(-24, -96, 34, 62, "#1a2a3a")
         for r in range(4):
@@ -618,7 +700,7 @@ def build(ms):
         b += R(-34, -30, 68, 5, light(st["walk"], 0.35))
         for i in range(7):
             x = -26 + i * 8.6
-            b += C(x, -38 - (i % 2) * 6, 9, dark(leaf, 0.1) if name not in ("cheese", "synthwave") else "#4fa85a")
+            b += C(x, -38 - (i % 2) * 6, 9, dark(leaf, 0.1) if name not in ("cheese", "synthwave") else "#5fae4a")
         for i in range(5):
             b += C(-22 + i * 11, -44 - (i % 2) * 5, 4.5, ["#ff8fb0", "#ffd060", "#ffffff", "#c8a0ff", "#ff6a6a"][i])
         room_add("city_%s_planter" % name, -44, -60, 88, 68, b, colors=12)

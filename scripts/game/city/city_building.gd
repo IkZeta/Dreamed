@@ -232,13 +232,18 @@ func _style_facade(w: float, fh: float, top: float) -> void:
 			# Queso fundido chorreando desde el tejado / Melted cheese dripping from the roof
 			var y0 := -fh - 6.0
 			var x := 0.0
+			# Fondue dorada, más fina y con brillo; la gota de cada chorreón baja y sube despacio
+			# Golden fondue, thinner and glossy; each drip's drop slides down and up slowly
+			var fondue := Color("ffcf4a")
+			draw_rect(Rect2(0, y0, w, 9), fondue)
+			draw_rect(Rect2(0, y0 + 1, w, 2), Color("fff3b0"))
 			while x < w:
-				var dw := rng.randf_range(24, 44)
-				var dh := rng.randf_range(10, 46)
-				draw_rect(Rect2(x, y0, dw, 12), Color("ffc83a"))
-				draw_rect(Rect2(x + dw * 0.3, y0 + 8, dw * 0.4, dh), Color("ffc83a"))
-				draw_circle(Vector2(x + dw * 0.5, y0 + 8 + dh), dw * 0.22, Color("ffc83a"))
-				draw_rect(Rect2(x + dw * 0.35, y0 + 10, 3, dh * 0.7), Color("fff0a0"))
+				var dw := rng.randf_range(30, 60)
+				var dh := rng.randf_range(6, 26) * (1.0 + 0.12 * sin(_t * 0.8 + x))
+				var dx := x + dw * 0.4
+				draw_rect(Rect2(dx, y0 + 6, 8, dh), fondue)
+				draw_circle(Vector2(dx + 4, y0 + 6 + dh), 5.5, fondue)
+				draw_rect(Rect2(dx + 1, y0 + 8, 2, dh * 0.7), Color("fff3b0"))
 				x += dw
 		"aero":
 			# Brillo de cristal que pasa y hojas verdes en las esquinas / A passing glass glint and green leaves at the corners
@@ -417,11 +422,15 @@ func _pitched_roof(top: float, h: float, w: float) -> void:
 				draw_rect(Rect2(dx + 29, dy + 15, 2, 28), Color("2a1a14"))
 			draw_rect(Rect2(0, ridge - 6, w, 12), Color("4f8a7a") if style == "steampunk" else Color("c9961e"))
 		"cheese":
-			for k in int(w / 90.0):
-				var q := Vector2(rng.randf_range(30, w - 30), rng.randf_range(top + 20, top + h - 30))
-				var rr := rng.randf_range(10, 22)
-				draw_colored_polygon(room._ellipse(q, Vector2(rr, rr * 0.7)), base.darkened(0.25))
-				draw_colored_polygon(room._ellipse(q + Vector2(0, 3), Vector2(rr * 0.7, rr * 0.45)), base.darkened(0.4))
+			# Tejado de cera roja: brillos alargados y la etiqueta redonda del queso
+			# Red wax roof: long gleams and the cheese's round label
+			for k in int(w / 110.0) + 1:
+				var q := Vector2(rng.randf_range(30, w - 60), rng.randf_range(top + 16, top + h - 30))
+				draw_line(q, q + Vector2(rng.randf_range(30, 60), -4), Color(1, 0.75, 0.68, 0.55), 4.0)
+			var lab := Vector2(w * 0.5, top + h * 0.55)
+			draw_colored_polygon(room._ellipse(lab, Vector2(22, 15)), Color("fff1cc"))
+			draw_arc(lab, 18.0, 0.0, TAU, 20, Color("b02a22"), 2.0)
+			draw_colored_polygon(room._ellipse(lab, Vector2(8, 5)), Color("ffcf4a"))
 		"solarpunk":
 			# Tejado verde con hierba y flores / Green roof with grass and flowers
 			for k in int(w * h / 1400.0):

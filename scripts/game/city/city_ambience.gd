@@ -62,7 +62,9 @@ func _draw() -> void:
 				if i % 6 == 0:
 					draw_rect(Rect2(pos, Vector2(4, 4)), Color(1.0, 0.75, 0.3, 0.6 * tw))
 			"cheese":
-				draw_rect(Rect2(pos, Vector2(8, 6) * q.w), Color(1.0, 0.85, 0.3, 0.6))
+				# Miguitas de galleta y algún confeti de pimentón / Cracker crumbs and the odd paprika fleck
+				var crumb := Color(1.0, 0.86, 0.45, 0.55) if i % 4 else Color(0.9, 0.3, 0.2, 0.45)
+				draw_rect(Rect2(pos, Vector2(6, 5) * q.w), crumb)
 			"aero":
 				var br := (10.0 + 10.0 * float(i % 3)) * q.w
 				draw_circle(pos, br, Color(0.75, 0.95, 1.0, 0.12))

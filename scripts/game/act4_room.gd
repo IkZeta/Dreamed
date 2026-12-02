@@ -29,7 +29,7 @@ const TOWER_FACADE_H := 375.0
 const LOOK := {
 	"synthwave": {"plinth": "3a2466", "curb": "ff3aa0", "accent": "5ff2ff", "roof": "c8327e", "flat": "2a1850", "sign": "ff3aa0", "haze": "ff3aa0", "edge": "140a2a"},
 	"steampunk": {"plinth": "8a6a52", "curb": "c9961e", "accent": "c9961e", "roof": "a8542e", "flat": "5a4636", "sign": "2a1a14", "haze": "e0a45a", "edge": "2a1a14"},
-	"cheese": {"plinth": "e8b468", "curb": "7a4520", "accent": "c8402a", "roof": "e8902a", "flat": "f0b83a", "sign": "6a3818", "haze": "fff0a0", "edge": "5a2e14"},
+	"cheese": {"plinth": "f2dcae", "curb": "b8702e", "accent": "d8382e", "roof": "d8382e", "flat": "ffd95e", "sign": "4a2a1f", "haze": "fff0c0", "edge": "6a3a1a"},
 	"aero": {"plinth": "ffffff", "curb": "2cc84a", "accent": "1a9ae0", "roof": "1a9ae0", "flat": "7ccaf0", "sign": "1a7ac8", "haze": "4ac0f0", "edge": "1a4a78"},
 	"solarpunk": {"plinth": "f6f0e2", "curb": "4fa85a", "accent": "4fa85a", "roof": "5fb86a", "flat": "e0d8c8", "sign": "3f7a4a", "haze": "fff0c0", "edge": "3a4a3a"},
 	"dieselpunk": {"plinth": "6a605a", "curb": "e0b53a", "accent": "e0b53a", "roof": "8a2a22", "flat": "5a4e48", "sign": "1a1210", "haze": "e08a3a", "edge": "140e0c"},
@@ -41,7 +41,7 @@ const LOOK := {
 const ROAD := {
 	"synthwave": {"road": "1a1030", "line": "5ff2ff", "glow": true},
 	"steampunk": {"road": "4a3a30", "line": "c9961e", "rails": true},
-	"cheese": {"road": "c8783a", "line": "fff6e0"},
+	"cheese": {"road": "4e2c20", "line": "fff3dc"},
 	"aero": {"road": "5a9ac8", "line": "ffffff", "glow": true},
 	"solarpunk": {"road": "8a9a78", "line": "f6e2a0", "median": true},
 	"dieselpunk": {"road": "2a2624", "line": "e0b53a"},
@@ -420,7 +420,7 @@ func _tile(kind: String) -> String:
 
 ## Agua de cada ciudad (como la de sus baldosas) / Each city's water (like its tiles)
 func water_color() -> Color:
-	return Color({"noir": "1a2030", "cheese": "ff9a3a", "synthwave": "4a2aa8", "steampunk": "3a6a7a", "dieselpunk": "2a4a5a", "brutalist": "5a7a8a"}.get(style, "3a9ad8"))
+	return Color({"noir": "1a2030", "cheese": "ffbd3c", "synthwave": "4a2aa8", "steampunk": "3a6a7a", "dieselpunk": "2a4a5a", "brutalist": "5a7a8a"}.get(style, "3a9ad8"))
 
 
 func look(key: String) -> Color:
@@ -549,11 +549,22 @@ func _draw_road_tile(c: int, r: int) -> void:
 				draw_rect(Rect2(q + Vector2(1, 1), Vector2(22, 22)), Color(base.r * k * 1.25, base.g * k * 1.25, base.b * k * 1.25))
 		return
 	if style == "cheese":
-		# Caramelo con burbujitas / Caramel with little bubbles
-		for k in 3:
-			var q := p + Vector2(15 + (h * (k + 3)) % 95, 15 + (h * (k + 5)) % 95)
-			draw_colored_polygon(_ellipse(q, Vector2(7, 5)), base.lightened(0.18))
-			draw_rect(Rect2(q + Vector2(-3, -3), Vector2(3, 2)), Color(1, 1, 1, 0.5))
+		# Tableta de chocolate: onzas con bisel de luz y sombra / Chocolate bar: squares with a lit and shaded bevel
+		var hi := base.lightened(0.16)
+		var lo := base.darkened(0.3)
+		for yy in 3:
+			for xx in 3:
+				var q := p + Vector2(xx, yy) * (T / 3.0)
+				var sq := Rect2(q + Vector2(4, 4), Vector2(T / 3.0 - 8.0, T / 3.0 - 8.0))
+				draw_rect(Rect2(sq.position - Vector2(3, 3), sq.size + Vector2(6, 6)), lo)
+				draw_rect(sq, base.lightened(0.05))
+				draw_rect(Rect2(sq.position, Vector2(sq.size.x, 3)), hi)
+				draw_rect(Rect2(sq.position, Vector2(3, sq.size.y)), hi)
+		if h % 7 == 0:
+			# Una avellana o un trocito de galleta / A hazelnut or a cookie crumb
+			var q := p + Vector2(30 + h % 60, 30 + (h / 7) % 60)
+			draw_colored_polygon(_ellipse(q, Vector2(7, 6)), Color("c88a4a"))
+			draw_rect(Rect2(q + Vector2(-3, -3), Vector2(3, 2)), Color(1, 1, 1, 0.45))
 		return
 	# Grano del asfalto / Asphalt grain
 	for k in 9:
