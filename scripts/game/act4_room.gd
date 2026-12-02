@@ -31,7 +31,7 @@ const LOOK := {
 	"steampunk": {"plinth": "8a6a52", "curb": "c9961e", "accent": "c9961e", "roof": "a8542e", "flat": "5a4636", "sign": "2a1a14", "haze": "e0a45a", "edge": "2a1a14"},
 	"cheese": {"plinth": "f2dcae", "curb": "b8702e", "accent": "d8382e", "roof": "d8382e", "flat": "ffd95e", "sign": "4a2a1f", "haze": "fff0c0", "edge": "6a3a1a"},
 	"aero": {"plinth": "ffffff", "curb": "2cc84a", "accent": "1a9ae0", "roof": "1a9ae0", "flat": "7ccaf0", "sign": "1a7ac8", "haze": "4ac0f0", "edge": "1a4a78"},
-	"solarpunk": {"plinth": "f6f0e2", "curb": "4fa85a", "accent": "4fa85a", "roof": "5fb86a", "flat": "e0d8c8", "sign": "3f7a4a", "haze": "fff0c0", "edge": "3a4a3a"},
+	"solarpunk": {"plinth": "efe2c4", "curb": "c8784a", "accent": "4fa85a", "roof": "5fb86a", "flat": "e0d8c8", "sign": "3f7a4a", "haze": "fff0c0", "edge": "3a4a3a"},
 	"dieselpunk": {"plinth": "6a605a", "curb": "e0b53a", "accent": "e0b53a", "roof": "8a2a22", "flat": "5a4e48", "sign": "1a1210", "haze": "e08a3a", "edge": "140e0c"},
 	"noir": {"plinth": "4a4850", "curb": "8a8478", "accent": "e0303a", "roof": "2a2830", "flat": "3a3840", "sign": "141418", "haze": "b0b0c8", "edge": "0a0a0e"},
 	"brutalist": {"plinth": "a6a198", "curb": "f2b632", "accent": "f2b632", "roof": "6a6660", "flat": "7e7a74", "sign": "2a2c34", "haze": "6a7080", "edge": "26262a"},
@@ -43,7 +43,7 @@ const ROAD := {
 	"steampunk": {"road": "4a3a30", "line": "c9961e", "rails": true},
 	"cheese": {"road": "4e2c20", "line": "fff3dc"},
 	"aero": {"road": "5a9ac8", "line": "ffffff", "glow": true},
-	"solarpunk": {"road": "8a9a78", "line": "f6e2a0", "median": true},
+	"solarpunk": {"road": "a8a490", "line": "f6e2a0", "median": true},
 	"dieselpunk": {"road": "2a2624", "line": "e0b53a"},
 	"brutalist": {"road": "5e5c58", "line": "f2f2ea"},
 	"noir": {"road": "121216", "line": "d8d0c0", "wet": true},
@@ -547,6 +547,16 @@ func _draw_road_tile(c: int, r: int) -> void:
 				var q := p + Vector2(off + xx * 25.0 - 6.0, yy * 25.0)
 				var k := 0.9 + float((h + xx * 7 + yy * 13) % 5) * 0.05
 				draw_rect(Rect2(q + Vector2(1, 1), Vector2(22, 22)), Color(base.r * k * 1.25, base.g * k * 1.25, base.b * k * 1.25))
+		return
+	if style == "solarpunk":
+		# Adoquín ecológico: bloques claros con hierba entre las juntas / Eco pavers: pale blocks with grass in the joints
+		draw_rect(Rect2(p, Vector2(T, T)), Color("6f9a52"))
+		for yy in 4:
+			for xx in 4:
+				var q := p + Vector2(xx, yy) * (T / 4.0)
+				var k := 0.94 + float((h + xx * 5 + yy * 11) % 4) * 0.03
+				draw_rect(Rect2(q + Vector2(3, 3), Vector2(T / 4.0 - 6.0, T / 4.0 - 6.0)), Color(base.r * k, base.g * k, base.b * k))
+				draw_rect(Rect2(q + Vector2(3, 3), Vector2(T / 4.0 - 6.0, 2)), base.lightened(0.15))
 		return
 	if style == "cheese":
 		# Tableta de chocolate: onzas con bisel de luz y sombra / Chocolate bar: squares with a lit and shaded bevel

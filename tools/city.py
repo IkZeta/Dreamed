@@ -160,13 +160,32 @@ def build(ms):
             b += "<rect x='%g' y='%g' width='%g' height='18' rx='9' fill='%s'/>" % (x + 6, top + 2, w - 12, st["trim"])
             b += "<rect x='%g' y='%g' width='%g' height='5' rx='3' fill='#c8ffd0'/>" % (x + 16, top + 5, w - 32)
         elif name == "solarpunk":
-            for wy in range(int(top + 20), bottom - 30, 44):
-                for wx in range(int(x + 16), int(x + w - 30), 40):
-                    b += "<rect x='%g' y='%g' width='26' height='28' rx='12' fill='%s'/>" % (wx, wy, rng.choice(wins))
-                # Terraza con plantas / Terrace with plants
-                b += R(x, wy + 32, w, 6, dark(col, 0.15))
-                for px in range(int(x + 6), int(x + w - 10), 22):
-                    b += C(px + 8, wy + 30, rng.uniform(7, 12), rng.choice(["#4fa85a", "#3f9a4a", "#7fcf7a"]))
+            # Estuco cálido, ventanas en arco con marco de madera y cristal turquesa, balcones de
+            # listones con macetas de barro y plantas que cuelgan, y un jardín vertical en un lado
+            # Warm stucco, arched windows with wooden frames and teal glass, slatted balconies with
+            # clay pots and trailing plants, and a vertical garden down one side
+            wood, glass = "#9a6a42", "#5fb8c8"
+            for wy in range(int(top + 34), bottom - 60, 76):
+                for wx in range(int(x + 30), int(x + w - 50), 70):
+                    b += "<rect x='%g' y='%g' width='34' height='46' rx='17' fill='%s'/>" % (wx - 3, wy - 3, wood)
+                    b += "<rect x='%g' y='%g' width='28' height='40' rx='14' fill='%s'/>" % (wx, wy, glass)
+                    b += "<path d='M%g,%g L%g,%g' stroke='#c8f0f4' stroke-width='3'/>" % (wx + 6, wy + 30, wx + 18, wy + 8)
+                    b += R(wx + 13, wy, 2, 40, wood)
+                    if rng.random() < 0.6:
+                        b += R(wx - 8, wy + 42, 44, 5, wood) + "".join(R(wx - 6 + k * 8, wy + 47, 3, 12, dark(wood, 0.15)) for k in range(6))
+                        b += R(wx - 8, wy + 58, 44, 3, wood)
+                        for k in range(2):
+                            px = wx + 2 + k * 22
+                            b += P([(px - 5, wy + 34), (px + 5, wy + 34), (px + 4, wy + 42), (px - 4, wy + 42)], "#c8784a")
+                            b += C(px, wy + 31, 6, rng.choice(["#4fa85a", "#5fb86a"])) + C(px + 2, wy + 29, 2.5, rng.choice(["#ff8f8f", "#ffd060", "#ffffff"]))
+                            for t in range(3):
+                                b += C(px - 3 + t, wy + 44 + t * 7, 3.5, "#3f9a4a")
+            gx = x + (8 if rng.random() < 0.5 else w - 26)
+            for gy in range(int(top + 20), bottom - 24, 10):
+                b += C(gx + 8 + math.sin(gy * 0.2) * 3, gy, 7, rng.choice(["#3f9a4a", "#4fa85a", "#6ab86a"]))
+                if rng.random() < 0.15:
+                    b += C(gx + 8, gy, 2.5, rng.choice(["#ffb0c8", "#fff0a0"]))
+            b += R(x, bottom - 16, w, 16, "#d8c8a8") + R(x, bottom - 16, w, 3, "#efe4cc")
             # Placas solares / Solar panels
             for px in range(int(x + 10), int(x + w - 40), 44):
                 b += P([(px, top), (px + 36, top), (px + 44, top - 16), (px + 8, top - 16)], "#2a4a8a")
@@ -250,6 +269,20 @@ def build(ms):
                             b += C(wx - 4 + k * 12, wy + 46 + (k % 2) * 6, 5, rng.choice(["#4a7a3a", "#5a8a4a"]))
             for rx in range(int(x), int(x + w), 125):
                 b += R(rx, top, 10, h, dark(col, 0.18)) + R(rx + 10, top, 3, h, light(col, 0.1))
+            # Paneles de balcón de colores (bloque soviético), musgo al pie y una pintada
+            # Coloured balcony panels (Soviet block style), moss at the foot and a tag
+            for wy in range(int(top + 34), bottom - 50, 62):
+                for wx in range(int(x + 22), int(x + w - 40), 56):
+                    if rng.random() < 0.3:
+                        pc = rng.choice(["#e8a23a", "#d8603a", "#4a9aa8", "#c8c03a"])
+                        b += R(wx - 8, wy + 30, 46, 14, pc) + R(wx - 8, wy + 30, 46, 3, light(pc, 0.25)) + R(wx - 8, wy + 44, 46, 3, dark(pc, 0.4))
+            for mx in range(int(x), int(x + w), 14):
+                b += "<ellipse cx='%g' cy='%g' rx='%g' ry='%g' fill='#5a7a4a' opacity='0.55'/>" % (mx + rng.uniform(0, 8), bottom - rng.uniform(2, 8), rng.uniform(5, 10), rng.uniform(3, 7))
+            if rng.random() < 0.7:
+                gx, gy = rng.uniform(x + 20, x + w - 90), bottom - rng.uniform(22, 40)
+                tag = rng.choice(["#e8407a", "#3ab0e8", "#f2d03a", "#7ae05a"])
+                b += "<path d='M%g,%g q8,-14 16,0 t16,0 q6,-10 14,-2 l10,-8 q6,8 0,12 l14,0' fill='none' stroke='#1a1a1e' stroke-width='7' stroke-linecap='round'/>" % (gx, gy)
+                b += "<path d='M%g,%g q8,-14 16,0 t16,0 q6,-10 14,-2 l10,-8 q6,8 0,12 l14,0' fill='none' stroke='%s' stroke-width='4' stroke-linecap='round'/>" % (gx, gy, tag)
             # Señalética amarilla pintada y voladizo / Painted yellow signage and an overhang
             b += R(x, top + 6, w, 22, light(col, 0.1)) + R(x, top + 28, w, 5, dark(col, 0.35))
             b += R(x + 14, top + 12, 40, 10, st["trim"]) + R(x + 60, top + 12, 10, 10, "#c83a3a")
@@ -384,9 +417,14 @@ def build(ms):
             b += R(0, 0, T, 2, "#b4dcf0") + R(0, 0, 2, T, "#b4dcf0") + R(2, 2, T - 2, 2, "#f4fbff") + R(2, 2, 2, T - 2, "#f4fbff")
             b += "<ellipse cx='40' cy='34' rx='26' ry='8' fill='#ffffff' opacity='0.6'/>"
         elif name == "solarpunk":
-            for (x, y) in ((0, 0), (60, 0), (0, 60), (60, 60)):
-                b += "<rect x='%d' y='%d' width='56' height='56' rx='8' fill='%s'/>" % (x + 2, y + 2, light(walk, 0.06))
-            b += R(58, 0, 4, T, light("#7fcf7a", 0.35)) + R(0, 58, T, 4, light("#7fcf7a", 0.35))
+            # Baldosas de barro cocido con juntas de musgo / Terracotta tiles with mossy joints
+            b += R(0, 0, T, T, "#9fbf7a")
+            for (x, y) in ((0, 0), (62, 0), (0, 62), (62, 62)):
+                c0 = rng.choice(["#e0a07a", "#d8946c", "#e8ac84"])
+                b += "<rect x='%d' y='%d' width='58' height='58' rx='5' fill='%s'/>" % (x + 2, y + 2, c0)
+                b += R(x + 4, y + 3, 54, 3, light(c0, 0.18))
+            for i in range(4):
+                b += C(rng.choice([61, 124, 0]) + rng.uniform(-1, 1), rng.uniform(8, 116), 2.5, "#7fae5a")
         elif name == "dieselpunk":
             # Plancha de acero remachada, con óxido / Riveted steel plate, with rust
             b += R(0, 0, T, 4, dark(walk, 0.45)) + R(0, 0, 4, T, dark(walk, 0.45)) + R(4, 4, T - 4, 2, light(walk, 0.12))
@@ -433,11 +471,25 @@ def build(ms):
             for i in range(7):
                 b += R(rng.uniform(12, T - 14), rng.uniform(12, T - 14), 3, 2, "#fff6dc")
         elif name == "aero":
-            b += R(0, 0, T, T, "#8ad0f0") + R(0, 0, T, 4, "#5ab4e0") + R(0, 0, 4, T, "#5ab4e0")
-            b += R(4, 4, T - 4, 3, "#c8ecfa") + "<ellipse cx='44' cy='30' rx='30' ry='7' fill='#ffffff' opacity='0.45'/>"
+            # Baldosa de cristal con degradado, reflejo en diagonal, burbuja y hojita verde
+            # Glass tile with a gradient, a diagonal reflection, a bubble and a little green leaf
+            b += ("<defs><linearGradient id='aq' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#bfeaff'/>"
+                  "<stop offset='1' stop-color='#6cc0ec'/></linearGradient></defs>")
+            b += R(0, 0, T, T, "#4aa8dc") + "<rect x='3' y='3' width='%d' height='%d' rx='8' fill='url(#aq)'/>" % (T - 6, T - 6)
+            b += "<path d='M10,40 L40,10 L58,10 L10,58 Z' fill='#ffffff' opacity='0.35'/>"
+            b += "<circle cx='92' cy='88' r='9' fill='#ffffff' opacity='0.25' stroke='#ffffff' stroke-width='2'/>" + C(89, 85, 2.5, "#ffffff")
+            b += "<path d='M30,96 Q38,84 48,90 Q40,100 30,96 Z' fill='#5fd07a'/>"
         elif name == "solarpunk":
-            b += R(0, 0, T, T, "#e8e0c8")
-            b += R(0, 0, T, 3, "#cfc6a8") + R(0, 0, 3, T, "#cfc6a8") + "<ellipse cx='62' cy='62' rx='10' ry='5' fill='#9fd29a'/>"
+            # Trencadís: mosaico de trocitos de cerámica de colores sobre mortero claro
+            # Trencadís: a mosaic of coloured ceramic shards on pale mortar
+            b += R(0, 0, T, T, "#d8ccb0")
+            pal = ["#fbf6ea", "#fbf6ea", "#e8f0e0", "#d8eef0", "#5fb8c8", "#7fcf7a", "#f2c94c", "#e88a6a"]
+            for gy in range(4, T - 8, 20):
+                for gx in range(4 + (gy // 20 % 2) * 10, T - 8, 20):
+                    pts = [(gx + rng.uniform(0, 4), gy + rng.uniform(0, 4)), (gx + 17 + rng.uniform(-2, 1), gy + rng.uniform(0, 3)),
+                           (gx + 17 + rng.uniform(-3, 0), gy + 17 + rng.uniform(-3, 0)), (gx + rng.uniform(0, 3), gy + 16 + rng.uniform(-2, 1))]
+                    cc = rng.choice(pal)
+                    b += P(pts, cc) + "<path d='M%g,%g L%g,%g' stroke='#ffffff' stroke-width='1.5' opacity='0.6'/>" % (pts[0][0] + 2, pts[0][1] + 2, pts[1][0] - 3, pts[1][1] + 2)
         elif name == "dieselpunk":
             b += R(0, 0, T, T, "#3e3a3c")
             # Terrazo oscuro con cuadrante de sol dorado art déco / Dark terrazzo with an art deco gold sunburst quarter
@@ -450,11 +502,22 @@ def build(ms):
             b += "<path d='M60,0 A60,60 0 0 1 0,60' fill='none' stroke='#6a5430' stroke-width='4'/>"
             b += R(0, 0, T, 2, "#7a6030") + R(0, 0, 2, T, "#7a6030")
         elif name == "brutalist":
-            b += R(0, 0, T, T, "#8e8a84") + R(0, 0, T, 5, "#6a6660") + R(0, 0, 5, T, "#6a6660")
-            b += R(5, 5, T - 5, 3, "#a29e96")
-            for (x, y) in ((24, 24), (100, 24), (24, 100), (100, 100)):
-                b += C(x, y, 3, "#5a5650")
-            b += R(54, 54, 18, 18, "#f2b632") + R(54, 54, 18, 4, "#ffd878") + R(58, 58, 10, 10, "#2a2c34")
+            # Losas de hormigón lavado (con su grava), una franja podotáctil amarilla, una rejilla de
+            # desagüe y algún hierbajo saliendo de la junta
+            # Exposed-aggregate concrete slabs (with their gravel), a yellow tactile strip, a drain
+            # grate and the odd weed poking out of the joint
+            b += R(0, 0, T, T, "#5e5a54")
+            for (x, y, ww, hh) in ((3, 3, 74, 58), (80, 3, 42, 58), (3, 64, 42, 58), (48, 64, 74, 58)):
+                c0 = rng.choice(["#8e8a84", "#96928a", "#88847e"])
+                b += R(x, y, ww, hh, c0) + R(x, y, ww, 3, light(c0, 0.12))
+                for i in range(int(ww * hh / 90)):
+                    b += R(x + rng.uniform(2, ww - 4), y + rng.uniform(4, hh - 4), 2, 2, rng.choice(["#a8a49c", "#6e6a64", "#b4ae9e"]))
+            b += R(80, 64 + 4, 42, 10, "#f2b632")
+            for k in range(5):
+                b += C(85 + k * 8, 73, 2, "#c8901a")
+            b += R(14, 80, 22, 22, "#3a3a3e") + "".join(R(16 + k * 4, 82, 2, 18, "#1c1c20") for k in range(5))
+            for k in range(3):
+                b += "<path d='M%g,62 l-3,-7 M%g,62 l3,-6' stroke='#6a8a4a' stroke-width='2'/>" % (60 + k * 3, 61 + k * 3)
         if name == "noir":
             # Terrazo a cuadros en diagonal, blanco y negro / Diagonal black-and-white checked terrazzo
             b = R(0, 0, T, T, "#2a2a30")
@@ -465,7 +528,7 @@ def build(ms):
             b += R(0, 0, T, 2, "#16161a") + R(0, 0, 2, T, "#16161a")
         room_add("city_%s_plaza" % name, 0, 0, T, T, b, colors=8, outline=None, tile=True)
         # Césped y flores / Grass and flowers
-        gcol = {"cheese": "#86c25a", "synthwave": "#2a6a5a", "dieselpunk": "#3a5a3a", "brutalist": "#5a7a4a", "aero": "#3cd060", "noir": "#2a3a2e"}.get(name, "#5fb86a")
+        gcol = {"solarpunk": "#5fb04a", "cheese": "#86c25a", "synthwave": "#2a6a5a", "dieselpunk": "#3a5a3a", "brutalist": "#5a7a4a", "aero": "#3cd060", "noir": "#2a3a2e"}.get(name, "#5fb86a")
         b = R(0, 0, T, T, gcol)
         if name == "cheese":
             # Lechuga: hojas rizadas con nervios / Lettuce: ruffled leaves with veins
@@ -483,6 +546,19 @@ def build(ms):
         for i in range(14):
             x, y = rng.uniform(0, 112), rng.uniform(0, 112)
             b += R(x, y, 4, 8, light(gcol, 0.18)) + R(x + 3, y + 2, 3, 6, dark(gcol, 0.15))
+        if name == "solarpunk":
+            for i in range(8):
+                x, y = rng.uniform(8, 116), rng.uniform(8, 116)
+                b += "".join(C(x + math.cos(k * 1.256) * 3, y + math.sin(k * 1.256) * 3, 2, "#ffffff") for k in range(5)) + C(x, y, 1.6, "#f2c94c")
+        elif name == "brutalist":
+            for i in range(5):
+                x, y = rng.uniform(8, 116), rng.uniform(8, 116)
+                b += C(x, y, 3.5, "#f2d03a") + C(x, y, 1.4, "#c8901a")
+            for i in range(3):
+                b += "<ellipse cx='%g' cy='%g' rx='%g' ry='%g' fill='#4a6a3a' opacity='0.6'/>" % (rng.uniform(15, 110), rng.uniform(15, 110), rng.uniform(8, 14), rng.uniform(4, 7))
+        elif name == "aero":
+            for i in range(3):
+                b += "<ellipse cx='%g' cy='%g' rx='%g' ry='%g' fill='#ffffff' opacity='0.22'/>" % (rng.uniform(15, 110), rng.uniform(15, 110), rng.uniform(10, 18), rng.uniform(3, 5))
         room_add("city_%s_grass" % name, 0, 0, T, T, b, colors=6, outline=None, tile=True)
         for i in range(10):
             x, y = rng.uniform(8, 104), rng.uniform(8, 104)

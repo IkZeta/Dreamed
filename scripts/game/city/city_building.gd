@@ -263,7 +263,7 @@ func _style_facade(w: float, fh: float, top: float) -> void:
 					y += 12.0
 				if rng.randf() < 0.4:
 					draw_circle(Vector2(x, -fh + hang), 5.0, Color("ffb0c8"))
-				x += rng.randf_range(26, 60)
+				x += rng.randf_range(70, 140)
 		"dieselpunk":
 			# Focos que barren el cielo desde la cornisa (de noche) / Searchlights sweeping the sky from the cornice (at night)
 			if kind in ["apart", "tower"]:
