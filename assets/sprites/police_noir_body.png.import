@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dql3432qh8aka"
-path="res://.godot/imported/police_brutalist.png-cb80dac61e323ec6ff285040b9eae96d.ctex"
+uid="uid://45mrq4belo7t"
+path="res://.godot/imported/police_noir_body.png-fa9b0c4e6fcdcd631a736e440c58d493.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/police_brutalist.png"
-dest_files=["res://.godot/imported/police_brutalist.png-cb80dac61e323ec6ff285040b9eae96d.ctex"]
+source_file="res://assets/sprites/police_noir_body.png"
+dest_files=["res://.godot/imported/police_noir_body.png-fa9b0c4e6fcdcd631a736e440c58d493.ctex"]
 
 [params]
 

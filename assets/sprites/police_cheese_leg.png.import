@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://crowk5xoj30yn"
-path="res://.godot/imported/police_noir.png-511fc05ac6431d3b1705f30279317b7e.ctex"
+uid="uid://bvvfl3066mohw"
+path="res://.godot/imported/police_cheese_leg.png-9fe56c6ea15859aab99708857f07259e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/police_noir.png"
-dest_files=["res://.godot/imported/police_noir.png-511fc05ac6431d3b1705f30279317b7e.ctex"]
+source_file="res://assets/sprites/police_cheese_leg.png"
+dest_files=["res://.godot/imported/police_cheese_leg.png-9fe56c6ea15859aab99708857f07259e.ctex"]
 
 [params]
 

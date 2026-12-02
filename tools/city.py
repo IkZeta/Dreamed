@@ -805,29 +805,111 @@ def build(ms):
 
     # --- Policía: casco, chaleco, fusil de asalto (escala de enemigo) / Police: helmet, vest, assault rifle (enemy scale) ---
     def police(name, st):
+        """Policía de la Unidad Especial por piezas (pierna, cuerpo y fusil con las manos) para que
+        ande de verdad y apunte el arma. Cada ciudad le cambia el uniforme y el casco o gorro.
+        Special Unit officer in pieces (leg, body and rifle with hands) so it really walks and aims
+        the gun. Each city changes the uniform and the helmet or hat."""
         u1, u2, u3 = st["uni"]
-        S = "#f0c8a8"
+        skin = {"synthwave": "#e8b898", "noir": "#d8c8b8"}.get(name, "#f0c8a8")
+        boot = {"steampunk": "#3a2418", "cheese": "#8a4a22", "solarpunk": "#5a3a22", "aero": "#e8f2ff"}.get(name, "#1e1f2e")
+        glove = {"aero": "#d8e8f8", "steampunk": "#5a3a24", "solarpunk": "#8a6a42"}.get(name, "#2b2945")
+        # Pierna con bota (la cadera arriba, en 0) / Leg with boot (hip at the top, at 0)
+        b = shaded(rect_d(-6, 0, 12, 40), dark(u1, 0.12), rim=0.2) + R(-6, 16, 12, 3, dark(u1, 0.3))
+        if name in ("synthwave", "aero", "brutalist"):
+            b += shaded(rect_d(-7, 14, 14, 10), u3 if name != "brutalist" else "#4a4e58", rim=0.3)   # rodillera / knee pad
+        b += shaded("M-7,38 L8,38 L12,48 L12,54 L-8,54 L-8,46 Z", boot, rim=0.3) + R(-8, 50, 20, 4, dark(boot, 0.35))
+        add("police_%s_leg" % name, -10, -2, 24, 58, b, flat=True)
+        # Cuerpo: torso con chaleco, cinturón con bolsillos, placa, radio y cabeza con su casco
+        # Body: torso with a vest, belt with pouches, badge, radio and head with its helmet
+        coat = {"noir": "#8a7a5a", "dieselpunk": "#5a4a32"}.get(name, u1)
         b = ""
-        for x in (-12, 4):
-            b += shaded(rect_d(x, -54, 10, 50), dark(u1, 0.15), rim=0.2) + shaded(rect_d(x - 2, -8, 14, 8), "#1e1f2e", rim=0.1)
-        b += shaded("M-20,-104 L20,-104 L22,-50 L-22,-50 Z", u1, rim=0.3)
-        b += shaded(rect_d(-16, -96, 32, 30), u2, rim=0.2)
-        b += R(-12, -88, 10, 4, u3) + R(2, -80, 12, 3, u3)
-        # Cabeza con el casco / Head with helmet
-        b += shaded(ellipse_d(0, -118, 13, 14), S, rim=0.3)
-        hats = {
-            "steampunk": "M-12,-126 Q0,-152 12,-126 L16,-124 L-16,-124 Z",       # casco de bobby / bobby helmet
-            "dieselpunk": "M-16,-126 L16,-126 L12,-138 L-12,-138 Z",             # gorra de plato / peaked cap
-            "cheese": "M-15,-124 L15,-124 L0,-148 Z",                           # gorro en cuña / wedge cap
-        }
-        hat = hats.get(name, "M-15,-120 Q-16,-140 0,-140 Q16,-140 15,-120 L15,-114 L-15,-114 Z")
-        b += shaded(hat, u2 if name in ("steampunk", "cheese") else u1, rim=0.4)
-        if name in ("synthwave", "aero", "brutalist", "solarpunk"):
-            b += shaded("M-12,-124 L12,-124 L12,-112 L-12,-112 Z", u3 if name != "brutalist" else "#2a2c34", outline=False, rim=0.5)
-        # Fusil de asalto / Assault rifle
-        b += shaded("M-4,-76 L44,-80 L44,-70 L-4,-66 Z", "#2b2945", rim=0.2) + R(20, -70, 6, 12, "#2b2945") + R(40, -79, 14, 4, "#2b2945")
-        b += shaded(ellipse_d(-2, -72, 6, 6), S, outline=False, rim=0)
-        add("police_%s" % name, -28, -156, 86, 158, b, flat=True)
+        if name in ("noir", "dieselpunk", "steampunk"):
+            # Gabardina o levita hasta las rodillas / Trench coat or frock coat down to the knees
+            b += shaded("M-22,-104 L22,-104 L26,-30 L4,-34 L-4,-34 L-26,-30 Z", coat, rim=0.3)
+            b += "<path d='M0,-100 L0,-34' stroke='%s' stroke-width='2'/>" % dark(coat, 0.35)
+        b += shaded("M-22,-106 Q-24,-110 -14,-112 L14,-112 Q24,-110 22,-106 L24,-52 L-24,-52 Z", coat, rim=0.35)
+        # Chaleco / Vest
+        vest = {"cheese": "#d8382e", "solarpunk": "#4f7a3a", "aero": "#ffffff"}.get(name, u2 if name in ("synthwave", "brutalist") else dark(u1, 0.25))
+        if name not in ("noir", "steampunk"):
+            b += shaded("M-17,-102 L17,-102 L18,-60 L-18,-60 Z", vest, rim=0.25)
+            for x in (-12, 4):
+                b += shaded(rect_d(x, -80, 8, 10), dark(vest, 0.15), rim=0.2) + R(x, -80, 8, 2, dark(vest, 0.35))
+        else:
+            for k in range(4):
+                b += C(-5, -100 + k * 12, 2.2, u2) + C(5, -100 + k * 12, 2.2, u2)
+        # Cinturón con hebilla y cartucheras / Belt with buckle and pouches
+        b += R(-24, -60, 48, 8, "#2b2945") + R(-4, -60, 8, 8, "#c9a24a")
+        for x in (-20, 12):
+            b += shaded(rect_d(x, -58, 8, 10), "#3a3850", rim=0.2)
+        # Placa con estrella / Star badge
+        cx, cy = -10, -96
+        pts = []
+        for k in range(10):
+            a = -math.pi / 2 + k * math.pi / 5
+            r = 5.5 if k % 2 == 0 else 2.4
+            pts.append((cx + math.cos(a) * r, cy + math.sin(a) * r))
+        b += P(pts, "#f2c94c")
+        # Radio al hombro con antena / Shoulder radio with antenna
+        b += shaded(rect_d(10, -112, 8, 12), "#2b2945", rim=0.2) + R(16, -124, 2, 12, "#2b2945") + C(17, -125, 1.5, "#ff5a4a")
+        # Brazo de atrás (asoma) y hombreras / Back arm (peeking) and shoulder pads
+        b += shaded("M-24,-108 L-16,-108 L-16,-76 L-24,-78 Z", dark(coat, 0.2), rim=0.2)
+        if name in ("synthwave", "aero"):
+            b += shaded("M-26,-112 L-12,-112 L-12,-102 L-26,-100 Z", u3, rim=0.4)
+            b += R(-22, -84, 44, 3, u3)
+        # Cuello y cabeza / Neck and head
+        b += R(-5, -114, 10, 6, dark(skin, 0.15))
+        b += shaded(ellipse_d(0, -124, 13, 14), skin, rim=0.3)
+        masked = name in ("brutalist", "aero", "synthwave")
+        if not masked:
+            b += R(3, -128, 3, 4, "#1a1024") + R(-4, -128, 3, 4, "#1a1024")
+            b += R(-1, -118, 8, 2, dark(skin, 0.35))
+        if name == "steampunk":
+            b += "<path d='M-4,-117 Q2,-114 10,-118 Q4,-112 -4,-114 Z' fill='#5a3a24'/>"   # bigote / moustache
+        # Cascos y gorros / Helmets and hats
+        if name == "synthwave":
+            b += shaded("M-15,-122 Q-17,-146 0,-146 Q17,-146 15,-122 L15,-112 L-15,-112 Z", u1, rim=0.4)
+            b += shaded("M-12,-130 L14,-130 L14,-118 L-12,-118 Z", u3, outline=False, rim=0.6) + R(-12, -127, 26, 2, "#ffffff")
+            b += R(-15, -140, 30, 2, u2)
+        elif name == "aero":
+            b += shaded(ellipse_d(0, -126, 18, 18), "#f4fbff", rim=0.6)
+            b += shaded("M-10,-132 Q4,-140 16,-130 L16,-118 Q2,-112 -10,-118 Z", "#4ac0f0", outline=False, rim=0.7)
+            b += "<path d='M-4,-134 Q4,-138 10,-134' fill='none' stroke='#ffffff' stroke-width='2'/>"
+        elif name == "brutalist":
+            b += shaded("M-15,-122 Q-17,-146 0,-146 Q17,-146 15,-122 L15,-116 L-15,-116 Z", "#4a4e58", rim=0.4)
+            b += shaded(ellipse_d(2, -120, 11, 9), "#2a2c34", rim=0.3) + C(-3, -124, 3, "#c8d8e8") + C(7, -124, 3, "#c8d8e8")
+            b += shaded(ellipse_d(4, -112, 5, 5), "#3a3c44", rim=0.3) + R(1, -114, 6, 2, "#c83a3a")
+        elif name == "steampunk":
+            b += shaded("M-13,-130 Q0,-158 13,-130 L17,-128 L-17,-128 Z", u1, rim=0.4)
+            b += C(0, -140, 3.5, u2) + R(-14, -132, 28, 3, u2)
+            b += C(-6, -134, 4, "#c9961e") + C(6, -134, 4, "#c9961e") + C(-6, -134, 2, "#8fd0e0") + C(6, -134, 2, "#8fd0e0")
+        elif name == "dieselpunk":
+            b += shaded("M-16,-130 L16,-130 L14,-142 L-14,-142 Z", u1, rim=0.4) + shaded("M-6,-130 L22,-130 L20,-126 L-6,-126 Z", "#1a1210", rim=0.2)
+            b += R(-16, -132, 32, 3, u3) + C(0, -137, 3, u3)
+            b += R(-24, -100, 10, 8, u2)    # brazalete / armband
+        elif name == "noir":
+            b += shaded("M-22,-130 L24,-130 L18,-126 L-18,-126 Z", "#3a3a40", rim=0.3)
+            b += shaded("M-13,-130 Q-13,-146 0,-146 Q13,-146 13,-130 Z", "#3a3a40", rim=0.3) + R(-13, -134, 26, 4, u2)
+        elif name == "solarpunk":
+            b += shaded("M-24,-128 Q0,-134 24,-128 L20,-124 L-20,-124 Z", "#c8a868", rim=0.3)
+            b += shaded("M-12,-128 Q-12,-144 0,-144 Q12,-144 12,-128 Z", "#d8b878", rim=0.3) + R(-12, -132, 24, 3, u1)
+            b += "<path d='M6,-138 Q12,-146 16,-138 Q10,-134 6,-138 Z' fill='#7fcf7a'/>"
+        elif name == "cheese":
+            # Casco de cera roja tipo quesito, con su tira para abrir / Red-wax helmet like a mini cheese, with its pull tab
+            b += shaded("M-15,-120 Q-17,-146 0,-146 Q17,-146 15,-120 L15,-116 L-15,-116 Z", "#d8382e", rim=0.4)
+            b += R(-15, -128, 30, 3, "#f06a50") + shaded("M12,-132 L22,-136 L22,-130 L12,-128 Z", "#f2c94c", rim=0.3)
+        add("police_%s_body" % name, -32, -162, 64, 136, b, flat=True)
+        # Fusil de asalto con las dos manos (pivote en el hombro, apuntando a +x)
+        # Assault rifle with both hands (pivot at the shoulder, pointing towards +x)
+        metal = {"steampunk": "#8a5a2a", "cheese": "#6a3a1a", "solarpunk": "#6a5a3a", "aero": "#d8e8f8"}.get(name, "#2b2945")
+        trim = {"steampunk": "#c9961e", "synthwave": u3, "aero": "#4ac0f0", "cheese": "#f2c94c", "solarpunk": "#7fcf7a"}.get(name, "#5a5870")
+        b = shaded("M-14,-4 L4,-6 L4,4 L-10,8 Z", metal, rim=0.2)                 # culata / stock
+        b += shaded("M2,-6 L40,-6 L40,3 L2,3 Z", metal, rim=0.3)                  # cuerpo / receiver
+        b += shaded("M14,3 L22,3 L20,14 L13,13 Z", dark(metal, 0.2), rim=0.2)     # cargador / magazine
+        b += R(40, -4, 18, 4, dark(metal, 0.15)) + R(56, -5, 4, 6, metal)          # cañón / barrel
+        b += R(14, -10, 12, 4, dark(metal, 0.2)) + R(4, -7, 34, 2, trim)          # mira y franja / sight and stripe
+        b += shaded(ellipse_d(6, 4, 5, 5), glove, rim=0.2) + shaded(ellipse_d(32, 4, 5, 5), glove, rim=0.2)
+        b += shaded("M-6,-4 L8,0 L4,8 L-8,4 Z", dark(coat, 0.1), rim=0.2)         # manga / sleeve
+        add("police_%s_gun" % name, -18, -14, 82, 32, b, flat=True)
 
     # --- Antidisturbios: armadura gruesa, casco con visera y un escudo enorme / Riot police: thick armour, visored helmet and a huge shield ---
     def riot(name, st):

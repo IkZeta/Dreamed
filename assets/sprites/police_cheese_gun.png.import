@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://3w4b13bmknkd"
-path="res://.godot/imported/police_solarpunk.png-8bf60915afe1a726111fb15ebc536520.ctex"
+uid="uid://cu3xce2miigg7"
+path="res://.godot/imported/police_cheese_gun.png-79ab64f39048d9c1c172bb5c29281a21.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/police_solarpunk.png"
-dest_files=["res://.godot/imported/police_solarpunk.png-8bf60915afe1a726111fb15ebc536520.ctex"]
+source_file="res://assets/sprites/police_cheese_gun.png"
+dest_files=["res://.godot/imported/police_cheese_gun.png-79ab64f39048d9c1c172bb5c29281a21.ctex"]
 
 [params]
 

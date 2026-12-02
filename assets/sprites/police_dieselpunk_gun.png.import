@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://db22ypof30vg5"
-path="res://.godot/imported/police_aero.png-926441bc7571863c8ec8b2d643de37bf.ctex"
+uid="uid://b0r1nmmejroqs"
+path="res://.godot/imported/police_dieselpunk_gun.png-4c50335fa50d5a7c0f03becb64f49c18.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/police_aero.png"
-dest_files=["res://.godot/imported/police_aero.png-926441bc7571863c8ec8b2d643de37bf.ctex"]
+source_file="res://assets/sprites/police_dieselpunk_gun.png"
+dest_files=["res://.godot/imported/police_dieselpunk_gun.png-4c50335fa50d5a7c0f03becb64f49c18.ctex"]
 
 [params]
 

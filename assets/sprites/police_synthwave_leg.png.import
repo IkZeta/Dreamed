@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://tgojrdo0ahsc"
-path="res://.godot/imported/police_synthwave.png-77a701d945658b598a01adb54b9d8b6c.ctex"
+uid="uid://bsldnnhm7efby"
+path="res://.godot/imported/police_synthwave_leg.png-5010bbe206e77f912ebf3afea5673ec0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/police_synthwave.png"
-dest_files=["res://.godot/imported/police_synthwave.png-77a701d945658b598a01adb54b9d8b6c.ctex"]
+source_file="res://assets/sprites/police_synthwave_leg.png"
+dest_files=["res://.godot/imported/police_synthwave_leg.png-5010bbe206e77f912ebf3afea5673ec0.ctex"]
 
 [params]
 

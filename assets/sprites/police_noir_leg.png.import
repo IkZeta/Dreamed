@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dx3xrttoj5tpm"
-path="res://.godot/imported/police_steampunk.png-c5deb7b926c970f5dbf32ad75f20fd5f.ctex"
+uid="uid://bwx66gxtmjpsw"
+path="res://.godot/imported/police_noir_leg.png-b98bac34415dc923d57f5fdff3f64bb9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/police_steampunk.png"
-dest_files=["res://.godot/imported/police_steampunk.png-c5deb7b926c970f5dbf32ad75f20fd5f.ctex"]
+source_file="res://assets/sprites/police_noir_leg.png"
+dest_files=["res://.godot/imported/police_noir_leg.png-b98bac34415dc923d57f5fdff3f64bb9.ctex"]
 
 [params]
 
