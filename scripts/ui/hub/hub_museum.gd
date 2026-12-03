@@ -182,7 +182,12 @@ func _statue(id: String, at: Vector2, boss: bool) -> void:
 	# Painted once into its own texture and frozen: it's stone, it doesn't move
 	var vp := SubViewport.new()
 	const SS := 3
-	vp.size = (Vector2i(size) + Vector2i(4, 4)) * SS
+	# Margen generoso alrededor: los brazos de Evil Ad, el fusil del policía o la llave del Chapuzas
+	# se salían del hueco y la estatua quedaba cortada en seco
+	# Generous margin around it: Evil Ad's arms, the officer's rifle or the Botcher's wrench stuck out
+	# of the space and the statue got cut off sharply
+	var pad := Vector2(roundf(size.x * 0.6), roundf(size.y * 0.3))
+	vp.size = Vector2i((size + pad * 2.0) * SS)
 	vp.transparent_bg = true
 	vp.disable_3d = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -191,14 +196,14 @@ func _statue(id: String, at: Vector2, boss: bool) -> void:
 	st.id = id
 	st.size = size * SS
 	st.custom_minimum_size = size * SS
-	st.position = Vector2(2, 2) * SS
+	st.position = pad * SS
 	vp.add_child(st)
 	var spr := Sprite2D.new()
 	spr.texture = vp.get_texture()
 	spr.centered = false
 	spr.scale = Vector2.ONE / SS
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	spr.position = Vector2(-size.x / 2.0 - 2.0, -size.y * 0.84 - 2.0)
+	spr.position = Vector2(-size.x / 2.0, -size.y * 0.84) - pad
 	spr.material = hub._stone
 	top.add_child(spr)
 	hub._statues.append(st)
