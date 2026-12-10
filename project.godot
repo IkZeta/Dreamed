@@ -1,14 +1,21 @@
-; Dreamed — Godot 4 project
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
 config_version=5
 
 [application]
 
 config/name="Dreamed"
-config/version="1.6"
-config/icon="res://assets/icon.png"
 config/description="Cada oleada, un sueño dentro de otro. / Every wave, a dream within a dream."
+config/version="1.6"
 run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.7")
+config/icon="res://assets/icon.png"
 
 [autoload]
 
@@ -19,6 +26,7 @@ Progress="*res://scripts/autoload/progress.gd"
 Audio="*res://scripts/autoload/audio.gd"
 SceneFade="*res://scripts/autoload/scene_fade.gd"
 PerfOverlay="*res://scripts/autoload/perf_overlay.gd"
+MCPRuntime="*uid://3mx10krqqvu5"
 
 [display]
 
@@ -29,17 +37,20 @@ window/size/window_height_override=900
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[dreamed]
+
+demo=false
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/godot_mcp/plugin.cfg", "res://addons/licenses_export/plugin.cfg")
+
 [internationalization]
 
-locale/fallback="en"
 locale/include_text_server_data=true
 
 [rendering]
 
-environment/defaults/default_clear_color=Color(0.051, 0.039, 0.11, 1)
-anti_aliasing/quality/msaa_2d=2
 textures/vram_compression/import_etc2_astc=true
-
-[dreamed]
-
-demo=false
+anti_aliasing/quality/msaa_2d=2
+environment/defaults/default_clear_color=Color(0.051, 0.039, 0.11, 1)
