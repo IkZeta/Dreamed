@@ -620,10 +620,10 @@ def twang(freq: float, dur: float = 2.5, amp: float = 0.12) -> np.ndarray:
 
 
 def lynx_theme() -> np.ndarray:
-    """D. Lynx: jazz lento y raro en Re menor, como un club vacío a las tres de la mañana. Un pad
+    """D. Lyps: jazz lento y raro en Re menor, como un club vacío a las tres de la mañana. Un pad
     oscuro que respira, contrabajo que pisa poco, escobillas casi sin tocar, vibráfono con trémolo y
     una guitarra eléctrica con mucho eco que canta despacio. Un acorde se tuerce a mitad de vuelta.
-    D. Lynx: slow, strange jazz in D minor, like an empty club at three in the morning. A dark pad
+    D. Lyps: slow, strange jazz in D minor, like an empty club at three in the morning. A dark pad
     that breathes, a sparse double bass, barely-there brushes, a tremolo vibraphone and a
     heavily-echoed electric guitar singing slowly. One chord bends halfway through the loop."""
     beat = 60.0 / 62

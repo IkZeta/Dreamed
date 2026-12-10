@@ -167,10 +167,10 @@ const UPGRADE_VALUES := {
 		"druid": {"cd": [16.0, 13.0, 10.0], "secs": [3, 4, 5]},
 		"yoyo": {"cd": [16.0, 13.0, 10.0], "secs": [3, 4, 5]},
 	},
-	## D. Lynx: "¡Acción!" (cada "cd" s, "count" enemigos de alrededor se vuelven actores "secs" s y
+	## D. Lyps: "¡Acción!" (cada "cd" s, "count" enemigos de alrededor se vuelven actores "secs" s y
 	## pegan a los demás con "dmg"), "¡Corten! Toma 2" (una vez por partida, si te matan vuelves con
 	## "hp" % de vida y "inv" s sin que te hagan daño) y "Montaje" (los sueños duran "pct" % menos)
-	## D. Lynx: "Action!" (every "cd" s, "count" nearby enemies turn into actors for "secs" s and hit
+	## D. Lyps: "Action!" (every "cd" s, "count" nearby enemies turn into actors for "secs" s and hit
 	## the others for "dmg"), "Cut! Take 2" (once per run, if you're killed you come back with "hp" %
 	## health and "inv" s of invulnerability) and "Montage" (dreams last "pct" % less)
 	## Luna: «Órbita» (cuerpo a cuerpo y aspiradora: "chance" % de dejar al enemigo flotando "secs" s;
@@ -217,8 +217,8 @@ const HELPER_POWER := {
 		"book": "laser", "finger": "laser", "laptop": "laser", "vacuum": "throw", "ball": "throw", "yoyo": "throw"},
 	"lilkey": {"bat": "dance", "shield": "dance", "teddy": "dance", "boots": "dance", "druid": "dance", "yoyo": "dance",
 		"book": "sing", "vacuum": "sing", "finger": "sing", "ball": "sing", "laptop": "sing"},
-	# D. Lynx: "actor" (enemigos que luchan para ti), "retake" (una vida extra) y "cut" (sueños más cortos)
-	# D. Lynx: "actor" (enemies that fight for you), "retake" (an extra life) and "cut" (shorter dreams)
+	# D. Lyps: "actor" (enemigos que luchan para ti), "retake" (una vida extra) y "cut" (sueños más cortos)
+	# D. Lyps: "actor" (enemies that fight for you), "retake" (an extra life) and "cut" (shorter dreams)
 	"lynx": {"bat": "actor", "boots": "actor", "druid": "actor", "yoyo": "actor", "vacuum": "actor", "shield": "retake", "teddy": "retake", "ball": "retake",
 		"book": "cut", "finger": "cut", "laptop": "cut"},
 	# Luna: "orbit" (enemigos flotando) o "well" (pozo gravitatorio) / Luna: "orbit" (floating enemies) or "well" (gravity well)

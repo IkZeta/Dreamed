@@ -1035,7 +1035,7 @@ func _build_lilkey() -> void:
 			var side := (to - from).orthogonal().normalized() * 14.0
 			ci.draw_colored_polygon(PackedVector2Array([from, to + side, to - side]), col))
 
-# --- D. Lynx: en su plató, entre telones rojos, con la cámara y los focos / on his film set, between red curtains, with the camera and the lights ---
+# --- D. Lyps: en su plató, entre telones rojos, con la cámara y los focos / on his film set, between red curtains, with the camera and the lights ---
 
 func _build_lynx() -> void:
 	var c := _isle_pos("lynx")

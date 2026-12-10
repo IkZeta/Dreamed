@@ -546,8 +546,8 @@ func take_damage(amount: float, source: Node2D = null) -> void:
 		run.on_player_died()
 
 
-## La "toma 2" de D. Lynx: una vez por partida, en vez de caer, "¡Corten!" y vuelve con vida.
-## true = se ha salvado / D. Lynx's "take 2": once per run, instead of falling, "Cut!" and he's back
+## La "toma 2" de D. Lyps: una vez por partida, en vez de caer, "¡Corten!" y vuelve con vida.
+## true = se ha salvado / D. Lyps's "take 2": once per run, instead of falling, "Cut!" and he's back
 ## with health. true = he was saved
 func _retake() -> bool:
 	# Solo para el bot de pruebas: apunta la «muerte» y sigue, para poder ver la partida entera

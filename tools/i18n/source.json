@@ -728,8 +728,16 @@
 		"en": "Godot Engine 4"
 	},
 	"CREDITS_SOUND": {
-		"es": "Música, sonidos y pixel art hechos a mano en código",
-		"en": "Music, sounds and pixel art handmade in code"
+		"es": "Música, sonidos y pixel art generados en código",
+		"en": "Music, sounds and pixel art generated in code"
+	},
+	"CREDITS_LICENSES": {
+		"es": "Licencias",
+		"en": "Licenses"
+	},
+	"CREDITS_LICENSES_FILE": {
+		"es": "El texto completo de todas las licencias está en LICENSES.txt, junto al juego.",
+		"en": "The full text of every license is in LICENSES.txt, next to the game."
 	},
 	"CREDITS_THANKS": {
 		"es": "Gracias por soñar",
@@ -988,8 +996,8 @@
 		"en": "Cheese city"
 	},
 	"CITY_AERO": {
-		"es": "Frutiger Aero",
-		"en": "Frutiger Aero"
+		"es": "Aero",
+		"en": "Aero"
 	},
 	"CITY_SOLARPUNK": {
 		"es": "Solarpunk",
@@ -4036,8 +4044,8 @@
 		"en": "Let's go!"
 	},
 	"GIVER_LYNX_NAME": {
-		"es": "D. Lynx",
-		"en": "D. Lynx"
+		"es": "D. Lyps",
+		"en": "D. Lyps"
 	},
 	"GIVER_LYNX_ROLE": {
 		"es": "Director de cine",
@@ -4196,24 +4204,24 @@
 		"en": "Action!"
 	},
 	"UP_LYNX_ACTOR_DESC": {
-		"es": "Cada {cd} s, D. Lynx aparece con su megáfono: hasta {count} enemigos cercanos se ponen a actuar de tu parte {secs} s y pegan a los demás ({dmg} de daño por golpe). Los jefes no aceptan papeles.",
-		"en": "Every {cd} s, D. Lynx shows up with his megaphone: up to {count} nearby enemies act on your side for {secs} s and hit the others ({dmg} damage per hit). Bosses don't take roles."
+		"es": "Cada {cd} s, D. Lyps aparece con su megáfono: hasta {count} enemigos cercanos se ponen a actuar de tu parte {secs} s y pegan a los demás ({dmg} de daño por golpe). Los jefes no aceptan papeles.",
+		"en": "Every {cd} s, D. Lyps shows up with his megaphone: up to {count} nearby enemies act on your side for {secs} s and hit the others ({dmg} damage per hit). Bosses don't take roles."
 	},
 	"UP_LYNX_RETAKE_NAME": {
 		"es": "Toma 2",
 		"en": "Take two"
 	},
 	"UP_LYNX_RETAKE_DESC": {
-		"es": "Una vez por partida, cuando ibas a caer, D. Lynx grita «¡Corten!»: vuelves con el {hp} % de la vida y {inv} s de invulnerabilidad, y los enemigos de alrededor salen despedidos.",
-		"en": "Once per run, when you were about to fall, D. Lynx shouts “Cut!”: you're back with {hp}% health and {inv} s of invulnerability, and nearby enemies are blown back."
+		"es": "Una vez por partida, cuando ibas a caer, D. Lyps grita «¡Corten!»: vuelves con el {hp} % de la vida y {inv} s de invulnerabilidad, y los enemigos de alrededor salen despedidos.",
+		"en": "Once per run, when you were about to fall, D. Lyps shouts “Cut!”: you're back with {hp}% health and {inv} s of invulnerability, and nearby enemies are blown back."
 	},
 	"UP_LYNX_CUT_NAME": {
 		"es": "Corte final",
 		"en": "Final cut"
 	},
 	"UP_LYNX_CUT_DESC": {
-		"es": "D. Lynx recorta el montaje: los sueños duran un {pct} % menos (los jefes no). Con las dos armas se suma, hasta la mitad.",
-		"en": "D. Lynx trims the edit: dreams last {pct}% less (bosses don't). With both weapons it adds up, to half at most."
+		"es": "D. Lyps recorta el montaje: los sueños duran un {pct} % menos (los jefes no). Con las dos armas se suma, hasta la mitad.",
+		"en": "D. Lyps trims the edit: dreams last {pct}% less (bosses don't). With both weapons it adds up, to half at most."
 	},
 	"CHARS_LYNX_BIO": {
 		"es": "Un director de cine que lleva toda la vida rodando sueños ajenos. Pelo blanco hacia arriba, camisa abotonada hasta arriba, café negro siempre en la mano. Habla despacio, como si cada frase fuera una pista. Pone a los enemigos a actuar de tu parte, te da una segunda toma y corta las escenas largas.",
@@ -4224,12 +4232,12 @@
 		"en": "Final reel"
 	},
 	"ACH_LYNX_DESC": {
-		"es": "Llega al sueño 20. D. Lynx empieza a aparecer en el plano astral.",
-		"en": "Reach dream 20. D. Lynx starts showing up on the astral plane."
+		"es": "Llega al sueño 20. D. Lyps empieza a aparecer en el plano astral.",
+		"en": "Reach dream 20. D. Lyps starts showing up on the astral plane."
 	},
 	"HUB_ZONE_LYNX": {
-		"es": "El plató de D. Lynx",
-		"en": "D. Lynx's film set"
+		"es": "El plató de D. Lyps",
+		"en": "D. Lyps's film set"
 	},
 	"TALK_LYNX_INTRO": {
 		"es": "«Nos vemos dentro de 20 años.»",
@@ -5376,8 +5384,8 @@
 		"en": "Bully with a stunt double"
 	},
 	"COMBO_SECOND_TAKE_DESC": {
-		"es": "Stolk te deja con menos vida máxima, pero D. Lynx te da una segunda toma si caes.",
-		"en": "Stolk leaves you with less max health, but D. Lynx gives you a second take if you fall."
+		"es": "Stolk te deja con menos vida máxima, pero D. Lyps te da una segunda toma si caes.",
+		"en": "Stolk leaves you with less max health, but D. Lyps gives you a second take if you fall."
 	},
 	"COMBO_LUCKY_FINGER_NAME": {
 		"es": "Dedos de la suerte",
@@ -5444,16 +5452,16 @@
 		"en": "Digital double"
 	},
 	"DUO_SILLY_LYNX_DESC": {
-		"es": "Aspiradora. Los enemigos que aspiras {secs} s seguidos salen escaneados como un doble digital que actúa para D. Lynx {dur} s y pega a los demás (hasta {max} a la vez). Los jefes no se dejan escanear.",
-		"en": "Vacuum. Enemies you suck in for {secs} s straight come out scanned as a digital double that acts for D. Lynx for {dur} s and hits the others (up to {max} at once). Bosses can't be scanned."
+		"es": "Aspiradora. Los enemigos que aspiras {secs} s seguidos salen escaneados como un doble digital que actúa para D. Lyps {dur} s y pega a los demás (hasta {max} a la vez). Los jefes no se dejan escanear.",
+		"en": "Vacuum. Enemies you suck in for {secs} s straight come out scanned as a digital double that acts for D. Lyps for {dur} s and hits the others (up to {max} at once). Bosses can't be scanned."
 	},
 	"DUO_SILLY_LYNX_LINE": {
 		"es": "«Sin actores, sin problema: los renderizo.» «Que tengan mirada triste.»",
 		"en": "“No actors, no problem: I'll render them.” “Make their eyes sad.”"
 	},
 	"DUO_SILLY_LYNX_TALK": {
-		"es": "Silly: «D. Lynx quería extras y no había presupuesto. Así que los escaneo con la aspiradora.» D. Lynx: «Los dobles digitales no se quejan del café. Eso me gusta.» Silly: «Tienen bugs.» D. Lynx: «Los bugs son lo mejor.»",
-		"en": "Silly: “D. Lynx wanted extras and there was no budget. So I scan them with the vacuum.” D. Lynx: “Digital doubles don't complain about the coffee. I like that.” Silly: “They have bugs.” D. Lynx: “The bugs are the best part.”"
+		"es": "Silly: «D. Lyps quería extras y no había presupuesto. Así que los escaneo con la aspiradora.» D. Lyps: «Los dobles digitales no se quejan del café. Eso me gusta.» Silly: «Tienen bugs.» D. Lyps: «Los bugs son lo mejor.»",
+		"en": "Silly: “D. Lyps wanted extras and there was no budget. So I scan them with the vacuum.” D. Lyps: “Digital doubles don't complain about the coffee. I like that.” Silly: “They have bugs.” D. Lyps: “The bugs are the best part.”"
 	},
 	"DUO_STOLK_MAGNUS_NAME": {
 		"es": "Cobro con intereses",
@@ -5564,16 +5572,16 @@
 		"en": "Commercial break"
 	},
 	"DUO_AD_LYNX_DESC": {
-		"es": "Portátil. Cada {cd} s, D. Lynx rueda un anuncio de Mr. Ad: los enemigos a la vista se paran a mirarlo {secs} s y reciben +{pct} % de daño. Ganas 1 de Realidad Fragmentada por cada {per} que miran (hasta {max}).",
-		"en": "Laptop. Every {cd} s, D. Lynx shoots an advert for Mr. Ad: enemies in view stop to watch it for {secs} s and take +{pct}% damage. You get 1 Fragmented Reality for every {per} watching (up to {max})."
+		"es": "Portátil. Cada {cd} s, D. Lyps rueda un anuncio de Mr. Ad: los enemigos a la vista se paran a mirarlo {secs} s y reciben +{pct} % de daño. Ganas 1 de Realidad Fragmentada por cada {per} que miran (hasta {max}).",
+		"en": "Laptop. Every {cd} s, D. Lyps shoots an advert for Mr. Ad: enemies in view stop to watch it for {secs} s and take +{pct}% damage. You get 1 Fragmented Reality for every {per} watching (up to {max})."
 	},
 	"DUO_AD_LYNX_LINE": {
 		"es": "«¡CoMpRe YA!» «Más despacio. Con más niebla. Y un búho.»",
 		"en": "“BuY NoW!” “Slower. More fog. And an owl.”"
 	},
 	"DUO_AD_LYNX_TALK": {
-		"es": "Mr. Ad: «¡¡Treinta segundos de pura VENTA!!» D. Lynx: «Treinta segundos de silencio, y al final un producto que nadie entiende. Eso es lo que vende de verdad.» Mr. Ad: «...¿¿Y eso funciona??» D. Lynx: «Mira cómo se quedan mirando.»",
-		"en": "Mr. Ad: “Thirty seconds of pure SELLING!!” D. Lynx: “Thirty seconds of silence, and at the end a product nobody understands. That's what really sells.” Mr. Ad: “...AnD tHaT wOrKs??” D. Lynx: “Look at them staring.”"
+		"es": "Mr. Ad: «¡¡Treinta segundos de pura VENTA!!» D. Lyps: «Treinta segundos de silencio, y al final un producto que nadie entiende. Eso es lo que vende de verdad.» Mr. Ad: «...¿¿Y eso funciona??» D. Lyps: «Mira cómo se quedan mirando.»",
+		"en": "Mr. Ad: “Thirty seconds of pure SELLING!!” D. Lyps: “Thirty seconds of silence, and at the end a product nobody understands. That's what really sells.” Mr. Ad: “...AnD tHaT wOrKs??” D. Lyps: “Look at them staring.”"
 	},
 	"DUO_PINCHE_MAGNUS_NAME": {
 		"es": "Franquicia",

@@ -12,7 +12,7 @@ extends Node
 ## - "dance": aparece a tu lado y los enemigos de alrededor se ponen a bailar (no hacen daño).
 ## - "sing": canta lejos de ti; los enemigos van hacia él y les hace daño poco a poco.
 ## Si Lil Key ya ha salido en este sueño, Kroker lleva puestas sus gafas de sol.
-## D. Lynx:
+## D. Lyps:
 ## - "actor": aparece en su silla con el megáfono, grita "¡Acción!" y unos cuantos enemigos se ponen
 ##   a actuar de su parte un rato (luchan contra los demás). Sus otros poderes ("retake" y "cut")
 ##   no salen al mapa: los usan Kroker y la partida.
@@ -24,7 +24,7 @@ extends Node
 ## enemies with his eye lasers), throw (grabs an enemy and hurls it down the nearest hole, or slams
 ## it into the others). Lil Key: dance (turns up beside you and nearby enemies dance, dealing no
 ## damage), sing (sings away from you; enemies flock to him and slowly take damage). Once Lil Key
-## has shown up in this dream, Kroker wears his sunglasses. D. Lynx: actor (shows up in his chair with
+## has shown up in this dream, Kroker wears his sunglasses. D. Lyps: actor (shows up in his chair with
 ## the megaphone, shouts "Action!" and a few enemies act on his side for a while, fighting the rest).
 ## His other powers (retake and cut) don't show up on the map: Kroker and the run use them.
 
@@ -36,7 +36,7 @@ const SLAM_RADIUS := 150.0
 const DANCE_RADIUS := 330.0
 const SING_PULL_RADIUS := 560.0
 const SING_HURT_RADIUS := 170.0
-const ACTOR_RADIUS := 520.0      # hasta dónde llega el grito de D. Lynx / how far D. Lynx's shout reaches
+const ACTOR_RADIUS := 520.0      # hasta dónde llega el grito de D. Lyps / how far D. Lyps's shout reaches
 const LYNX_SHOW := 1.8           # lo que se queda en el plató / how long he stays on set
 
 var run: Node
@@ -51,7 +51,7 @@ var _lynx: Actor
 var _t := 0.0
 
 
-## Dúo de Mr. Ad y D. Lynx: cada cierto tiempo ruedan un anuncio / Mr. Ad & D. Lynx duo: now and then they shoot an advert
+## Dúo de Mr. Ad y D. Lyps: cada cierto tiempo ruedan un anuncio / Mr. Ad & D. Lyps duo: now and then they shoot an advert
 var _ad_t := 0.0
 var _ad: Actor
 
@@ -648,8 +648,8 @@ class Actor extends Node2D:
 				draw_line(eyes + Vector2(0, off), ground + Vector2(0, off * 2.0), Color("ffe0e0"), 1.5)
 			draw_circle(ground, 14.0 + sin(_t * 30.0) * 3.0, Color("ff4a5a", 0.5))
 
-	## D. Lynx en el plató: foco desde arriba, silla de director y el megáfono en alto; una tira de
-	## película une su silla con cada enemigo que actúa / D. Lynx on set: a spotlight from above, the
+	## D. Lyps en el plató: foco desde arriba, silla de director y el megáfono en alto; una tira de
+	## película une su silla con cada enemigo que actúa / D. Lyps on set: a spotlight from above, the
 	## director's chair and the megaphone up; a film strip links his chair to each acting enemy
 	func _draw_lynx(s: float) -> void:
 		draw_colored_polygon(PackedVector2Array([Vector2(-20, -260), Vector2(20, -260), Vector2(70, 0), Vector2(-70, 0)]), Color(1.0, 0.95, 0.8, 0.10))
@@ -666,8 +666,8 @@ class Actor extends Node2D:
 		var xf := Transform2D(0.0, Vector2(s * facing, s), 0.0, Vector2(-100.0 * s * facing, -288.0 * s))
 		NpcArt.draw(self, xf, "lynx", _t, {"shout": clampf(_phase_t * 4.0, 0.0, 1.0)})
 
-	## El anuncio: Mr. Ad dentro de una tele enorme y D. Lynx a su lado con el megáfono; los que
-	## miran tienen una tele pequeñita encima / The advert: Mr. Ad inside a huge TV and D. Lynx beside
+	## El anuncio: Mr. Ad dentro de una tele enorme y D. Lyps a su lado con el megáfono; los que
+	## miran tienen una tele pequeñita encima / The advert: Mr. Ad inside a huge TV and D. Lyps beside
 	## him with the megaphone; the watchers get a tiny TV above them
 	func _draw_commercial(s: float) -> void:
 		var tv := Rect2(Vector2(-122, -252), Vector2(244, 174))

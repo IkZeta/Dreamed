@@ -54,8 +54,8 @@ var vacuumed := false
 var stun_t := 0.0
 ## Bailando con Lil Key: quieto y sin hacer daño / Dancing to Lil Key: still and harmless
 var dance_t := 0.0
-## Actuando para D. Lynx: lucha contra los demás enemigos y las armas no le apuntan
-## Acting for D. Lynx: it fights the other enemies and the weapons don't aim at it
+## Actuando para D. Lyps: lucha contra los demás enemigos y las armas no le apuntan
+## Acting for D. Lyps: it fights the other enemies and the weapons don't aim at it
 var actor_t := 0.0
 var actor_dmg := 0.0
 var _actor_tick := 0.0
@@ -731,14 +731,14 @@ func is_targetable() -> bool:
 	return state != State.DYING and actor_t <= 0.0
 
 
-## ¿Puede D. Lynx ponerlo a actuar? Los jefes y los que no persiguen (nidos, furgonetas,
-## antidisturbios, el zorro dorado, el muñeco) no / Can D. Lynx make it act? Bosses and the ones that
+## ¿Puede D. Lyps ponerlo a actuar? Los jefes y los que no persiguen (nidos, furgonetas,
+## antidisturbios, el zorro dorado, el muñeco) no / Can D. Lyps make it act? Bosses and the ones that
 ## don't chase (nests, vans, riot officers, the golden fox, the dummy) can't
 func can_act() -> bool:
 	return state == State.ALIVE and actor_t <= 0.0 and not is_boss() and not (self is Nest or self is Van or self is Riot or self is GoldenFoox or self is TrainingDummy or self is BotcherTurret)
 
 
-## Se pone a actuar para D. Lynx durante "secs" / Starts acting for D. Lynx for "secs"
+## Se pone a actuar para D. Lyps durante "secs" / Starts acting for D. Lyps for "secs"
 func start_acting(secs: float, dmg: float) -> void:
 	actor_t = secs
 	actor_dmg = dmg
@@ -999,7 +999,7 @@ func _draw() -> void:
 			DreamBackground.draw_star(self, Vector2(cos(ang) * 18.0, -aim_height * 3.0 + sin(ang) * 5.0), 2.0, Color(UITheme.GOLD, a))
 
 
-## Actuando para D. Lynx: una claqueta encima y un foco a sus pies / Acting for D. Lynx: a clapperboard above and a spotlight at its feet
+## Actuando para D. Lyps: una claqueta encima y un foco a sus pies / Acting for D. Lyps: a clapperboard above and a spotlight at its feet
 func _draw_actor_mark(a: float) -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.35))
 	draw_circle(Vector2.ZERO, radius + 14.0, Color(1.0, 0.95, 0.8, 0.16 * a))

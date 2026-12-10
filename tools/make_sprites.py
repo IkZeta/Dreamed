@@ -3402,11 +3402,11 @@ def lilkey():
 
 
 def lynx():
-    """D. Lynx: director de cine de sueños raros. Alto y flaco, con un tupé blanco enorme que se
+    """D. Lyps: director de cine de sueños raros. Alto y flaco, con un tupé blanco enorme que se
     le levanta hacia arriba, camisa blanca abrochada hasta el cuello (sin corbata), traje negro,
     pantalón gris y zapatos negros, con una taza de café en la mano. El otro brazo, con el megáfono,
     va aparte para animarlo (lo sube para gritar "¡Acción!").
-    D. Lynx: a director of strange dreams. Tall and thin, with a huge white quiff swept upwards, a
+    D. Lyps: a director of strange dreams. Tall and thin, with a huge white quiff swept upwards, a
     white shirt buttoned to the collar (no tie), a black suit, grey trousers and black shoes, with a
     cup of coffee in his hand. The other arm, with the megaphone, is separate so it can be animated
     (he raises it to shout "Action!")."""

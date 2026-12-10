@@ -13,6 +13,16 @@ const SPEED := 46.0          # px/s
 const FAST := 6.0            # multiplicador al mantener / multiplier while held
 const CAST: Array[String] = ["cat", "charo", "svinho", "stolk", "silly", "doc", "ad", "pinche", "magnus", "superk", "lilkey", "lynx", "luna"]
 
+## Avisos cortos que se ven en los créditos; los textos completos van en LICENSES.txt
+## (tools/make_licenses.gd) / Short notices shown in the credits; the full texts are in
+## LICENSES.txt (tools/make_licenses.gd)
+const LICENSE_NOTICES: Array[String] = [
+	"Godot Engine — MIT License",
+	"(c) 2014-present Godot Engine contributors · (c) 2007-2014 Juan Linietsky, Ariel Manzur",
+	"Portions of this software are copyright (c) The FreeType Project (www.freetype.org). All rights reserved.",
+	"Chinese glyphs from Noto Sans CJK SC (c) Adobe — SIL Open Font License 1.1",
+]
+
 var _col: VBoxContainer
 var _scroll := 0.0
 var _hold := false
@@ -105,6 +115,19 @@ func _fill() -> void:
 	_heading("CREDITS_MADE")
 	_line("CREDITS_ENGINE", 24, UITheme.BONE, "body")
 	_line("CREDITS_SOUND", 24, UITheme.BONE, "body")
+	_space(70)
+
+	# Avisos de licencia (el texto legal va en inglés, como el original) / License notices (the
+	# legal text stays in English, like the original)
+	_heading("CREDITS_LICENSES")
+	for n: String in LICENSE_NOTICES:
+		_line(n, 18, Color(UITheme.ASH, 0.85), "body", false)
+	_space(6)
+	var lf := UITheme.label("CREDITS_LICENSES_FILE", 18, Color(UITheme.ASH, 0.85), "italic")
+	lf.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lf.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lf.custom_minimum_size.x = 900
+	_center(lf)
 	_space(160)
 	_line("CREDITS_THANKS", 44, UITheme.GOLD, "display")
 	_space(40)

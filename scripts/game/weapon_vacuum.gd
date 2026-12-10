@@ -114,8 +114,8 @@ func tick_time() -> float:
 	return maxf(TICK_MIN, TICK / k)
 
 
-## Dúo Silly y D. Lynx: lo que aspiras un rato sale convertido en un doble digital que actúa para
-## ti / Silly & D. Lynx duo: whatever you suck in for a while comes out as a digital double acting for you
+## Dúo Silly y D. Lyps: lo que aspiras un rato sale convertido en un doble digital que actúa para
+## ti / Silly & D. Lyps duo: whatever you suck in for a while comes out as a digital double acting for you
 func _digitize(e: Node2D, delta: float) -> void:
 	var en := e as Enemy
 	if en == null or not en.can_act():
