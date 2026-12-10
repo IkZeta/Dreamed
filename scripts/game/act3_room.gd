@@ -371,9 +371,9 @@ func _draw_live() -> void:
 		var h := list[i]
 		var c := h.get_center()
 		var rr := h.size / 2.0
-		var seed := float(i) + floorf(h.position.x / PERIOD) * 3.0
+		var hseed := float(i) + floorf(h.position.x / PERIOD) * 3.0
 		for kk in 7:
-			var sp := c + Vector2(sin(kk * 2.3 + seed) * rr.x * 0.6, cos(kk * 1.7 + seed) * rr.y * 0.5)
+			var sp := c + Vector2(sin(kk * 2.3 + hseed) * rr.x * 0.6, cos(kk * 1.7 + hseed) * rr.y * 0.5)
 			ci.draw_rect(Rect2(sp - Vector2(1.5, 1.5), Vector2(3, 3)), Color(UITheme.BONE, 0.4 + 0.4 * sin(_t * 2.0 + kk)))
 	var wl := wall_holes_list()
 	for i in wall_hole_count():
@@ -492,12 +492,12 @@ func _draw_holes() -> void:
 		var h := list[i]
 		var c := h.get_center()
 		var rr := h.size / 2.0
-		var seed := float(i) + floorf(h.position.x / PERIOD) * 3.0
+		var hseed := float(i) + floorf(h.position.x / PERIOD) * 3.0
 		var rim := PackedVector2Array()
 		var inner := PackedVector2Array()
 		for kk in 28:
 			var a := TAU * kk / 28.0
-			var jag := 1.0 + 0.12 * sin(a * 5.0 + seed * 2.0) + 0.06 * sin(a * 11.0 + seed)
+			var jag := 1.0 + 0.12 * sin(a * 5.0 + hseed * 2.0) + 0.06 * sin(a * 11.0 + hseed)
 			rim.append(c + Vector2(cos(a) * rr.x, sin(a) * rr.y) * (jag + 0.12))
 			inner.append(c + Vector2(cos(a) * rr.x, sin(a) * rr.y) * jag)
 		draw_colored_polygon(rim, Color("8f8872"))
@@ -505,7 +505,7 @@ func _draw_holes() -> void:
 		draw_texture_rect(DreamBackground.soft_texture(), Rect2(c - rr * 0.8, rr * 1.6), false, Color("5b4bc4", 0.35))
 		# Trozos de baldosa / Bits of tile
 		for kk in 6:
-			var a := TAU * kk / 6.0 + seed
+			var a := TAU * kk / 6.0 + hseed
 			var p0 := c + Vector2(cos(a) * rr.x, sin(a) * rr.y)
 			draw_rect(Rect2(p0 + Vector2(cos(a) * 8.0, sin(a) * 4.0) - Vector2(5, 3), Vector2(10, 6)), Color("bdb49a"))
 

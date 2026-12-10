@@ -542,10 +542,10 @@ static func _boot(side: String, t: float, thrust: float, mod: Color) -> void:
 	var puff := 0.25 + 0.15 * sin(t * 9.0 + cx)
 	var k := maxf(thrust, 0.0)
 	if k > 0.02:
-		var len := 10.0 + 22.0 * k * (1.0 + 0.2 * sin(t * 40.0))
-		_ci.draw_texture_rect(DreamBackground.soft_texture(), Rect2(heel - Vector2(len + 10, 14), Vector2(len + 20, 28)), false, Color("ff9a3a", 0.4 * k))
-		_ci.draw_colored_polygon(PackedVector2Array([heel + Vector2(0, -5), heel + Vector2(-len, 0), heel + Vector2(0, 5)]), Color("ff9a3a", 0.9))
-		_ci.draw_colored_polygon(PackedVector2Array([heel + Vector2(0, -2.5), heel + Vector2(-len * 0.55, 0), heel + Vector2(0, 2.5)]), Color("ffe8a0"))
+		var ray_len := 10.0 + 22.0 * k * (1.0 + 0.2 * sin(t * 40.0))
+		_ci.draw_texture_rect(DreamBackground.soft_texture(), Rect2(heel - Vector2(ray_len + 10, 14), Vector2(ray_len + 20, 28)), false, Color("ff9a3a", 0.4 * k))
+		_ci.draw_colored_polygon(PackedVector2Array([heel + Vector2(0, -5), heel + Vector2(-ray_len, 0), heel + Vector2(0, 5)]), Color("ff9a3a", 0.9))
+		_ci.draw_colored_polygon(PackedVector2Array([heel + Vector2(0, -2.5), heel + Vector2(-ray_len * 0.55, 0), heel + Vector2(0, 2.5)]), Color("ffe8a0"))
 	else:
 		# Un hilillo de vapor / A little wisp of steam
 		var ph := fposmod(t * 0.9 + cx * 0.01, 1.0)

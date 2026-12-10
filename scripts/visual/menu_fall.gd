@@ -91,9 +91,9 @@ func _new_star(anywhere: bool) -> Dictionary:
 func _spawn_prop(k := -1.0) -> void:
 	var act := current_act()
 	var pool: Array = PROPS[act]
-	var name: String = pool[randi() % pool.size()]
-	if name.begins_with("@"):
-		name = "city_%s_%s" % [CITY_STYLES[randi() % CITY_STYLES.size()], name.substr(1)]
+	var spr_name: String = pool[randi() % pool.size()]
+	if spr_name.begins_with("@"):
+		spr_name = "city_%s_%s" % [CITY_STYLES[randi() % CITY_STYLES.size()], spr_name.substr(1)]
 	# Capa: lejos (pequeña y apagada), en medio, o cerca (grande y rápida, por los lados)
 	# Layer: far (small and dim), middle, or near (big and fast, along the sides)
 	var roll := randf()
@@ -106,7 +106,7 @@ func _spawn_prop(k := -1.0) -> void:
 		var side := -1.0 if randf() < 0.5 else 1.0
 		x = w * 0.5 + side * w * randf_range(0.3 if z < 1.0 else 0.38, 0.48)
 	var y := maxf(size.y, 1.0) * (1.15 if k < 0.0 else lerpf(1.1, -0.1, k))
-	_props.append({"n": name, "act": act, "p": Vector2(x, y), "z": z, "rot": randf_range(-0.6, 0.6),
+	_props.append({"n": spr_name, "act": act, "p": Vector2(x, y), "z": z, "rot": randf_range(-0.6, 0.6),
 		"spin": randf_range(-0.25, 0.25), "sway": randf() * TAU})
 
 
@@ -249,7 +249,7 @@ func _draw_props(s: float, sky_top: Color, front: bool) -> void:
 	var soft := DreamBackground.soft_texture()
 	for pr: Dictionary in order:
 		var z: float = pr["z"]
-		var name: String = pr["n"]
+		var spr_name: String = pr["n"]
 		var p: Vector2 = Vector2(pr["p"]) - parallax * Vector2(18.0, 10.0) * z * s
 		# Tamaño: lo más largo de la pieza mide esto en el lienzo / Size: the piece's longest side measures this on the canvas
 		var target := (70.0 * z + 10.0) * s
@@ -257,16 +257,16 @@ func _draw_props(s: float, sky_top: Color, front: bool) -> void:
 		var mod := sky_top.lerp(Color.WHITE, clampf(0.25 + z * 0.85, 0.0, 1.0))
 		var glow: Color = SKY[int(pr["act"])][2]
 		draw_texture_rect(soft, Rect2(p - Vector2(target, target) * 0.75, Vector2(target, target) * 1.5), false, Color(glow, 0.1 * minf(z, 1.0)))
-		if HALL.has(name):
-			var src: Rect2 = HALL[name]
+		if HALL.has(spr_name):
+			var src: Rect2 = HALL[spr_name]
 			var k := target / maxf(src.size.x, src.size.y)
 			draw_set_transform(p, float(pr["rot"]), Vector2(k, k))
 			draw_texture_rect_region(Sprites.tex("hall_wall_0"), Rect2(-src.size * 0.5, src.size), src, mod)
 		else:
-			var r: Rect2 = SpriteRects.RECTS[name]
+			var r: Rect2 = SpriteRects.RECTS[spr_name]
 			var k := target / maxf(r.size.x, r.size.y)
 			draw_set_transform(p, float(pr["rot"]), Vector2(k, k))
-			Sprites.draw(self, name, mod, -r.get_center())
+			Sprites.draw(self, spr_name, mod, -r.get_center())
 		draw_set_transform(Vector2.ZERO)
 
 

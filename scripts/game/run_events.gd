@@ -15,8 +15,8 @@ func update_city(delta: float) -> void:
 	if not run.room is Act4Room:
 		return
 	var city := run.room as Act4Room
-	run._fall_t -= delta
-	if run._fall_t > 0.0:
+	run.fall_t -= delta
+	if run.fall_t > 0.0:
 		return
 	var best: CityFall = null
 	var best_score := -INF
@@ -31,10 +31,10 @@ func update_city(delta: float) -> void:
 			best_score = score
 			best = t
 	if best == null:
-		run._fall_t = 2.5   # ninguno cerca: se mira otra vez enseguida / none near: check again soon
+		run.fall_t = 2.5   # ninguno cerca: se mira otra vez enseguida / none near: check again soon
 		return
 	best.topple()
-	run._fall_t = randf_range(6.0, 10.0) if city.final else randf_range(14.0, 22.0)
+	run.fall_t = randf_range(6.0, 10.0) if city.final else randf_range(14.0, 22.0)
 
 
 ## La taquilla abierta del pasillo: con la F, Kroker se pone las gafas de sol de Lil Key
@@ -63,7 +63,7 @@ func roll_event(depth: int) -> void:
 	# En el colegio el timbre suena en todos los sueños, varias veces, aparte del evento
 	# At school the bell rings in every dream, several times, on top of the event
 	if run.room is Act3Room and not run._wave.get("boss", false):
-		run._bell_wait = randf_range(run.BELL_FIRST.x, run.BELL_FIRST.y)
+		run.bell_wait = randf_range(run.BELL_FIRST.x, run.BELL_FIRST.y)
 	if run._wave.get("boss", false) or depth < 2 or randf() > run.EVENT_CHANCE:
 		return
 	# Nunca el mismo que en el sueño anterior / Never the same as in the previous dream
@@ -99,19 +99,19 @@ func update_event(delta: float) -> void:
 		"tilt":
 			# El suelo se inclina despacio hacia un lado y luego hacia otro
 			# The floor slowly tips one way, then another
-			run._tilt_t += delta
-			var dir := Vector2.from_angle(run._tilt_t * 0.35 + sin(run._tilt_t * 0.21) * 2.0)
-			run._tilt = run._tilt.lerp(dir * 75.0, minf(1.0, delta * 0.8))
-			run.player.push = run._tilt
+			run.tilt_t += delta
+			var dir := Vector2.from_angle(run.tilt_t * 0.35 + sin(run.tilt_t * 0.21) * 2.0)
+			run.tilt_push = run.tilt_push.lerp(dir * 75.0, minf(1.0, delta * 0.8))
+			run.player.push = run.tilt_push
 			for e: Node in run.enemies.get_children():
 				if e is Enemy and not e.is_boss():
-					e.external_pull += run._tilt * 0.8
+					e.external_pull += run.tilt_push * 0.8
 			# La cámara se ladea con la pendiente y se desplaza un poco cuesta abajo
 			# The camera leans with the slope and drifts a little downhill
-			run._camera.rotation = lerpf(run._camera.rotation, -run._tilt.x / 75.0 * 0.06, minf(1.0, delta * 2.0))
-			run._camera.offset += run._tilt * 0.35
-			run.hud.set_tilt(run._tilt)
-	if run._bell_wait > 0.0 or run._bell_t > 0.0 or (run.room is Act3Room and (run.room as Act3Room).bell_open > 0.0):
+			run._camera.rotation = lerpf(run._camera.rotation, -run.tilt_push.x / 75.0 * 0.06, minf(1.0, delta * 2.0))
+			run._camera.offset += run.tilt_push * 0.35
+			run.hud.set_tilt(run.tilt_push)
+	if run.bell_wait > 0.0 or run.bell_t > 0.0 or (run.room is Act3Room and (run.room as Act3Room).bell_open > 0.0):
 		update_bell(delta)
 
 
@@ -119,21 +119,21 @@ func update_event(delta: float) -> void:
 ## The bell rings: the doors open and enemies keep pouring out for a while
 func update_bell(delta: float) -> void:
 	var hall := run.room as Act3Room
-	if run._bell_wait > 0.0:
-		run._bell_wait -= delta
-		if run._bell_wait <= 0.0:
-			run._bell_t = run.BELL_TIME
+	if run.bell_wait > 0.0:
+		run.bell_wait -= delta
+		if run.bell_wait <= 0.0:
+			run.bell_t = run.BELL_TIME
 			Audio.play("bell", -2.0)
 			run.shake(5.0)
 			run.hud.show_event("bell_on")
 			run.fx.text(run.player.global_position + Vector2(0, -170), tr("BELL_RING"), UITheme.GOLD, 30)
 		return
-	if run._bell_t > 0.0:
-		run._bell_t -= delta
+	if run.bell_t > 0.0:
+		run.bell_t -= delta
 		hall.bell_open = minf(1.0, hall.bell_open + delta * 3.0)
-		run._bell_cd -= delta
-		if run._bell_cd <= 0.0 and run.enemies.get_child_count() < run.BELL_MAX_ALIVE:
-			run._bell_cd = run.BELL_EVERY
+		run.bell_cd -= delta
+		if run.bell_cd <= 0.0 and run.enemies.get_child_count() < run.BELL_MAX_ALIVE:
+			run.bell_cd = run.BELL_EVERY
 			var v := run.view_rect()
 			var pts := hall.door_points((v.position.x - Bedroom.OFFSET.x) / Bedroom.S, (v.end.x - Bedroom.OFFSET.x) / Bedroom.S)
 			if not pts.is_empty():
@@ -155,9 +155,9 @@ func update_bell(delta: float) -> void:
 					if absf(p.x - run.player.global_position.x) < 40.0:
 						side = 1.0 if randf() < 0.5 else -1.0
 					last.rush_dir = Vector2(side, randf_range(0.2, 0.6)).normalized()
-		if run._bell_t <= 0.0:
+		if run.bell_t <= 0.0:
 			run.hud.show_event(run.event)
 			# Y al rato vuelve a sonar / And after a while it rings again
-			run._bell_wait = randf_range(run.BELL_AGAIN.x, run.BELL_AGAIN.y)
+			run.bell_wait = randf_range(run.BELL_AGAIN.x, run.BELL_AGAIN.y)
 	else:
 		hall.bell_open = maxf(0.0, hall.bell_open - delta * 1.5)

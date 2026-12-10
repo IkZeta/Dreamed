@@ -161,8 +161,8 @@ func charge_bars() -> Array:
 func charge_anchor() -> Vector2:
 	if not primary:
 		return super.charge_anchor()
-	var hand := Vector2(15.0 * player._facing, -26.0)
-	return hand + player.aim.normalized() * 44.0 + Vector2(0, -14)
+	var nozzle := Vector2(15.0 * player._facing, -26.0)
+	return nozzle + player.aim.normalized() * 44.0 + Vector2(0, -14)
 
 
 func _nozzle_base() -> Vector2:

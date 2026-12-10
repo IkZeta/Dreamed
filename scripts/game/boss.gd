@@ -501,7 +501,6 @@ func _draw_chest(k: float, a: float, _flash_c: Color) -> void:
 		var t := float(_atk["t"]) / float(_atk["dur"])
 		open = t if _atk["kind"] == "open" else 1.0 - t
 	# Interior oscuro con brillos / Dark inside with glints
-	var r := Rect2(-w / 2, base - h, w, h)
 	if open > 0.0:
 		draw_colored_polygon(_ellipse(Vector2(0, base - h), Vector2(w / 2 - 6, 10 + 16 * open)), Color(Color("1b1640"), a))
 		for i in 3:

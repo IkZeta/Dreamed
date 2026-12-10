@@ -474,13 +474,13 @@ func _draw_claw(it: Dictionary, k: float, col: Color) -> void:
 	draw_texture_rect(soft, Rect2(c - Vector2(size, size) * 1.4, Vector2(size, size) * 2.8), false, Color(col, 0.35 * fade))
 	for j in n:
 		var off := (j - (n - 1) * 0.5) * size * 0.42
-		var len := size * (2.0 - absf(j - (n - 1) * 0.5) * 0.35)
+		var ray_len := size * (2.0 - absf(j - (n - 1) * 0.5) * 0.35)
 		var pts_l := PackedVector2Array()
 		var pts_r := PackedVector2Array()
 		var steps := 10
 		for i in steps + 1:
 			var t := float(i) / steps * draw_k
-			var along := (t - 0.5) * len
+			var along := (t - 0.5) * ray_len
 			# Curva de garra (hacia un lado) / Claw curve (to one side)
 			var bend := sin(t * PI) * size * 0.28 * flip
 			var p := c + dir * along + nrm * (off + bend)

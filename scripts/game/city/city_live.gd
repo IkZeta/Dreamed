@@ -62,7 +62,6 @@ static func fountain(ci: CanvasItem, room: Act4Room) -> void:
 	var rx := Act4Room.FOUNTAIN.size.x * 0.5 - 6.0
 	var ry := Act4Room.FOUNTAIN.size.y * 0.5 - 20.0
 	var stone := room.look("plinth").lerp(Color("d8d4e4"), 0.5)
-	var acc := room.look("accent")
 	var water := room.water_color()
 	# Sombra, borde del pilón (con su cara frontal) y agua / Shadow, basin rim (with its front face) and water
 	ci.draw_colored_polygon(room._ellipse(c + Vector2(14, 34), Vector2(rx + 10, ry + 8)), Color(0, 0, 0, 0.22))

@@ -50,7 +50,7 @@ var _ball: Prop
 var _silly: Prop
 var _silly_chair: Prop
 var _motes: Array[Vector4] = []
-var _statues: Array[Control] = []
+var museum_statues: Array[Control] = []
 var _wardrobe: HubWardrobe
 var _museum: HubMuseum
 var _stones: Array[Vector4] = []
@@ -921,16 +921,16 @@ func _tick_pinche() -> void:
 		if s["id"] == "pinche":
 			s["pos"] = at
 
-func _flames(ci: CanvasItem, at: Vector2, size: float, seed_x: float) -> void:
-	ci.draw_texture_rect(DreamBackground.soft_texture(), Rect2(at - Vector2(26, 32) * size, Vector2(52, 44) * size), false, Color("ff9a3a", 0.3))
+func _flames(ci: CanvasItem, at: Vector2, fsize: float, seed_x: float) -> void:
+	ci.draw_texture_rect(DreamBackground.soft_texture(), Rect2(at - Vector2(26, 32) * fsize, Vector2(52, 44) * fsize), false, Color("ff9a3a", 0.3))
 	for j in 4:
-		var h := (10.0 + 6.0 * sin(_t * 11.0 + j * 1.7 + seed_x)) * size
-		var x := at.x + (-6 + j * 4) * size
-		ci.draw_colored_polygon(PackedVector2Array([Vector2(x - 3 * size, at.y), Vector2(x, at.y - h), Vector2(x + 3 * size, at.y)]), Color("ff7a2a"))
-		ci.draw_colored_polygon(PackedVector2Array([Vector2(x - 1.5 * size, at.y), Vector2(x, at.y - h * 0.55), Vector2(x + 1.5 * size, at.y)]), Color("ffe08a"))
+		var h := (10.0 + 6.0 * sin(_t * 11.0 + j * 1.7 + seed_x)) * fsize
+		var x := at.x + (-6 + j * 4) * fsize
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(x - 3 * fsize, at.y), Vector2(x, at.y - h), Vector2(x + 3 * fsize, at.y)]), Color("ff7a2a"))
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(x - 1.5 * fsize, at.y), Vector2(x, at.y - h * 0.55), Vector2(x + 1.5 * fsize, at.y)]), Color("ffe08a"))
 	# Humo que sube / Rising smoke
 	var ph := fmod(_t * 0.5 + seed_x * 0.01, 1.0)
-	ci.draw_circle(at + Vector2(sin(ph * 6.0) * 3.0, -18.0 * size - ph * 30.0), (3.0 + ph * 5.0) * size, Color(0.25, 0.22, 0.3, 0.35 * (1.0 - ph)))
+	ci.draw_circle(at + Vector2(sin(ph * 6.0) * 3.0, -18.0 * fsize - ph * 30.0), (3.0 + ph * 5.0) * fsize, Color(0.25, 0.22, 0.3, 0.35 * (1.0 - ph)))
 
 # --- Charo: teje en su sillón / knits in her armchair ---
 
@@ -1607,7 +1607,7 @@ func _check_zone() -> void:
 			break
 	if here != "" and here != _zone:
 		_zone = here
-		call_deferred("emit_signal", "zone_entered", here)
+		zone_entered.emit.call_deferred(here)
 
 # --- Dibujo / Drawing ---
 

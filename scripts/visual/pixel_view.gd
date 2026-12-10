@@ -10,9 +10,9 @@ var _inner: Control
 
 ## Envuelve un dibujo; "shrink" es cuántos píxeles de pantalla mide cada píxel del arte
 ## Wraps a drawing; "shrink" is how many screen pixels each art pixel takes
-static func wrap(inner: Control, shrink := 2) -> PixelView:
+static func wrap(content: Control, shrink := 2) -> PixelView:
 	var v := PixelView.new()
-	v._inner = inner
+	v._inner = content
 	v.stretch = true
 	v.stretch_shrink = shrink
 	return v

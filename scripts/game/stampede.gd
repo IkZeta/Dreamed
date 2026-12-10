@@ -22,7 +22,6 @@ var _y := 0.0
 var _warn := WARN
 var _sheep: Array[Dictionary] = []   # {"p": Vector2, "z": float, "ph": float, "hit": Array}
 var _t := 0.0
-var _done := false
 
 
 func _ready() -> void:

@@ -28,6 +28,10 @@ SceneFade="*res://scripts/autoload/scene_fade.gd"
 PerfOverlay="*res://scripts/autoload/perf_overlay.gd"
 MCPRuntime="*uid://3mx10krqqvu5"
 
+[debug]
+
+gdscript/warnings/integer_division=0
+
 [display]
 
 window/size/viewport_width=1920

@@ -109,7 +109,7 @@ func start_bounce(_damage: float, _chain: int, _ignore: Array = []) -> void:
 	pass
 
 
-func glitch(stun := 0.0, slow := 0.0, vulnerable := 0.0, mult := 1.5) -> void:
+func glitch(_stun := 0.0, slow := 0.0, vulnerable := 0.0, mult := 1.5) -> void:
 	super.glitch(0.0, slow, vulnerable, mult)
 
 

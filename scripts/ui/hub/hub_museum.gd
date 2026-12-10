@@ -144,24 +144,24 @@ func _statue(id: String, at: Vector2, boss: bool) -> void:
 	if not Progress.has_seen(id):
 		# Sin ver: una estatua tapada con una sábana y una etiqueta con «?» / Not seen yet: a statue covered with a sheet and a "?" tag
 		hub._prop(at + Vector2(0, 0.5), func(ci: CanvasItem) -> void:
-			var top := -19.0 * k
+			var sheet_top := -19.0 * k
 			var h := 34.0 * k
 			var w := 13.0 * k
 			var sway := sin(hub._t * 0.8 + at.x) * 0.6
-			var sheet := PackedVector2Array([Vector2(-w - 2, top), Vector2(-w + 1, top - h * 0.55), Vector2(-w * 0.45 + sway, top - h * 0.92),
-				Vector2(0, top - h), Vector2(w * 0.5 + sway, top - h * 0.9), Vector2(w - 1, top - h * 0.5), Vector2(w + 2, top),
-				Vector2(w * 0.5, top - 2), Vector2(0, top + 1), Vector2(-w * 0.5, top - 2)])
+			var sheet := PackedVector2Array([Vector2(-w - 2, sheet_top), Vector2(-w + 1, sheet_top - h * 0.55), Vector2(-w * 0.45 + sway, sheet_top - h * 0.92),
+				Vector2(0, sheet_top - h), Vector2(w * 0.5 + sway, sheet_top - h * 0.9), Vector2(w - 1, sheet_top - h * 0.5), Vector2(w + 2, sheet_top),
+				Vector2(w * 0.5, sheet_top - 2), Vector2(0, sheet_top + 1), Vector2(-w * 0.5, sheet_top - 2)])
 			var ink := PackedVector2Array()
 			for p in sheet:
 				ink.append(p * Vector2(1.08, 1.0) + Vector2(0, 0.5))
 			ci.draw_colored_polygon(ink, Color("1a1024"))
 			ci.draw_colored_polygon(sheet, Color("cfc8e6"))
 			# Pliegues / Folds
-			ci.draw_line(Vector2(-w * 0.35, top - h * 0.8), Vector2(-w * 0.55, top - 2), Color("a49cc8"), 1.5)
-			ci.draw_line(Vector2(w * 0.2, top - h * 0.85), Vector2(w * 0.35, top - 2), Color("a49cc8"), 1.5)
-			ci.draw_line(Vector2(-w * 0.6, top - h * 0.55), Vector2(-w * 0.2, top - h * 0.75), Color("eeeaf8"), 1.0)
+			ci.draw_line(Vector2(-w * 0.35, sheet_top - h * 0.8), Vector2(-w * 0.55, sheet_top - 2), Color("a49cc8"), 1.5)
+			ci.draw_line(Vector2(w * 0.2, sheet_top - h * 0.85), Vector2(w * 0.35, sheet_top - 2), Color("a49cc8"), 1.5)
+			ci.draw_line(Vector2(-w * 0.6, sheet_top - h * 0.55), Vector2(-w * 0.2, sheet_top - h * 0.75), Color("eeeaf8"), 1.0)
 			# Etiqueta colgada con «?» / Hanging tag with "?"
-			var tag := Vector2(w * 0.55, top - h * 0.45)
+			var tag := Vector2(w * 0.55, sheet_top - h * 0.45)
 			ci.draw_line(tag + Vector2(-3, -6), tag + Vector2(0, -1), Color("6a4e36"), 1.0)
 			ci.draw_rect(Rect2(tag + Vector2(-5, -1), Vector2(10, 11)), Color("1a1024"))
 			ci.draw_rect(Rect2(tag + Vector2(-4, 0), Vector2(8, 9)), Color("f2d488"))
@@ -206,7 +206,7 @@ func _statue(id: String, at: Vector2, boss: bool) -> void:
 	spr.position = Vector2(-size.x / 2.0, -size.y * 0.84) - pad
 	spr.material = hub._stone
 	top.add_child(spr)
-	hub._statues.append(st)
+	hub.museum_statues.append(st)
 	hub.get_tree().create_timer(0.3).timeout.connect(func() -> void:
 		if is_instance_valid(vp):
 			vp.render_target_update_mode = SubViewport.UPDATE_DISABLED

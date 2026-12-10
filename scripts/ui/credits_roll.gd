@@ -89,14 +89,14 @@ func _fill() -> void:
 	grid.add_theme_constant_override("v_separation", 18)
 	grid.size_flags_horizontal = SIZE_SHRINK_CENTER
 	_col.add_child(grid)
-	var hidden := 0
+	var hidden_n := 0
 	for id in CAST:
 		if not Progress.met(id):
-			hidden += 1
+			hidden_n += 1
 			continue
 		grid.add_child(_cast_row(id))
-	if hidden > 0:
-		_line(tr("CREDITS_UNMET") % hidden, 20, Color(UITheme.ASH, 0.75), "italic", false)
+	if hidden_n > 0:
+		_line(tr("CREDITS_UNMET") % hidden_n, 20, Color(UITheme.ASH, 0.75), "italic", false)
 	_space(70)
 
 	_heading("CREDITS_NIGHTMARES")

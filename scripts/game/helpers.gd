@@ -509,7 +509,6 @@ class Actor extends Node2D:
 		Audio.play("punch", -2.0)
 
 	func _grab() -> void:
-		var run: Node = helpers.run
 		if not is_instance_valid(target):
 			_fly_out()
 			return

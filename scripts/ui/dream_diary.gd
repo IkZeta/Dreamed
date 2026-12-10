@@ -119,8 +119,8 @@ func _best_helper() -> String:
 	return best
 
 
-func _line(text: String, size: int, color: Color, role: String) -> Label:
-	var l := UITheme.label(text, size, color, role)
+func _line(text: String, font_size: int, color: Color, role: String) -> Label:
+	var l := UITheme.label(text, font_size, color, role)
 	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	return l
 

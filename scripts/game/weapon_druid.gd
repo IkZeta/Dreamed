@@ -233,14 +233,12 @@ func _bear() -> bool:
 		return false
 	var dir := (_body(target) - origin()).normalized()
 	var r := BEAR_RANGE * range_mult()
-	var hit := 0
 	for e: Node in run.enemies.get_children():
 		if not e is Enemy or not (e as Enemy).is_targetable():
 			continue
 		var to := _body(e) - origin()
 		if to.length() <= r and (to.length() < 30.0 or to.normalized().dot(dir) > 0.35):
 			deal(e, BEAR_DMG * _mult(), to.normalized() * BEAR_KNOCK)
-			hit += 1
 	_bounce(target, BEAR_DMG)
 	_strike(target, dir, 1.0)
 	run.fx.swing(origin() + dir * 20.0, 84.0, dir.angle(), 1.4, COLORS["bear"], 7.0)
@@ -565,8 +563,8 @@ func _draw() -> void:
 	# animal: here only the shifting leaves and the snatch's ghost vulture
 	if primary:
 		if _carry_phase != "":
-			var face := signf(_carry_to.x - _bird.x) if absf(_carry_to.x - _bird.x) > 4.0 else 1.0
-			DruidArt.draw(self, _spirit + Vector2(0, 70), "vulture", _t, {"ghost": true, "facing": face, "attack": 0.0})
+			var bird_face := signf(_carry_to.x - _bird.x) if absf(_carry_to.x - _bird.x) > 4.0 else 1.0
+			DruidArt.draw(self, _spirit + Vector2(0, 70), "vulture", _t, {"ghost": true, "facing": bird_face, "attack": 0.0})
 		_draw_leaves()
 		return
 	# Como segunda arma, el animal acompaña a Kroker en pequeño y translúcido, como un espíritu

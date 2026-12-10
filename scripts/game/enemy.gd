@@ -329,9 +329,9 @@ func _animate_motion(delta: float) -> void:
 	skew = lerpf(skew, lean + sway, minf(1.0, delta * 10.0))
 	# Al recibir un golpe se aplasta y rebota (un muelle que se apaga) / When hit it squashes and springs back (a dying spring)
 	_hit_squash = maxf(0.0, _hit_squash - delta * 4.0)
-	var hit := _hit_squash * _hit_squash * cos((1.0 - _hit_squash) * 9.0)
-	var sx := 1.0 + sq * contact - sq * 0.5 * air + 0.16 * hit
-	var sy := 1.0 - sq * contact + sq * 0.6 * air - 0.14 * hit
+	var squash := _hit_squash * _hit_squash * cos((1.0 - _hit_squash) * 9.0)
+	var sx := 1.0 + sq * contact - sq * 0.5 * air + 0.16 * squash
+	var sy := 1.0 - sq * contact + sq * 0.6 * air - 0.14 * squash
 	scale = Vector2(sx * (1.0 - 0.3 * sin(_turn_t * PI)), sy)
 
 
@@ -982,8 +982,8 @@ func _draw() -> void:
 		var k := clampf((knock.length() - 250.0) / 500.0, 0.2, 1.0)
 		for i in 3:
 			var o := side * (i - 1) * radius * 0.7 + Vector2(0, -aim_height * (0.6 + 0.4 * i))
-			var len := (26.0 + 14.0 * i) * k
-			draw_line(o + back * (radius * 0.6), o + back * (radius * 0.6 + len), Color(1, 1, 1, 0.55 * k * a), 2.0)
+			var ray_len := (26.0 + 14.0 * i) * k
+			draw_line(o + back * (radius * 0.6), o + back * (radius * 0.6 + ray_len), Color(1, 1, 1, 0.55 * k * a), 2.0)
 	# Despiertos por el Despertador: rayitas de prisa detrás / Woken by the Alarm Clock: little hurry lines behind
 	if run and state == State.ALIVE and not is_boss() and float(run.get("haste_t")) > 0.0:
 		for i in 3:

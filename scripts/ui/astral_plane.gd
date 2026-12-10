@@ -826,8 +826,8 @@ class AstralCard extends PanelContainer:
 			var sy := 1.0 if corner.y == 0.0 else -1.0
 			if corner.y == 0.0:
 				continue   # arriba ya va el filete / the top has the trim
-			draw_rect(Rect2(at + Vector2(0 if sx > 0 else -L, -2 if sy < 0 else 0), Vector2(L, 2)), col)
-			draw_rect(Rect2(at + Vector2(0 if sx > 0 else -2, 0 if sy > 0 else -L), Vector2(2, L)), col)
+			draw_rect(Rect2(at + Vector2(0.0 if sx > 0 else -L, -2.0 if sy < 0 else 0.0), Vector2(L, 2)), col)
+			draw_rect(Rect2(at + Vector2(0.0 if sx > 0 else -2.0, 0.0 if sy > 0 else -L), Vector2(2, L)), col)
 		# Filete de arriba con rombo / Top trim with a diamond
 		draw_rect(Rect2(inset, 0, w * 0.5 - inset - 12.0, 3), col)
 		draw_rect(Rect2(w * 0.5 + 12.0, 0, w * 0.5 - inset - 12.0, 3), col)

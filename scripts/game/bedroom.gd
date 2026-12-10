@@ -109,7 +109,6 @@ var _wall_stars: Array[Dictionary] = []
 var _window_stars: Array[Dictionary] = []
 var _motes: Array[Dictionary] = []
 var _floaters: Array[Dictionary] = []
-static var _vig: GradientTexture2D
 
 
 func _ready() -> void:

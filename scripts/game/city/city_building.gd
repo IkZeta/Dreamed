@@ -14,7 +14,7 @@ var run: Node
 var style := ""
 var rect := Rect2()        # huella en el lienzo / footprint on the canvas
 var kind := "house"
-var seed := 0
+var variant_seed := 0
 var screen_taken := false   # su pantalla se la ha llevado Evil Ad / Evil Ad has taken its screen
 var burning := false        # ha estallado: ventanas rotas, fuego y humo / it blew up: broken windows, fire and smoke
 var _burn_t := 0.0
@@ -38,14 +38,14 @@ func explode() -> void:
 
 func _ready() -> void:
 	scale = Vector2(Bedroom.S, Bedroom.S)
-	_redraw_t = fposmod(seed * 0.013, 1.0 / REDRAW_HZ)
+	_redraw_t = fposmod(variant_seed * 0.013, 1.0 / REDRAW_HZ)
 	# Cada ciudad construye a su manera: en la brutalista no hay tejados a dos aguas, en la
 	# synthwave las casas son tiendas con neón... / Each city builds its own way: no pitched roofs
 	# in the brutalist one, houses are neon shops in the synthwave one...
 	if kind == "house":
 		match style:
-			"brutalist": kind = "apart" if seed % 2 else "block"
-			"synthwave": kind = "shop" if seed % 3 == 0 else "house"
+			"brutalist": kind = "apart" if variant_seed % 2 else "block"
+			"synthwave": kind = "shop" if variant_seed % 3 == 0 else "house"
 			"aero": kind = "pod"
 
 func _process(delta: float) -> void:
@@ -70,7 +70,7 @@ func _process(delta: float) -> void:
 		if _redraw_t <= 0.0:
 			_redraw_t += 1.0 / (20.0 if burning else REDRAW_HZ)
 			if _redraw_t < 0.0:
-				_redraw_t = fposmod(seed * 0.013, 1.0 / REDRAW_HZ)
+				_redraw_t = fposmod(variant_seed * 0.013, 1.0 / REDRAW_HZ)
 			if _on_screen():
 				queue_redraw()
 
@@ -94,7 +94,7 @@ func _c(key: String) -> Color:
 
 ## Un tono distinto para cada edificio / A slightly different tone for each building
 func _tone(c: Color, k := 0.12) -> Color:
-	var h := fposmod(seed * 0.37, 1.0)
+	var h := fposmod(variant_seed * 0.37, 1.0)
 	return c.lerp(Color.from_hsv(fposmod(c.h + (h - 0.5) * 0.12, 1.0), c.s, c.v), 0.8).lightened((h - 0.5) * k)
 
 func _draw() -> void:
@@ -172,12 +172,12 @@ func _draw_screen(w: float, fh: float) -> void:
 	var r := Rect2(w * 0.75 - 70, -fh * 0.62 - 48, 140, 96)
 	draw_rect(r.grow(8), Color("0e0e12"))
 	draw_rect(r, Color("1a0a10"))
-	var on := fmod(_t * 0.8 + seed, 3.0)
+	var on := fmod(_t * 0.8 + variant_seed, 3.0)
 	if on < 0.12:
 		for i in 8:
 			draw_rect(Rect2(r.position + Vector2(randf() * 120, randf() * 90), Vector2(16, 3)), Color(1, 1, 1, 0.6))
 	else:
-		CityBillboard.draw_ad(self, r.grow(-10), (seed + int(_t / 3.0)) % CityBillboard.ADS, _t)
+		CityBillboard.draw_ad(self, r.grow(-10), (variant_seed + int(_t / 3.0)) % CityBillboard.ADS, _t)
 
 ## Fachada reventada: hollín, ventanas con fuego y humo saliendo del tejado
 ## Blown-out facade: soot, windows on fire and smoke pouring off the roof
@@ -185,7 +185,7 @@ func _draw_fire(w: float, fh: float, top: float) -> void:
 	var k := minf(1.0, _burn_t * 3.0)
 	draw_rect(Rect2(0, -fh, w, fh), Color(0.05, 0.03, 0.04, 0.45 * k))
 	var rng := RandomNumberGenerator.new()
-	rng.seed = seed * 13 + 5
+	rng.seed = variant_seed * 13 + 5
 	for i in int(w / 70.0):
 		var p := Vector2(rng.randf_range(30, w - 50), rng.randf_range(-fh + 40, -60))
 		draw_rect(Rect2(p - Vector2(18, 14), Vector2(36, 28)), Color(0.02, 0.01, 0.02, k))
@@ -202,13 +202,13 @@ func _draw_fire(w: float, fh: float, top: float) -> void:
 		draw_circle(sp, 30.0 + ph * 50.0, Color(0.12, 0.1, 0.12, 0.45 * (1.0 - ph) * k))
 
 ## Detalles propios de cada ciudad sobre la fachada / Each city's own details on the facade
-func _style_facade(w: float, fh: float, top: float) -> void:
+func _style_facade(w: float, fh: float, _top: float) -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = seed * 17 + 3
+	rng.seed = variant_seed * 17 + 3
 	match style:
 		"synthwave":
 			# Tubos de neón en la cornisa y en las esquinas, que laten / Neon tubes on the cornice and corners, pulsing
-			var g := 0.7 + 0.3 * sin(_t * 2.5 + seed)
+			var g := 0.7 + 0.3 * sin(_t * 2.5 + variant_seed)
 			var a := Color(_c("curb"), g)
 			var b2 := Color(_c("accent"), g)
 			draw_line(Vector2(0, -fh - 10), Vector2(w, -fh - 10), Color(a, 0.25), 14.0)
@@ -247,7 +247,7 @@ func _style_facade(w: float, fh: float, top: float) -> void:
 				x += dw
 		"aero":
 			# Brillo de cristal que pasa y hojas verdes en las esquinas / A passing glass glint and green leaves at the corners
-			var gx := fposmod(_t * 60.0 + seed * 90.0, w + 400.0) - 200.0
+			var gx := fposmod(_t * 60.0 + variant_seed * 90.0, w + 400.0) - 200.0
 			draw_colored_polygon(PackedVector2Array([Vector2(gx, -fh), Vector2(gx + 40, -fh), Vector2(gx - 40, -24), Vector2(gx - 80, -24)]), Color(1, 1, 1, 0.18))
 			for x in [26.0, w - 26.0]:
 				draw_colored_polygon(room._ellipse(Vector2(x, -fh + 30), Vector2(18, 30)), Color("5fd07a"))
@@ -269,7 +269,7 @@ func _style_facade(w: float, fh: float, top: float) -> void:
 			if kind in ["apart", "tower"]:
 				for k in 2:
 					var o := Vector2(w * (0.25 + 0.5 * k), -fh - 6)
-					var a := -PI / 2.0 + sin(_t * 0.6 + seed + k * 2.0) * 0.6
+					var a := -PI / 2.0 + sin(_t * 0.6 + variant_seed + k * 2.0) * 0.6
 					var tip := o + Vector2.from_angle(a) * 420.0
 					var side := Vector2.from_angle(a + PI / 2.0) * 50.0
 					draw_colored_polygon(PackedVector2Array([o, tip + side, tip - side]), Color(1.0, 0.9, 0.6, 0.08))
@@ -278,8 +278,8 @@ func _style_facade(w: float, fh: float, top: float) -> void:
 			# Manchas de lluvia bajo las ventanas y voladizos de hormigón / Rain stains under the windows and concrete overhangs
 			for k in int(w / 60.0):
 				var x := rng.randf_range(10, w - 20)
-				var len := rng.randf_range(30, fh * 0.6)
-				draw_rect(Rect2(x, -fh + 20, rng.randf_range(6, 14), len), Color(0.15, 0.17, 0.2, 0.13))
+				var drip_len := rng.randf_range(30, fh * 0.6)
+				draw_rect(Rect2(x, -fh + 20, rng.randf_range(6, 14), drip_len), Color(0.15, 0.17, 0.2, 0.13))
 			if kind in ["apart", "block"]:
 				var y := -fh + 110.0
 				while y < -60.0:
@@ -327,7 +327,7 @@ func _roof_surface(top: float, h: float, w: float, base: Color, rng: RandomNumbe
 		"synthwave":
 			# Rejilla de neón tenue / Dim neon grid
 			draw_rect(inner, base.darkened(0.25))
-			var g := 0.35 + 0.15 * sin(_t * 1.5 + seed)
+			var g := 0.35 + 0.15 * sin(_t * 1.5 + variant_seed)
 			var x := inner.position.x + 30.0
 			while x < inner.end.x:
 				draw_line(Vector2(x, inner.position.y), Vector2(x, inner.end.y), Color(_c("accent"), g), 2.0)
@@ -397,16 +397,16 @@ func _pitched_roof(top: float, h: float, w: float) -> void:
 	draw_rect(Rect2(-10, top + h - 12, w + 20, 14), base.darkened(0.35))
 	draw_rect(Rect2(-10, top + h - 12, w + 20, 4), base.lightened(0.2))
 	# Chimenea / Chimney
-	var cx := w * (0.2 + fposmod(seed * 0.31, 0.5))
+	var cx := w * (0.2 + fposmod(variant_seed * 0.31, 0.5))
 	draw_rect(Rect2(cx, top - 26, 40, 58), _tone(_c("plinth")).darkened(0.3))
 	draw_rect(Rect2(cx - 5, top - 30, 50, 10), _tone(_c("plinth")).darkened(0.5))
 	draw_rect(Rect2(cx, top - 26, 8, 58), Color(1, 1, 1, 0.15))
 	# Cada ciudad le pone lo suyo / Each city adds its own touch
 	var rng := RandomNumberGenerator.new()
-	rng.seed = seed * 7 + 1
+	rng.seed = variant_seed * 7 + 1
 	match style:
 		"synthwave":
-			var g := 0.7 + 0.3 * sin(_t * 2.0 + seed)
+			var g := 0.7 + 0.3 * sin(_t * 2.0 + variant_seed)
 			draw_line(Vector2(0, ridge), Vector2(w, ridge), Color(_c("accent"), 0.25 * g), 16.0)
 			draw_line(Vector2(0, ridge), Vector2(w, ridge), Color(_c("accent"), g), 4.0)
 		"steampunk", "dieselpunk":
@@ -453,7 +453,7 @@ func _pitched_roof(top: float, h: float, w: float) -> void:
 func _flat_roof(top: float, h: float, w: float) -> void:
 	var base := _tone(_c("flat"), 0.12)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = seed * 31 + 7
+	rng.seed = variant_seed * 31 + 7
 	draw_rect(Rect2(0, top, w, h), base)
 	var y := top + 16.0
 	var row := 0
@@ -524,15 +524,13 @@ const ROOF_THINGS := {
 	"noir": [16, 16, 20, 17, 21, 0],
 }
 
-func _roof_thing(k: int, at: Vector2, base: Color, rng: RandomNumberGenerator) -> void:
+func _roof_thing(k: int, at: Vector2, base: Color, _rng: RandomNumberGenerator) -> void:
 	if k >= 20:
 		_deco(k, at, base)
 		return
 	if k >= 7:
 		_style_thing(k, at, base)
 		return
-	var x := at.x
-	var yy := at.y
 	var shade := Color(0, 0, 0, 0.25)
 	match k:
 		0, 1:   # aires acondicionados / AC units
@@ -804,10 +802,10 @@ func _helipad(c: Vector2, r: float) -> void:
 
 ## El detalle propio de cada ciudad en la azotea / Each city's own rooftop detail
 func _style_roof(r: Rect2, base: Color) -> void:
-	var p := r.position + Vector2(r.size.x * (0.25 + fposmod(seed * 0.23, 0.5)), 60)
+	var p := r.position + Vector2(r.size.x * (0.25 + fposmod(variant_seed * 0.23, 0.5)), 60)
 	match style:
 		"noir":   # rótulo de neón rojo en la azotea, que parpadea / red neon rooftop sign, flickering
-			var on := 0.25 if fmod(_t + seed * 0.7, 5.0) < 0.12 else 1.0
+			var on := 0.25 if fmod(_t + variant_seed * 0.7, 5.0) < 0.12 else 1.0
 			draw_rect(Rect2(p + Vector2(-100, -66), Vector2(200, 60)), Color("0e0e12"))
 			for k in 6:
 				draw_rect(Rect2(p + Vector2(-86 + k * 30, -54), Vector2(20, 36)), Color("e0303a", on))
@@ -818,7 +816,7 @@ func _style_roof(r: Rect2, base: Color) -> void:
 		"synthwave":   # valla de neón / neon billboard
 			draw_rect(Rect2(p + Vector2(-80, -60), Vector2(160, 70)), _c("edge"))
 			draw_rect(Rect2(p + Vector2(-74, -54), Vector2(148, 58)), Color("2a0a3a"))
-			var g := 0.6 + 0.4 * sin(_t * 5.0 + seed)
+			var g := 0.6 + 0.4 * sin(_t * 5.0 + variant_seed)
 			draw_arc(p + Vector2(0, -6), 26.0, PI, TAU, 16, Color(_c("sign"), g), 5.0)
 			for k in 4:
 				draw_line(p + Vector2(-60, -14 + k * 5), p + Vector2(60, -14 + k * 5), Color(_c("accent"), g * 0.8), 2.0)
@@ -834,7 +832,7 @@ func _style_roof(r: Rect2, base: Color) -> void:
 				draw_circle(p + Vector2(ph * 50.0, -90 - ph * 90.0), 14.0 + ph * 18.0, Color(0.85, 0.82, 0.8, 0.45 * (1.0 - ph)))
 		"cheese":   # agujeros de queso / cheese holes
 			var rng := RandomNumberGenerator.new()
-			rng.seed = seed
+			rng.seed = variant_seed
 			for k in 5:
 				var q := Vector2(rng.randf_range(r.position.x + 50, r.end.x - 50), rng.randf_range(r.position.y + 50, r.end.y - 50))
 				var rad := rng.randf_range(14, 30)
@@ -875,9 +873,9 @@ func _shop_sign(w: float, fh: float) -> void:
 	var r := Rect2(w / 2.0 - sw / 2.0, -fh + 20.0, sw, 52.0)
 	draw_rect(r.grow(6), _c("edge"))
 	draw_rect(r, _c("sign"))
-	var glow := 0.75 + 0.25 * sin(_t * 3.0 + seed)
+	var glow := 0.75 + 0.25 * sin(_t * 3.0 + variant_seed)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = seed
+	rng.seed = variant_seed
 	var x := r.position.x + 18.0
 	while x < r.end.x - 30.0:
 		var lw := rng.randf_range(10.0, 22.0)

@@ -138,7 +138,7 @@ static func show_tip(from: Control, id: String) -> void:
 ## Con mando o teclado no hay ratón: al seleccionar "owner" se enseñan a su lado las tarjetas de
 ## todas las palabras clave de "label". With a gamepad or keyboard there's no mouse: when "owner"
 ## is selected, the cards for every keyword in "label" are shown beside it.
-static func on_focus(owner: Control, label: RichTextLabel) -> void:
+static func on_focus(owner: Control, rtl: RichTextLabel) -> void:
 	owner.focus_entered.connect(func() -> void:
 		# Si el ratón está encima, ya se encarga el ratón / If the mouse is over it, the mouse handles it
 		if owner.get_global_rect().has_point(owner.get_global_mouse_position()):
@@ -146,7 +146,7 @@ static func on_focus(owner: Control, label: RichTextLabel) -> void:
 		var ids: Array[String] = []
 		var re := RegEx.new()
 		re.compile("\\[url=(\\w+)\\]")
-		for m: RegExMatch in re.search_all(label.text):
+		for m: RegExMatch in re.search_all(rtl.text):
 			if not ids.has(m.get_string(1)):
 				ids.append(m.get_string(1))
 		if ids.is_empty():

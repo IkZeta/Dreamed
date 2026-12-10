@@ -6,7 +6,6 @@ extends CanvasLayer
 ## What shows over the game in the last dream's cutscene: black cinema bars, Kroker's thoughts in
 ## paper captions like in a noir comic (typed letter by letter), and the final boss's title card.
 
-signal line_done
 signal finished
 
 const BAR_H := 130.0
@@ -61,13 +60,13 @@ func _ready() -> void:
 
 
 ## Entran (o salen) las franjas de cine / The cinema bars slide in (or out)
-func bars(show: bool, secs := 0.8) -> void:
+func bars(on: bool, secs := 0.8) -> void:
 	var tw := create_tween().set_parallel()
-	var h := BAR_H if show else 0.0
+	var h := BAR_H if on else 0.0
 	tw.tween_property(_top, "size:y", h, secs).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(_bottom, "size:y", h, secs).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(_bottom, "position:y", 1080.0 - h, secs).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(_hint, "modulate:a", 1.0 if show else 0.0, secs)
+	tw.tween_property(_hint, "modulate:a", 1.0 if on else 0.0, secs)
 
 
 ## Muestra los pensamientos uno tras otro; "finished" al acabar / Shows the thoughts one after another; "finished" at the end

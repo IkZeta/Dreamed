@@ -173,9 +173,9 @@ func paint(ci: CanvasItem) -> void:
 		UITheme.ink_text(ci, font, at + Vector2(-w * 0.5, 0), _say, 12, Color(Color("c9d4ff"), a), 1, Color(INK, a))
 	if _state == 2:
 		# Solo asoman las antenas temblando / Only the antennae poke out, trembling
-		var wob := sin(_st * 20.0) * 1.5
+		var st_wob := sin(_st * 20.0) * 1.5
 		for side: float in [-1.0, 1.0]:
-			var tip := Vector2(side * 4.0 + wob, -9.0 - minf(1.0, _st * 2.0) * 4.0)
+			var tip := Vector2(side * 4.0 + st_wob, -9.0 - minf(1.0, _st * 2.0) * 4.0)
 			ci.draw_line(Vector2(side * 2.0, -1), tip, INK, 2.0)
 			ci.draw_circle(tip, 2.6, INK)
 			ci.draw_circle(tip, 1.8, Color("ffd36b"))

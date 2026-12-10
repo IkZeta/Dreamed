@@ -206,7 +206,7 @@ func _place(kind: String, at: Vector2) -> Node2D:
 
 ## El fogón del Pinche ha explotado: al rato sale otro en otro sitio
 ## The Kitchen Boy's stove exploded: a while later another one appears elsewhere
-func stove_broken(t: Node2D) -> void:
+func stove_broken(_t: Node2D) -> void:
 	_special.erase("stove")
 	get_tree().create_timer(STOVE_BACK, false).timeout.connect(func() -> void:
 		if is_instance_valid(self) and run.running and not is_instance_valid(_special.get("stove")):
@@ -478,10 +478,10 @@ class Turret extends Node2D:
 		Sprites.draw(self, sprite)
 		if kind == "stove":
 			# Llamas del fogón, más altas cuando está a punto / Stove flames, taller when it's ready
-			var ready := 1.0 if _boom <= BOOM_CHECK else 0.5
+			var armed := 1.0 if _boom <= BOOM_CHECK else 0.5
 			for i in 3:
 				var x := -6.0 + i * 6.0
-				var h := (6.0 + 3.0 * sin(_t * 14.0 + i * 2.1)) * ready
+				var h := (6.0 + 3.0 * sin(_t * 14.0 + i * 2.1)) * armed
 				draw_colored_polygon(PackedVector2Array([Vector2(x - 2.5, -24), Vector2(x, -24 - h), Vector2(x + 2.5, -24)]), Color("ff9a3a"))
 				draw_colored_polygon(PackedVector2Array([Vector2(x - 1.2, -24), Vector2(x, -24 - h * 0.55), Vector2(x + 1.2, -24)]), Color("8fd8ff"))
 		elif kind != "dummy":

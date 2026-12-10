@@ -195,10 +195,10 @@ func _draw_round(a: float, shrink: float) -> void:
 func _draw_long(a: float, shrink: float) -> void:
 	var end := seg * _grow
 	var mid := end * 0.5
-	var len := end.length()
-	if len < 2.0:
+	var span := end.length()
+	if span < 2.0:
 		return
-	var dir := end / len
+	var dir := end / span
 	var nrm := dir.orthogonal()
 	draw_set_transform(mid * (1.0 - shrink), 0.0, Vector2.ONE * shrink)
 	# Sombra de la franja sobre el asfalto / The band's shadow on the asphalt
@@ -212,28 +212,28 @@ func _draw_long(a: float, shrink: float) -> void:
 		for i in 17:
 			var f := i / 16.0
 			var sag := sin(PI * f) * 10.0 * (1.0 if k % 2 == 0 else -0.6)
-			pts.append(dir * len * f + nrm * (off + sag + sin(_t * 1.2 + f * 6.0 + k) * 1.2))
+			pts.append(dir * span * f + nrm * (off + sag + sin(_t * 1.2 + f * 6.0 + k) * 1.2))
 		draw_polyline(pts, col, 1.4 if k in [0, 3] else 1.1)
 	# Travesaños en zigzag / Zigzag cross-strands
-	var steps := int(len / 26.0)
+	var steps := int(span / 26.0)
 	for i in steps:
 		var f0 := float(i) / steps
 		var f1 := float(i + 1) / steps
 		var s0 := -1.0 if i % 2 == 0 else 1.0
-		draw_line(dir * len * f0 + nrm * s0 * HALF_W * 0.85, dir * len * f1 - nrm * s0 * HALF_W * 0.85, Color(NET, 0.35 * a), 1.0)
+		draw_line(dir * span * f0 + nrm * s0 * HALF_W * 0.85, dir * span * f1 - nrm * s0 * HALF_W * 0.85, Color(NET, 0.35 * a), 1.0)
 	# Brillo que recorre la red / A glint running along the net
 	var g := fposmod(_t * 0.35, 1.0)
-	draw_line(dir * len * g + nrm * HALF_W, dir * len * g - nrm * HALF_W, Color(1, 1, 1, 0.4 * (1.0 - g) * a), 2.0)
+	draw_line(dir * span * g + nrm * HALF_W, dir * span * g - nrm * HALF_W, Color(1, 1, 1, 0.4 * (1.0 - g) * a), 2.0)
 	for k in 7:
 		var f := fposmod(k * 0.37 + 0.11, 1.0)
-		draw_circle(dir * len * f + nrm * ((k % 3) - 1) * HALF_W * 0.6, 2.5, Color(StarShard.COLORS[k % 5], 0.7 * a))
+		draw_circle(dir * span * f + nrm * ((k % 3) - 1) * HALF_W * 0.6, 2.5, Color(StarShard.COLORS[k % 5], 0.7 * a))
 	# Nudos en las farolas / Knots at the lamp posts
 	for q: Vector2 in [Vector2.ZERO, end]:
 		draw_circle(q, 5.0, Color(NET, 0.7 * a))
 	if sticky:
-		for k in int(len / 40.0) + 3:
+		for k in int(span / 40.0) + 3:
 			var f := fposmod(k * 0.29 + 0.05, 1.0)
-			_tuft(dir * len * f + nrm * (fposmod(k * 0.53, 1.0) - 0.5) * HALF_W * 1.4, k, a)
+			_tuft(dir * span * f + nrm * (fposmod(k * 0.53, 1.0) - 0.5) * HALF_W * 1.4, k, a)
 	draw_set_transform(Vector2.ZERO)
 
 

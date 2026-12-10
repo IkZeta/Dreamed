@@ -1488,5 +1488,5 @@ func _enter_tree() -> void:
 
 
 ## ¿Este idioma escribe los decimales con coma? / Does this language write decimals with a comma?
-static func decimal_comma() -> bool:
+func decimal_comma() -> bool:
 	return TranslationServer.get_locale().substr(0, 2) in ["es", "pt", "fr", "ca"]

@@ -42,10 +42,10 @@ func _draw() -> void:
 		var w := (6.0 if long else 3.0) * fade
 		draw_line(c + Vector2.from_angle(a) * r0, c + Vector2.from_angle(a) * r1, Color(1, 1, 1, 0.9 * fade) if long else Color(GOLD, fade), maxf(1.0, w))
 	# Onda que se abre hasta el radio del parry / Shockwave opening up to the parry radius
-	var ease := 1.0 - pow(1.0 - k, 3.0)
+	var eased := 1.0 - pow(1.0 - k, 3.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.45))
-	draw_arc(Vector2.ZERO, radius * ease, 0, TAU, 48, Color(1, 1, 1, 0.8 * fade), 6.0 * fade + 1.0)
-	draw_arc(Vector2.ZERO, radius * ease * 0.85, 0, TAU, 48, Color(GOLD, 0.6 * fade), 3.0)
+	draw_arc(Vector2.ZERO, radius * eased, 0, TAU, 48, Color(1, 1, 1, 0.8 * fade), 6.0 * fade + 1.0)
+	draw_arc(Vector2.ZERO, radius * eased * 0.85, 0, TAU, 48, Color(GOLD, 0.6 * fade), 3.0)
 	draw_set_transform(Vector2.ZERO)
 	# Rayo hasta cada enemigo (solo al principio) / Bolt to each enemy (only at the start)
 	if k < 0.45:

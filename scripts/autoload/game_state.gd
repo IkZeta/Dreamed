@@ -47,7 +47,7 @@ const HELPER_POWER := UpgradeData.HELPER_POWER
 
 
 ## Poder de SuperK o Lil Key con esta arma ("" si no es uno de ellos) / SuperK's or Lil Key's power with this weapon ("" if it isn't one of them)
-static func helper_power(giver: String, weapon: String) -> String:
+func helper_power(giver: String, weapon: String) -> String:
 	return HELPER_POWER.get(giver, {}).get(weapon, "")
 const MAX_UPGRADE_LEVEL := 3
 ## Nivel legendario: un cuarto nivel para un personaje que no tiene mejora dúo con esa arma.
@@ -748,7 +748,7 @@ const DUOS := UpgradeData.DUOS
 const DUO_VALUES := UpgradeData.DUO_VALUES
 
 
-static func duo_value(id: String, key: String) -> float:
+func duo_value(id: String, key: String) -> float:
 	return float(DUO_VALUES[id][key])
 
 

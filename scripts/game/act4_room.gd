@@ -368,7 +368,7 @@ func add_rubble(r: Rect2) -> void:
 
 
 var _win := Rect2i()
-var _lamps: Array[Vector2] = []
+var lamp_spots: Array[Vector2] = []
 var _cull: Array[Node2D] = []
 var _cull_t := 0.0
 const CULL_R := 1500.0

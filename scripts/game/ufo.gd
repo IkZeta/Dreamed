@@ -104,7 +104,7 @@ func start_bounce(_damage: float, _chain: int, _ignore: Array = []) -> void:
 	pass
 
 
-func glitch(stun := 0.0, slow := 0.0, vulnerable := 0.0, mult := 1.5) -> void:
+func glitch(_stun := 0.0, slow := 0.0, vulnerable := 0.0, mult := 1.5) -> void:
 	super.glitch(0.0, slow, vulnerable, mult)
 
 
@@ -116,7 +116,7 @@ func reach_bonus() -> float:
 	return radius * 0.8
 
 
-func hit(amount: float, impulse := Vector2.ZERO) -> void:
+func hit(amount: float, _impulse := Vector2.ZERO) -> void:
 	if not is_targetable():
 		return
 	super.hit(amount, Vector2.ZERO)
