@@ -517,9 +517,11 @@ En los `.wav` nuevos hay que poner `compress/mode=0` en su `.import`, y en los q
 
 Debajo de la música, cada escenario tiene un fondo de ambiente en bucle, muy bajo (`tools/ambience.py`): grillos tras la ventana y el tic-tac del despertador en el cuarto (Acto 1), el péndulo del reloj de pared, crujidos de madera y viento en la chimenea en el salón (Acto 2), el zumbido de los fluorescentes, el murmullo de clases lejanas y alguna taquilla en el pasillo (Acto 3), tráfico, viento y coches que pasan en la metrópolis (Acto 4) y lluvia con un trueno lejano en el sueño 20. Se para con el resto de bucles al acabar el sueño.
 
+Los golpes tienen tres tomas y los batazos dos: el juego elige una al azar, sin repetir la anterior, para que una pelea larga no suene siempre igual.
+
 ### Música
 
-Cada lugar y cada personaje tiene su tema (todos en bucle y suaves):
+Cada lugar y cada personaje tiene su tema (todos en bucle y suaves). Todos suenan al mismo volumen percibido (−15,5 LUFS): `make_audio.py` lo mide y lo iguala al generar cada tema.
 
 | Tema | Dónde suena | Cómo suena |
 |---|---|---|
