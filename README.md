@@ -264,7 +264,7 @@ Son enemigos demoníacos, con cuernos, un contorno que late, ascuas que suben y 
 
 ### Plano astral
 
-Entre un sueño y otro aparecen dos de estos personajes (tres desde el nivel 3 de Kroker). Cada uno da un tipo de mejora que cambia según tu arma y que sube hasta el nivel 3. Al elegir, te quedas a solas con él y te habla. Las palabras que hay que explicar (sangrado, suerte, parry...) salen resaltadas: pasa el ratón por encima, o selecciónalas con el mando, y sale una tarjeta que las explica.
+Entre un sueño y otro aparecen dos de estos personajes (tres desde el nivel 3 de Kroker). Cada uno da un tipo de mejora que cambia según tu arma y que sube hasta el nivel 3. Al elegir, te quedas a solas con él y te habla. Las palabras que hay que explicar (sangrado, suerte, parry...) salen resaltadas: pasa el ratón por encima y sale una tarjeta que las explica. Con teclado, la tarjeta sale al pararte un momento en una carta; con mando, **mantén L2/LT** y se abre la primera palabra de lo que tienes seleccionado, **L1/LB y R1/RB** pasan de una a otra, y al soltar L2 se cierra. Al entrar en una pantalla no se abre ninguna sola.
 
 | Personaje | Quién es | Tipo de mejora |
 |---|---|---|
@@ -601,5 +601,5 @@ El informe queda en `user://balance_report.json`. Otras opciones: `--bot-weapons
 - La aspiradora, las torretas del portátil, la pelota y el yoyó tienen efectos más legibles: cono de succión vivo, haces afilados, estelas y cuerda con contorno.
 - Al empezar un sueño cayendo del cielo, Kroker cae recto de plancha, se estampa de bruces, se incorpora a cuatro patas y gatea antes de levantarse.
 - El atril del álbum de pegatinas del plano astral es un sprite de pixel art nuevo, con brillos y estrellitas.
-- El plano de las mejoras tiene islas flotantes con cristales y runas, haces de luz, atenuación de los dones no elegidos y tarjetas iguales con el color de cada personaje.
+- El plano de las mejoras tiene islas flotantes con cristales y runas, haces de luz, atenuación de los dones no elegidos y tarjetas iguales con la misma luz lavanda para todos (con un color por personaje parecía que unos dones eran mejores que otros); solo el dúo va en dorado.
 - En todos los menús se puede aceptar también con F (además de Espacio, Intro y el botón A).

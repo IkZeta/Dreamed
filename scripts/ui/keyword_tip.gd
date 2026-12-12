@@ -70,6 +70,20 @@ func show_many(ids: Array[String], near: Rect2) -> void:
 	_place()
 
 
+## Una de varias, con mando: «Nombre · 2/3» y flechas si hay más / One of several, with a gamepad:
+## "Name · 2/3" and arrows if there are more
+func show_one(ids: Array[String], i: int, near: Rect2) -> void:
+	_anchor = near
+	var id := ids[i].to_upper()
+	_title.text = tr("KW_%s_NAME" % id)
+	if ids.size() > 1:
+		_title.text = "« %s · %d/%d »" % [_title.text, i + 1, ids.size()]
+	_body.text = tr("KW_%s_DESC" % id)
+	_panel.visible = true
+	_panel.reset_size()
+	_place()
+
+
 func hide_tip() -> void:
 	if _panel:
 		_panel.visible = false

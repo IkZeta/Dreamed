@@ -139,7 +139,12 @@ static func show_tip(from: Control, id: String) -> void:
 ## todas las palabras clave de "label". With a gamepad or keyboard there's no mouse: when "owner"
 ## is selected, the cards for every keyword in "label" are shown beside it.
 static func on_focus(owner: Control, rtl: RichTextLabel) -> void:
+	_focus_labels[owner.get_instance_id()] = weakref(rtl)
+	owner.tree_exited.connect(func() -> void: _focus_labels.erase(owner.get_instance_id()))
 	owner.focus_entered.connect(func() -> void:
+		# Con mando se abren a mano, manteniendo L2 (KeywordPad) / With a gamepad they open by hand, holding L2 (KeywordPad)
+		if Settings.using_pad:
+			return
 		# Si el ratón está encima, ya se encarga el ratón / If the mouse is over it, the mouse handles it
 		if owner.get_global_rect().has_point(owner.get_global_mouse_position()):
 			return
@@ -149,12 +154,7 @@ static func on_focus(owner: Control, rtl: RichTextLabel) -> void:
 		# screen sets by itself when it opens doesn't open cards (they'd cover it on arrival)
 		if not _navigated():
 			return
-		var ids: Array[String] = []
-		var re := RegEx.new()
-		re.compile("\\[url=(\\w+)\\]")
-		for m: RegExMatch in re.search_all(rtl.text):
-			if not ids.has(m.get_string(1)):
-				ids.append(m.get_string(1))
+		var ids := ids_in(rtl)
 		if ids.is_empty():
 			return
 		# Esperar a que el botón esté colocado: al abrir una pantalla el foco llega antes de maquetar
@@ -181,6 +181,52 @@ static func on_focus(owner: Control, rtl: RichTextLabel) -> void:
 
 
 const FOCUS_DELAY := 0.45
+## Etiqueta con palabras clave de cada control que la enseña al seleccionarlo (id -> WeakRef)
+## Keyword label of each control that shows it when selected (id -> WeakRef)
+static var _focus_labels := {}
+
+
+## Las palabras clave que hay en una etiqueta, en orden y sin repetir / The keywords in a label, in order, without repeats
+static func ids_in(rtl: RichTextLabel) -> Array[String]:
+	var ids: Array[String] = []
+	var re := RegEx.new()
+	re.compile("\\[url=(\\w+)\\]")
+	for m: RegExMatch in re.search_all(rtl.text):
+		if not ids.has(m.get_string(1)):
+			ids.append(m.get_string(1))
+	return ids
+
+
+## Las palabras clave del control seleccionado: su etiqueta registrada o, si no tiene, las etiquetas
+## con palabras clave de la carta en la que está / The selected control's keywords: its registered
+## label or, if it has none, the keyword labels of the card it sits in
+static func ids_for(c: Control) -> Array[String]:
+	var n: Node = c
+	for i in 6:
+		if n == null:
+			break
+		var w: WeakRef = _focus_labels.get(n.get_instance_id())
+		if w and w.get_ref():
+			return ids_in(w.get_ref())
+		n = n.get_parent()
+	var ids: Array[String] = []
+	var box: Node = c.get_parent()
+	if box and box.get_parent() is Control:
+		box = box.get_parent()
+	if box:
+		for l: Node in box.find_children("*", "RichTextLabel", true, false):
+			if l.has_meta("keywords") and (l as CanvasItem).is_visible_in_tree():
+				for id in ids_in(l):
+					if not ids.has(id):
+						ids.append(id)
+	return ids
+
+
+static func tip_node(tree: SceneTree) -> KeywordTip:
+	if not is_instance_valid(_tip):
+		_tip = KeywordTip.new()
+		tree.root.add_child(_tip)
+	return _tip
 const NAV_ACTIONS: Array[StringName] = [&"ui_left", &"ui_right", &"ui_up", &"ui_down", &"ui_focus_next", &"ui_focus_prev"]
 
 
