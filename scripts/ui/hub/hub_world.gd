@@ -1631,25 +1631,26 @@ func draw_ground(ci: CanvasItem) -> void:
 		var r: Vector2 = d["r"]
 		var c: Vector2 = d["pos"] + Vector2(0, r.y * 0.9)
 		ci.draw_texture_rect(soft, Rect2(c - r * 1.5, r * 3.0), false, Color(d["aura"], 0.13 + 0.03 * sin(_t * 0.8 + c.x)))
+	# Hilo de luz que une las piedras de cada puente / Thread of light joining each bridge's stones
+	for b in _bridges:
+		ci.draw_line(Vector2(b["from"]) + Vector2(0, 2), Vector2(b["to"]) + Vector2(0, 2), Color(b["aura"], 0.18), 1.0)
+	# Islas y piedras de los puentes, de atrás adelante: una piedra que está más al fondo que el centro
+	# de una isla va detrás de ella (el borde trasero la tapa) y delante de las que tiene detrás.
+	# Islands and bridge stones, back to front: a stone further back than an island's centre goes
+	# behind it (its back rim covers it) and in front of the islands behind it.
+	var si := 0
 	for id in _isles:
 		var d: Dictionary = HubLayout.ISLES[id]
-		var tex := Sprites.tex("hub_isle_" + id)
-		var bob := roundf(sin(_t * 0.6 + float(id.length())) * 0.0)
-		ci.draw_texture(tex, d["pos"] + d["offset"] + Vector2(0, bob))
+		var iy: float = Vector2(d["pos"]).y
+		while si < _stones.size() and _stones[si].y < iy:
+			_draw_stone(ci, _stones[si])
+			si += 1
+		ci.draw_texture(Sprites.tex("hub_isle_" + id), d["pos"] + d["offset"])
+	while si < _stones.size():
+		_draw_stone(ci, _stones[si])
+		si += 1
 	for fp in floor_painters:
 		fp.call(ci)
-	# Puentes: piedras que flotan y un hilo de luz / Bridges: floating stones and a thread of light
-	for b in _bridges:
-		var col: Color = b["aura"]
-		var a0: Vector2 = b["from"]
-		var a1: Vector2 = b["to"]
-		# Hilo de luz que une las piedras / Thread of light joining the stones
-		ci.draw_line(a0 + Vector2(0, 2), a1 + Vector2(0, 2), Color(col, 0.18), 1.0)
-	# Todas las piedras de todos los puentes, de atrás adelante / Every stone of every bridge, back to front
-	for s in _stones:
-		var bob := roundf(sin(_t * 1.5 + s.w) * 1.2)
-		var tex := Sprites.tex("hub_step_%d" % int(s.z))
-		ci.draw_texture(tex, (Vector2(s.x, s.y) - Vector2(tex.get_width() / 2.0, 4.0) + Vector2(0, bob)).round())
 	for b in _bridges:
 		var col: Color = b["aura"]
 		var a0: Vector2 = b["from"]
@@ -1659,6 +1660,11 @@ func draw_ground(ci: CanvasItem) -> void:
 		var sp := a0.lerp(a1, ph) + Vector2(0, -4)
 		ci.draw_texture_rect(soft, Rect2(sp - Vector2(8, 8), Vector2(16, 16)), false, Color(col, 0.55))
 		ci.draw_rect(Rect2(sp.round(), Vector2(1, 1)), Color(1, 1, 1, 0.9))
+
+func _draw_stone(ci: CanvasItem, s: Vector4) -> void:
+	var bob := roundf(sin(_t * 1.5 + s.w) * 1.2)
+	var tex := Sprites.tex("hub_step_%d" % int(s.z))
+	ci.draw_texture(tex, (Vector2(s.x, s.y) - Vector2(tex.get_width() / 2.0, 4.0) + Vector2(0, bob)).round())
 
 ## Polvo de estrellas que flota y titila / Floating, twinkling stardust
 func draw_motes(ci: CanvasItem) -> void:
