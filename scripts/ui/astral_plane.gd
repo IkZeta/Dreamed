@@ -196,8 +196,8 @@ func _offer_column(giver: String, weapon: String) -> Array:
 	_figures.append(fig)
 
 	var card := AstralCard.new()
-	card.aura = GiverFigure.AURA[giver]
-	card.add_theme_stylebox_override("panel", UITheme.glow_box(Color(UITheme.VOID, 0.82), Color(UITheme.LINE, 0.45), Color(GiverFigure.AURA[giver], 0.18), 22, 18, 28))
+	card.aura = GiverFigure.tint(giver)
+	card.add_theme_stylebox_override("panel", UITheme.glow_box(Color(UITheme.VOID, 0.82), Color(UITheme.LINE, 0.45), Color(card.aura, 0.18), 22, 18, 28))
 	card.size_flags_vertical = SIZE_FILL
 	fig.card = card
 	var v := VBoxContainer.new()
@@ -213,13 +213,13 @@ func _offer_column(giver: String, weapon: String) -> Array:
 	var giver_name := UITheme.label("GIVER_%s_NAME" % giver.to_upper(), 40, UITheme.BONE, "display")
 	giver_name.size_flags_horizontal = SIZE_EXPAND_FILL
 	name_row.add_child(giver_name)
-	name_row.add_child(UITheme.label("GIVER_%s_ROLE" % giver.to_upper(), 14, GiverFigure.AURA[giver], "caps"))
+	name_row.add_child(UITheme.label("GIVER_%s_ROLE" % giver.to_upper(), 14, GiverFigure.NEUTRAL, "caps"))
 	v.add_child(name_row)
 	var line := UITheme.label("GIVER_%s_LINE" % giver.to_upper(), 20, UITheme.ASH, "italic")
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(line)
 	# Amistad con este personaje / Friendship with this character
-	v.add_child(FriendHearts.new(Progress.friend_level(giver), GiverFigure.AURA[giver], 14.0))
+	v.add_child(FriendHearts.new(Progress.friend_level(giver), GiverFigure.NEUTRAL, 14.0))
 	v.add_child(UITheme.rule(Color(UITheme.LINE, 0.5)))
 	if giver == "magnus":
 		_deal_card(v, fig)
@@ -319,7 +319,7 @@ func _deal_card(v: VBoxContainer, fig: GiverFigure) -> void:
 	up_row.add_child(title)
 	v.add_child(up_row)
 	# Las mejoras que da, una por línea / The boosts it gives, one per line
-	var boosts := Keywords.label("", 18, GiverFigure.AURA["magnus"], "caps")
+	var boosts := Keywords.label("", 18, UITheme.BONE, "caps")
 	Keywords.set_text(boosts, MagnusDeals.deal_boosts_text(_deal, "\n"))
 	v.add_child(boosts)
 	var desc := Keywords.label("", 19, Color(UITheme.BONE, 0.85), "light")
@@ -641,6 +641,11 @@ func _leave() -> void:
 ## Personaje sobre una roca flotante / A character standing on a floating rock
 class GiverFigure extends Control:
 	const AURA := {"svinho": Color("9be38a"), "stolk": Color("ff8f9e"), "silly": Color("5ff2ff"), "doc": Color("ffe3a3"), "ad": Color("ffb04a"), "pinche": Color("ff9a3a"), "magnus": Color("4fd39a"), "superk": Color("b48cff"), "lilkey": Color("ff6a8a"), "lynx": Color("e0303a"), "luna": Color("c9d4ff"), "duo": Color("f6d993")}
+	## Todas las cartas y figuras usan la misma luz: con un color por personaje parecía que unos dones
+	## eran mejores que otros (como la rareza de las mejoras de nivel). Solo el dúo lleva su dorado.
+	## Every card and figure uses the same light: with a colour per character some gifts looked
+	## better than others (like level-up rarity). Only the duo keeps its gold.
+	const NEUTRAL := Color("cdc6ff")
 	const STONE := Color("4a4592")
 	const STONE_L := Color("5f59ae")
 	const STRATA := [Color("39347a"), Color("2c2864"), Color("201c4e")]
@@ -655,6 +660,9 @@ class GiverFigure extends Control:
 	var _dim := 0.0
 	## Perfil de la roca de abajo (fijo por personaje) / Profile of the rock underneath (fixed per character)
 	var _jag: Array[float] = []
+
+	static func tint(id: String) -> Color:
+		return AURA["duo"] if id == "duo" else NEUTRAL
 
 	func _ready() -> void:
 		mouse_filter = MOUSE_FILTER_IGNORE
@@ -682,7 +690,7 @@ class GiverFigure extends Control:
 		var s := minf(size.x / 200.0, size.y / 388.0)
 		var float_y := sin(_t * 1.1) * 6.0 * s - 5.0 * s * _glow
 		var origin := Vector2(size.x / 2.0 - 100.0 * s, size.y - 362.0 * s + float_y)
-		var aura: Color = AURA[who]
+		var aura: Color = tint(who)
 		var soft := DreamBackground.soft_texture()
 		var c := origin + Vector2(100, 170) * s
 		var rock_c := origin + Vector2(100, 296) * s
@@ -709,7 +717,7 @@ class GiverFigure extends Control:
 				var o := rock_c + Vector2((-46.0 if i == 0 else 46.0) * s, -2.0 * s) - Vector2(100, 288) * k
 				var bob := sin(_t * 1.1 + i * 1.7) * 3.0 * s
 				var g: String = d["a"] if i == 0 else d["b"]
-				draw_texture_rect(soft, Rect2(o + Vector2(-20, 40) * k, Vector2(240, 300) * k), false, Color(AURA[g], 0.12 + 0.12 * _glow))
+				draw_texture_rect(soft, Rect2(o + Vector2(-20, 40) * k, Vector2(240, 300) * k), false, Color(NEUTRAL, 0.12 + 0.12 * _glow))
 				NpcArt.draw(self, Transform2D(0.0, Vector2(k * (-1.0 if i == 1 else 1.0), k), 0.0, o + Vector2(200.0 * k if i == 1 else 0.0, bob)), g, _t)
 			return
 		# Al enfocarlo se acerca un poco / When focused, they step a little closer

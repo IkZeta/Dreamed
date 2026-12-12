@@ -143,6 +143,12 @@ static func on_focus(owner: Control, rtl: RichTextLabel) -> void:
 		# Si el ratón está encima, ya se encarga el ratón / If the mouse is over it, the mouse handles it
 		if owner.get_global_rect().has_point(owner.get_global_mouse_position()):
 			return
+		# Solo cuando el jugador llega a la carta moviéndose con teclado o mando: el foco que se pone
+		# solo al abrir una pantalla no abre tarjetas (taparían la pantalla nada más entrar)
+		# Only when the player reaches the card by moving with keyboard or gamepad: the focus a
+		# screen sets by itself when it opens doesn't open cards (they'd cover it on arrival)
+		if not _navigated():
+			return
 		var ids: Array[String] = []
 		var re := RegEx.new()
 		re.compile("\\[url=(\\w+)\\]")
@@ -155,9 +161,10 @@ static func on_focus(owner: Control, rtl: RichTextLabel) -> void:
 		# y la tarjeta saldría en la esquina de arriba a la izquierda
 		# Wait until the button has been laid out: when a screen opens, focus arrives before layout
 		# and the card would show up in the top-left corner
+		# Un momento quieto en la carta antes de abrirla, para no hacer parpadear tarjetas al pasar
+		# A short pause on the card before opening it, so passing through doesn't flash cards
 		var tree := owner.get_tree()
-		await tree.process_frame
-		await tree.process_frame
+		await tree.create_timer(FOCUS_DELAY, true).timeout
 		if not is_instance_valid(owner) or not owner.has_focus() or not owner.is_visible_in_tree():
 			return
 		var rect := owner.get_global_rect()
@@ -171,6 +178,17 @@ static func on_focus(owner: Control, rtl: RichTextLabel) -> void:
 		_tip.show_many(ids, rect))
 	owner.focus_exited.connect(hide_tip)
 	owner.tree_exiting.connect(hide_tip)
+
+
+const FOCUS_DELAY := 0.45
+const NAV_ACTIONS: Array[StringName] = [&"ui_left", &"ui_right", &"ui_up", &"ui_down", &"ui_focus_next", &"ui_focus_prev"]
+
+
+static func _navigated() -> bool:
+	for a in NAV_ACTIONS:
+		if Input.is_action_just_pressed(a):
+			return true
+	return false
 
 
 static func hide_tip() -> void:
