@@ -247,6 +247,20 @@ def place(buf: np.ndarray, sig: np.ndarray, at: float, pan: float = 0.0, human: 
     buf[i:end] += sig[: end - i]
 
 
+MUSIC_LUFS = -15.5
+
+
+def loudness(path) -> float:
+    """Volumen integrado (LUFS, EBU R128) de un archivo, con ffmpeg / Integrated loudness (LUFS, EBU R128) of a file, via ffmpeg."""
+    out = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-af", "ebur128=framelog=quiet",
+        "-f", "null", "-"], capture_output=True, text=True).stderr
+    for line in out.splitlines():
+        line = line.strip()
+        if line.startswith("I:"):
+            return float(line.split()[1])
+    return MUSIC_LUFS
+
+
 def save(name: str, x: np.ndarray, peak: float = 0.6, room: float = 0.18, size: float = 0.6) -> None:
     if room > 0:
         x = reverb(x, room, size)
@@ -264,8 +278,10 @@ def save(name: str, x: np.ndarray, peak: float = 0.6, room: float = 0.18, size: 
     wav = OUT / f"{name}.wav"
     wavfile.write(wav, SR, (x * 32767).astype(np.int16))
     if name.startswith("music") and shutil.which("ffmpeg"):
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(wav), "-c:a", "libvorbis", "-q:a", "7",
-            str(OUT / f"{name}.ogg")], check=True)
+        # Todos los temas al mismo volumen percibido / Every song at the same perceived loudness
+        gain = MUSIC_LUFS - loudness(wav)
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(wav), "-af", f"volume={gain:.2f}dB",
+            "-c:a", "libvorbis", "-q:a", "7", str(OUT / f"{name}.ogg")], check=True)
         wav.unlink()
         print(f"{name}.ogg  {len(x) / SR:.1f}s")
     else:
