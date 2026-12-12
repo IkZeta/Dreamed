@@ -516,6 +516,8 @@ func _draw_live() -> void:
 		CityLive.pond(_live, self)
 	CityLive.fountain(_live, self)
 	CityLive.holes(_live, self)
+	if style == "noir" or style == "brutalist":
+		CityLive.ripples(_live, self)
 	_live.draw_set_transform(Vector2.ZERO)
 
 

@@ -81,10 +81,29 @@ func play(sound: String, volume_db := 0.0, pitch_jitter := 0.0, pitch := 1.0) ->
 	_last_played[sound] = now
 	var p := _pool[_next]
 	_next = (_next + 1) % POOL_SIZE
-	p.stream = _stream(sound)
+	p.stream = _stream(_variant(sound))
 	p.volume_db = volume_db
 	p.pitch_scale = pitch * (1.0 + randf_range(-pitch_jitter, pitch_jitter))
 	p.play()
+
+
+## Los sonidos que más se repiten tienen varias tomas: se elige una al azar (sin repetir la
+## anterior) para que una pelea larga no suene a la misma muestra una y otra vez
+## The most repeated sounds have several takes: one is picked at random (not the previous one)
+## so a long fight doesn't sound like the same sample over and over
+const VARIANTS := {"hit": ["hit", "hit_b", "hit_c"], "swing": ["swing", "swing_b"]}
+var _last_variant := {}
+
+
+func _variant(sound: String) -> String:
+	if not VARIANTS.has(sound):
+		return sound
+	var takes: Array = VARIANTS[sound]
+	var pick: String = takes[randi() % takes.size()]
+	if pick == _last_variant.get(sound, "") and takes.size() > 1:
+		pick = takes[(takes.find(pick) + 1 + randi() % (takes.size() - 1)) % takes.size()]
+	_last_variant[sound] = pick
+	return pick
 
 
 ## Como play(), pero desde un punto del mundo: lo que pasa lejos de la cámara se oye menos o nada
