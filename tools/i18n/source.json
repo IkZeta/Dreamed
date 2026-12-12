@@ -316,8 +316,8 @@
 		"en": "Polka-dot pajamas"
 	},
 	"CHAR_VACUUM_DESC": {
-		"es": "Apunta al enemigo más cercano y lo atrae hacia ti mientras lo daña. Si le queda poca vida (un tercio) y lo arrastras por un agujero, se cae. Arriesgado, pero rápido.",
-		"en": "Aims at the nearest enemy and pulls it toward you while hurting it. If it's low on health (a third) and you drag it over a hole, it falls in. Risky, but fast."
+		"es": "Atrae al enemigo más cercano mientras lo daña. Si le queda poca vida y lo arrastras sobre un agujero, se cae. Arriesgado, pero rápido.",
+		"en": "Pulls the nearest enemy in while hurting it. If it's low on health and you drag it over a hole, it falls in. Risky, but fast."
 	},
 	"RUN_DREAM": {
 		"es": "Sueño %d",
@@ -608,8 +608,8 @@
 		"en": "Sometimes you heal when you hit."
 	},
 	"STAT_DESC_LUCK": {
-		"es": "Mejoras más raras, más objetos de los enemigos, vuelven más los personajes que ya te ayudaron, aumento de probabilidades positivas y descenso de las negativas",
-		"en": "Rarer upgrades, more items from enemies, characters who already helped you return more often, good chances go up and bad ones go down."
+		"es": "Mejoras más raras, más objetos y más visitas de los personajes que ya te ayudaron.",
+		"en": "Rarer upgrades, more items and more visits from the characters who already helped you."
 	},
 	"STAT_DESC_PARRY": {
 		"es": "A veces esquivas un golpe y, con un chasquido de dedos, acabas con quien te atacaba y con algunos de alrededor.",
@@ -1088,8 +1088,8 @@
 		"en": "Heavy hit"
 	},
 	"KW_HEAVY_DESC": {
-		"es": "Cada pocos golpes, uno empuja muchísimo: sirve para tirar enemigos por los agujeros. Los puntitos bajo los pies de Kroker cuentan cuánto falta (dorados: el siguiente es fuerte). Tirar a varios seguidos hace una caída en cadena que da trozos de estrella extra.",
-		"en": "Every few hits, one shoves really hard: use it to throw enemies down holes. The dots under Kroker's feet count how close it is (gold: the next one is heavy). Throwing several in a row makes a fall chain that gives extra star shards."
+		"es": "Cada pocos golpes, uno empuja muchísimo: ideal para tirar enemigos por los agujeros. Los puntitos bajo Kroker avisan de cuándo toca (dorados: el siguiente).",
+		"en": "Every few hits, one shoves really hard: great for throwing enemies down holes. The dots under Kroker show when it's coming (gold: the next one)."
 	},
 	"CHIPV_HEAVY": {
 		"es": "Golpe fuerte cada {n}",
@@ -1164,8 +1164,8 @@
 		"en": "Lifesteal"
 	},
 	"KW_LIFESTEAL_DESC": {
-		"es": "Probabilidad de curarte 1 de vida cada vez que golpeas (como mucho, una vez por segundo). Por encima de 8 rinde la mitad, y junto a la regeneración no cura más de 0,5 por segundo.",
-		"en": "Chance to heal 1 health every time you hit (at most once per second). Above 8 it's worth half, and together with regeneration it can't heal more than 0.5 per second."
+		"es": "Probabilidad de curarte 1 de vida al golpear (como mucho, una vez por segundo). Por encima de 8 rinde menos.",
+		"en": "Chance to heal 1 health when you hit (at most once per second). Above 8 it's worth less."
 	},
 	"KW_REALITY_NAME": {
 		"es": "Realidad Fragmentada",
@@ -1272,8 +1272,8 @@
 		"en": "Parry"
 	},
 	"KW_PARRY_DESC": {
-		"es": "Probabilidad de esquivar un golpe. Al hacerlo, chasqueas los dedos y caen quien te atacaba y hasta 3 enemigos cercanos (a los jefes solo les hace daño). Nunca pasa del 20 % (30 % con el pijama de la almohada).",
-		"en": "Chance to dodge a hit. When you do, you snap your fingers and whoever attacked you plus up to 3 nearby enemies drop (bosses only take damage). It never goes above 20% (30% with the pillow pajamas)."
+		"es": "Probabilidad de esquivar un golpe: chasqueas los dedos y caen el atacante y hasta 3 enemigos cercanos (los jefes solo reciben daño). Máximo 20 %.",
+		"en": "Chance to dodge a hit: you snap your fingers and the attacker plus up to 3 nearby enemies drop (bosses just take damage). Max 20%."
 	},
 	"SELECT_UNLOCK_BALL": {
 		"es": "Llega a amistad 4 con Svinho para desbloquear este pijama.",
@@ -1836,16 +1836,16 @@
 		"en": "Nurse turret"
 	},
 	"UP_DOC_LAPTOP_DESC": {
-		"es": "+{hp} de vida máxima y aparece en el mapa una torreta curativa que te dispara balas que curan {heal} cada 4 s si estás a su alcance. Pero las torretas tardan un {pct} % más en salir y hacen un {dmg} % menos de daño.",
-		"en": "+{hp} max health and a healing turret appears on the map that fires bullets at you that heal {heal} every 4 s if you're in range. But turrets take {pct}% longer to come out and deal {dmg}% less damage."
+		"es": "+{hp} de vida máxima y una torreta que te cura {heal} cada 4 s si estás cerca. Las torretas tardan un {pct} % más en salir y hacen un {dmg} % menos de daño.",
+		"en": "+{hp} max health and a turret that heals you {heal} every 4 s if you're close. Turrets take {pct}% longer to come out and deal {dmg}% less damage."
 	},
 	"UP_AD_LAPTOP_NAME": {
 		"es": "Torreta de cobro",
 		"en": "Debt-collector turret"
 	},
 	"UP_AD_LAPTOP_DESC": {
-		"es": "{extra} % de ganar 1 más de Realidad Fragmentada. Aparece en el mapa una torreta que hace poco daño pero busca a los enemigos con menos vida y remata a los que tienen menos del 15 %; cada remate da {cash} de Realidad Fragmentada.",
-		"en": "{extra}% chance to gain 1 more Fragmented Reality. A turret appears on the map that deals little damage but targets the weakest enemies and finishes off those under 15% health; each finish gives {cash} Fragmented Reality."
+		"es": "{extra} % de ganar 1 más de Realidad Fragmentada. Una torreta remata a los enemigos con menos del 15 % de vida y cada remate da {cash}.",
+		"en": "{extra}% chance to gain 1 more Fragmented Reality. A turret finishes off enemies under 15% health, and each finish gives {cash}."
 	},
 	"UP_PINCHE_LAPTOP_NAME": {
 		"es": "Fogón portátil",
@@ -1976,8 +1976,8 @@
 		"en": "Leafy pajamas"
 	},
 	"CHAR_DRUID_DESC": {
-		"es": "Cada 8 s el collar cambia de forma. Oso (tanque): ruge al aparecer, su pelaje para golpes enteros y devuelve cada zarpazo. Pantera (pícara): sigilo, emboscadas con sangrado y saltos sobre los que están lejos. Buitre (vuelo): levitas sobre muebles y charcos, remata a los casi muertos y tira a los enemigos ligeros por los agujeros.",
-		"en": "Every 8 s the collar changes form. Bear (tank): roars on arrival, its fur stops whole hits and it pays back every swipe. Panther (rogue): stealth, bleeding ambushes and leaps on far-off foes. Vulture (flight): you hover over furniture and puddles, it finishes off the nearly dead and drops light enemies down holes."
+		"es": "Cada 8 s cambia de forma: oso (aguanta y devuelve golpes), pantera (embosca y hace sangrar) y buitre (vuela, remata y tira enemigos por los agujeros).",
+		"en": "Every 8 s it changes form: bear (soaks and returns hits), panther (ambushes and causes bleeding) and vulture (flies, finishes foes off and drops them down holes)."
 	},
 	"DRUID_ROAR": {
 		"es": "¡GRRROAR!",
@@ -4204,16 +4204,16 @@
 		"en": "Action!"
 	},
 	"UP_LYNX_ACTOR_DESC": {
-		"es": "Cada {cd} s, D. Lyps aparece con su megáfono: hasta {count} enemigos cercanos se ponen a actuar de tu parte {secs} s y pegan a los demás ({dmg} de daño por golpe). Los jefes no aceptan papeles.",
-		"en": "Every {cd} s, D. Lyps shows up with his megaphone: up to {count} nearby enemies act on your side for {secs} s and hit the others ({dmg} damage per hit). Bosses don't take roles."
+		"es": "Cada {cd} s, D. Lyps convence a hasta {count} enemigos cercanos de que actúen de tu parte {secs} s y peguen a los demás. Los jefes no.",
+		"en": "Every {cd} s, D. Lyps gets up to {count} nearby enemies to act on your side for {secs} s and hit the others. Not bosses."
 	},
 	"UP_LYNX_RETAKE_NAME": {
 		"es": "Toma 2",
 		"en": "Take two"
 	},
 	"UP_LYNX_RETAKE_DESC": {
-		"es": "Una vez por partida, cuando ibas a caer, D. Lyps grita «¡Corten!»: vuelves con el {hp} % de la vida y {inv} s de invulnerabilidad, y los enemigos de alrededor salen despedidos.",
-		"en": "Once per run, when you were about to fall, D. Lyps shouts “Cut!”: you're back with {hp}% health and {inv} s of invulnerability, and nearby enemies are blown back."
+		"es": "Una vez por partida, al caer, D. Lyps grita «¡Corten!»: vuelves con el {hp} % de la vida, {inv} s invulnerable, y los enemigos cercanos salen despedidos.",
+		"en": "Once per run, when you fall, D. Lyps shouts “Cut!”: you come back with {hp}% health, {inv} s invulnerable, and nearby enemies are blown back."
 	},
 	"UP_LYNX_CUT_NAME": {
 		"es": "Corte final",
@@ -4312,16 +4312,16 @@
 		"en": "Bully"
 	},
 	"KW_BULLY_DESC": {
-		"es": "Las armas con mejoras de Stolk pegan más fuerte a los enemigos indefensos: aturdidos, congelados, glitcheados, frenados, flotando, bailando, pegados, con dos pelusas o más, o volando por un golpe fuerte.",
-		"en": "Weapons with Stolk upgrades hit defenceless enemies harder: stunned, frozen, glitched, slowed, floating, dancing, stuck, with two or more fluffs, or flying from a heavy hit."
+		"es": "Las armas con mejoras de Stolk pegan más fuerte a los enemigos indefensos: aturdidos, congelados, frenados, bailando, volando...",
+		"en": "Weapons with Stolk upgrades hit defenceless enemies harder: stunned, frozen, slowed, dancing, flying..."
 	},
 	"KW_GRUDGE_NAME": {
 		"es": "Revancha",
 		"en": "Payback"
 	},
 	"KW_GRUDGE_DESC": {
-		"es": "Stolk se acuerda del último enemigo que te ha hecho daño: lo deja fichado 8 s (con una vena de enfado encima) y tus armas con mejoras de Stolk van a por él primero, le pegan más y lo empujan más lejos.",
-		"en": "Stolk remembers the last enemy that hurt you: it's on his list for 8 s (with an anger vein over it) and your weapons with Stolk upgrades go for it first, hit it harder and shove it further."
+		"es": "Stolk ficha 8 s al último enemigo que te ha hecho daño: tus armas con mejoras de Stolk van a por él primero y le pegan más fuerte.",
+		"en": "Stolk marks the last enemy that hurt you for 8 s: your weapons with Stolk upgrades go for it first and hit it harder."
 	},
 	"KW_PLASTER_NAME": {
 		"es": "Tiritas",
@@ -4368,16 +4368,16 @@
 		"en": "Orbit"
 	},
 	"UP_LUNA_ORBIT_DESC": {
-		"es": "Cada golpe tiene un {chance} % de dejar al enemigo flotando {secs} s: no ataca, sale volando el doble de lejos y, al bajar, cae donde esté, también en un agujero. Kroker también nota la gravedad baja: un poco más rápido, pero patina más.",
-		"en": "Every hit has a {chance}% chance to leave the enemy floating for {secs} s: it can't attack, flies twice as far and, when it comes down, lands wherever it is, holes included. Kroker feels the low gravity too: a little faster, but he slides more."
+		"es": "Cada golpe tiene un {chance} % de dejar al enemigo flotando {secs} s: no ataca y sale volando el doble de lejos. Kroker corre y patina más.",
+		"en": "Each hit has a {chance}% chance to leave the enemy floating for {secs} s: it can't attack and flies twice as far. Kroker runs and slides more."
 	},
 	"UP_LUNA_WELL_NAME": {
 		"es": "Pozo gravitatorio",
 		"en": "Gravity well"
 	},
 	"UP_LUNA_WELL_DESC": {
-		"es": "Cada {cd} s, Luna abre un mini agujero negro {secs} s junto al grupo de enemigos más grande: los atrae con fuerza {pull}. Si hay un agujero cerca, se abre encima y se traga a los que llegan al centro con menos de la mitad de vida. Los jefes no lo notan. Kroker también nota la gravedad baja: un poco más rápido, pero patina más.",
-		"en": "Every {cd} s, Luna opens a mini black hole for {secs} s by the biggest group of enemies: it pulls them in with strength {pull}. If there's a hole nearby, it opens on top of it and swallows whoever reaches the middle with less than half health. Bosses don't notice. Kroker feels the low gravity too: a little faster, but he slides more."
+		"es": "Cada {cd} s, Luna abre un agujero negro {secs} s que atrae al grupo de enemigos más grande; junto a un agujero, se traga a los que tienen menos de media vida. Kroker corre y patina más.",
+		"en": "Every {cd} s, Luna opens a black hole for {secs} s that pulls in the biggest group of enemies; next to a hole, it swallows those under half health. Kroker runs and slides more."
 	},
 	"CHARS_LUNA_BIO": {
 		"es": "Una niña astronauta con una pecera por casco y un cohete de cartón pintado con rotulador. Habla por una radio que solo hace pitidos y termina cada frase con «cambio». Cree que todo lo que cae por un agujero acaba en órbita. Deja a los enemigos flotando y abre pozos de gravedad.",
@@ -4668,8 +4668,8 @@
 		"en": "Polka-dot pajamas"
 	},
 	"CHAR_YOYO_DESC": {
-		"es": "Lanza el yoyó al enemigo más cercano y vuelve por la cuerda, rozando a los que se cruza. Cada 3 lanzamientos se engancha y, al recoger, arrastra al enemigo hacia ti con tanta fuerza que pasa de largo: perfecto para tirarlo por el agujero que tienes detrás.",
-		"en": "Throws the yo-yo at the nearest enemy and it comes back along the string, grazing whoever it crosses. Every 3 throws it hooks on and, as it reels in, drags the enemy towards you so hard it flies right past: perfect for sending it down the hole behind you."
+		"es": "Lanza el yoyó al enemigo más cercano y daña a los que roza. Cada 3 lanzamientos lo engancha y lo arrastra más allá de ti: perfecto para tirarlo por un agujero.",
+		"en": "Throws the yo-yo at the nearest enemy, hurting whoever it grazes. Every 3 throws it hooks one and yanks it right past you: perfect for sending it down a hole."
 	},
 	"WEAPON_SHORT_YOYO": {
 		"es": "Yoyó",
@@ -5452,8 +5452,8 @@
 		"en": "Digital double"
 	},
 	"DUO_SILLY_LYNX_DESC": {
-		"es": "Aspiradora. Los enemigos que aspiras {secs} s seguidos salen escaneados como un doble digital que actúa para D. Lyps {dur} s y pega a los demás (hasta {max} a la vez). Los jefes no se dejan escanear.",
-		"en": "Vacuum. Enemies you suck in for {secs} s straight come out scanned as a digital double that acts for D. Lyps for {dur} s and hits the others (up to {max} at once). Bosses can't be scanned."
+		"es": "Aspiradora. Los enemigos que aspiras {secs} s salen como un doble digital que lucha a tu favor {dur} s (hasta {max} a la vez). Los jefes no.",
+		"en": "Vacuum. Enemies you suck in for {secs} s come out as a digital double that fights for you for {dur} s (up to {max} at once). Not bosses."
 	},
 	"DUO_SILLY_LYNX_LINE": {
 		"es": "«Sin actores, sin problema: los renderizo.» «Que tengan mirada triste.»",
@@ -5468,8 +5468,8 @@
 		"en": "Collected with interest"
 	},
 	"DUO_STOLK_MAGNUS_DESC": {
-		"es": "Dedo. Los disparos críticos salen mucho más a menudo (doble de peso en el sorteo) y hacen +{pct} % de daño más, y cada crítico tiene un {chance} % de cobrar 1 de Realidad Fragmentada.",
-		"en": "Finger. Critical shots come up far more often (double weight in the roll) and deal +{pct}% more damage, and every crit has a {chance}% chance to collect 1 Fragmented Reality."
+		"es": "Dedo. Muchos más críticos, con +{pct} % de daño, y cada uno tiene un {chance} % de dar 1 de Realidad Fragmentada.",
+		"en": "Finger. Many more crits, with +{pct}% damage, and each has a {chance}% chance to give 1 Fragmented Reality."
 	},
 	"DUO_STOLK_MAGNUS_LINE": {
 		"es": "«Tú pide amablemente.» «¿Y si no pagan?» «Entonces pides tú.»",
@@ -5524,8 +5524,8 @@
 		"en": "Binary dribble"
 	},
 	"DUO_SVINHO_SILLY_DESC": {
-		"es": "Botas. Lo que lanzas con las patadas y el dash rebota en {extra} enemigo más, y todo lo que toca el rebote se queda congelado {secs} s y recibe +{pct} % de daño un rato.",
-		"en": "Boots. Whatever you launch with kicks and the dash bounces into {extra} more enemy, and everything the bounce touches freezes for {secs} s and takes +{pct}% damage for a while."
+		"es": "Botas. Lo que lanzas rebota en {extra} enemigo más, y lo que toca el rebote se congela {secs} s y recibe +{pct} % de daño.",
+		"en": "Boots. What you launch bounces into {extra} more enemy, and whatever the bounce touches freezes for {secs} s and takes +{pct}% damage."
 	},
 	"DUO_SVINHO_SILLY_LINE": {
 		"es": "«¡Ella mete el código, yo meto el gol!» «01100111 01101111 01101100.»",
@@ -5556,8 +5556,8 @@
 		"en": "Charity concert"
 	},
 	"DUO_SUPERK_LILKEY_DESC": {
-		"es": "Escudo. SuperK tiene un {chance} % más de probabilidad de parar golpes, y cada vez que para uno, Lil Key sale a tu lado y pone a bailar a los de alrededor {secs} s.",
-		"en": "Shield. SuperK has a {chance}% higher chance to stop hits, and every time he stops one, Lil Key turns up beside you and gets everyone nearby dancing for {secs} s."
+		"es": "Escudo. SuperK para un {chance} % más de golpes, y cada vez que para uno, Lil Key pone a bailar a los de alrededor {secs} s.",
+		"en": "Shield. SuperK stops {chance}% more hits, and every time he stops one, Lil Key gets everyone nearby dancing for {secs} s."
 	},
 	"DUO_SUPERK_LILKEY_LINE": {
 		"es": "«¡Ciudadanos, a bailar!» «¡Dímelo, Súper!»",
@@ -5572,8 +5572,8 @@
 		"en": "Commercial break"
 	},
 	"DUO_AD_LYNX_DESC": {
-		"es": "Portátil. Cada {cd} s, D. Lyps rueda un anuncio de Mr. Ad: los enemigos a la vista se paran a mirarlo {secs} s y reciben +{pct} % de daño. Ganas 1 de Realidad Fragmentada por cada {per} que miran (hasta {max}).",
-		"en": "Laptop. Every {cd} s, D. Lyps shoots an advert for Mr. Ad: enemies in view stop to watch it for {secs} s and take +{pct}% damage. You get 1 Fragmented Reality for every {per} watching (up to {max})."
+		"es": "Portátil. Cada {cd} s, D. Lyps proyecta un anuncio: los enemigos que lo ven se paran {secs} s y reciben +{pct} % de daño. Cuantos más miran, más Realidad Fragmentada.",
+		"en": "Laptop. Every {cd} s, D. Lyps screens an advert: enemies who see it stop for {secs} s and take +{pct}% damage. The more watch, the more Fragmented Reality."
 	},
 	"DUO_AD_LYNX_LINE": {
 		"es": "«¡CoMpRe YA!» «Más despacio. Con más niebla. Y un búho.»",
