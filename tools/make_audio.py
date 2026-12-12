@@ -257,7 +257,7 @@ def save(name: str, x: np.ndarray, peak: float = 0.6, room: float = 0.18, size: 
     x = np.tanh(x / m * 1.2) / np.tanh(1.2)
     fade = min(len(x) // 4, int(SR * 0.006))
     x[:fade] *= np.linspace(0, 1, fade)[:, None]
-    if not name.startswith("music") and name not in ("vacuum", "fire"):
+    if not name.startswith(("music", "amb_")) and name not in ("vacuum", "fire"):
         x[-fade:] *= np.linspace(1, 0, fade)[:, None]
     x = x / (np.max(np.abs(x)) or 1.0) * peak
     OUT.mkdir(parents=True, exist_ok=True)
@@ -1079,3 +1079,6 @@ if __name__ == "__main__":
             save(name, fn(), peak, room)
     # Temas de los personajes, leitmotivs y lo mejorado / Character themes, leitmotifs and the improved bits
     audio_themes.render(only, save)
+    # Fondos de ambiente de cada escenario / Ambience beds for each setting
+    import ambience
+    ambience.render(only, save)

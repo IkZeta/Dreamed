@@ -159,7 +159,7 @@ Al vencer a El Chef eliges una **segunda arma**, siempre del otro tipo: si tu pi
 
 ![El pasillo del colegio](docs/screenshots/pasillo.jpg)
 
-Un pasillo **infinito** hacia los lados, al estilo de la biblioteca de *Vampire Survivors*: la cámara sigue a Kroker entre taquillas, puertas de clase, baños, fuentes y vitrinas, todo con luz de anochecer. Las puertas se rompen y sirven de boquete para tirar enemigos. Por rendimiento, el pasillo solo se vuelve a dibujar cuando cambia algo (trozo, agujeros, quemaduras, puertas); lo que se mueve (estrellas, copos, luz de las grietas, chispas) va en una capa aparte a 20 por segundo, y grietas y estrellas se dibujan por lotes.
+Un pasillo **infinito** hacia los lados, al estilo de la biblioteca de *Vampire Survivors*: la cámara sigue a Kroker entre taquillas, puertas de clase, baños, fuentes y vitrinas, todo con luz de anochecer. El suelo está encerado: refleja la pared, cada vez más tenue, y los fluorescentes dejan charcos de luz. Las puertas se rompen y sirven de boquete para tirar enemigos. Por rendimiento, el pasillo solo se vuelve a dibujar cuando cambia algo (trozo, agujeros, quemaduras, puertas); lo que se mueve (estrellas, copos, luz de las grietas, chispas) va en una capa aparte a 20 por segundo, y grietas y estrellas se dibujan por lotes.
 
 | Sueño | Novedad |
 |---|---|
@@ -512,6 +512,10 @@ godot --headless --path . --import                # que Godot importe lo nuevo
 ```
 
 En los `.wav` nuevos hay que poner `compress/mode=0` en su `.import`, y en los que hacen bucle, también `edit/loop_mode=2`. En los `.ogg` de música, `loop=true`.
+
+### Ambiente
+
+Debajo de la música, cada escenario tiene un fondo de ambiente en bucle, muy bajo (`tools/ambience.py`): grillos tras la ventana y el tic-tac del despertador en el cuarto (Acto 1), el péndulo del reloj de pared, crujidos de madera y viento en la chimenea en el salón (Acto 2), el zumbido de los fluorescentes, el murmullo de clases lejanas y alguna taquilla en el pasillo (Acto 3), tráfico, viento y coches que pasan en la metrópolis (Acto 4) y lluvia con un trueno lejano en el sueño 20. Se para con el resto de bucles al acabar el sueño.
 
 ### Música
 

@@ -313,6 +313,10 @@ func _begin(depth: int) -> void:
 	fx.shock(player.global_position + Vector2(0, -20), 30.0, Color("c9b8ff"), 0.6, 10.0)
 	fx.burst(player.global_position + Vector2(0, -50), Color("c9b8ff"), true)
 	trinkets.on_dream_start()
+	# Fondo de ambiente del escenario, muy bajo bajo la música / The setting's ambience bed, very low under the music
+	var amb := ambience_for(depth, GameState.act())
+	if amb != "":
+		Audio.set_loop(amb, true, AMBIENCE_DB)
 	if room is LivingRoom and (room as LivingRoom).fire_lit:
 		hud.show_fire(true)
 		Audio.set_loop("fire", true, -16.0)
@@ -1122,6 +1126,16 @@ func collect_shards(n: int) -> void:
 
 ## Muestra las subidas de nivel pendientes una a una y luego sigue con "then"
 ## Shows pending level-ups one by one, then carries on with "then"
+const AMBIENCE_DB := -13.0
+
+
+## Qué fondo de ambiente suena en cada sitio / Which ambience bed plays where
+static func ambience_for(d: int, act_n: int) -> String:
+	if d >= 20:
+		return "amb_rain"
+	return ["", "amb_bedroom", "amb_living", "amb_school", "amb_city"][clampi(act_n, 0, 4)]
+
+
 func _resolve_level_ups(then: Callable) -> void:
 	if GameState.pending_ups <= 0 or not player.alive:
 		if then.is_valid():

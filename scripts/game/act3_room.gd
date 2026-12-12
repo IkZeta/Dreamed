@@ -284,6 +284,7 @@ func _draw() -> void:
 		var off := Vector2(i * PERIOD, 0)
 		_draw_piece("hall_floor", off)
 		_draw_piece("hall_wall_%d" % posmod(i, 3), off)
+	_draw_floor_shine(k)
 	# Dibujos de los logros del Acto 3, repetidos en cada tramo de su tipo de pared
 	# Act 3 achievement drawings, repeated on every piece of their wall type
 	for i: int in pieces:
@@ -469,6 +470,37 @@ func _draw_piece(sprite: String, off: Vector2) -> void:
 	var r: Rect2 = SpriteRects.RECTS[sprite]
 	r.position += off
 	draw_texture_rect(Sprites.tex(sprite), r.grow_individual(4, 0, 4, 0), false, DUSK)
+
+
+## Suelo encerado: la pared se refleja debajo, cada vez más tenue, y los fluorescentes dejan
+## charcos de luz / Waxed floor: the wall is mirrored below it, fainter and fainter, and the strip
+## lights leave pools of light
+const SHINE_STRIPS := 12
+const SHINE_H := 11.0
+const SHINE_ALPHA := 0.34
+const LIGHT_POOLS: Array[float] = [230.0, 710.0, 1190.0, 1670.0]
+
+func _draw_floor_shine(k: int) -> void:
+	for i in range(k - 1, k + 2):
+		var sprite := "hall_wall_%d" % posmod(i, 3)
+		var tex := Sprites.tex(sprite)
+		var r: Rect2 = SpriteRects.RECTS[sprite]
+		var sy := tex.get_height() / r.size.y
+		var x0 := r.position.x + i * PERIOD
+		# Espejo en y = WALL_BOTTOM / Mirror at y = WALL_BOTTOM
+		draw_set_transform(Vector2(0, WALL_BOTTOM * 2.0), 0.0, Vector2(1, -1))
+		for j in SHINE_STRIPS:
+			var y1 := WALL_BOTTOM - j * SHINE_H
+			var y0 := y1 - SHINE_H
+			var a := SHINE_ALPHA * pow(1.0 - float(j) / SHINE_STRIPS, 1.6)
+			var src := Rect2(0, (y0 - r.position.y) * sy, tex.get_width(), SHINE_H * sy)
+			draw_texture_rect_region(tex, Rect2(x0, y0, r.size.x, SHINE_H), src, Color(DUSK, a))
+		draw_set_transform(Vector2.ZERO)
+		var soft := DreamBackground.soft_texture()
+		for lx in LIGHT_POOLS:
+			var c := Vector2(lx + i * PERIOD, WALL_BOTTOM + 120.0)
+			draw_texture_rect(soft, Rect2(c - Vector2(190, 70), Vector2(380, 140)), false, Color(1.0, 0.96, 0.84, 0.22))
+			draw_texture_rect(soft, Rect2(c - Vector2(90, 26), Vector2(180, 52)), false, Color(1.0, 0.98, 0.9, 0.16))
 
 
 ## El pasillo flota en el cielo: canto del suelo y del techo a lo largo
