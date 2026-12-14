@@ -272,6 +272,7 @@ func _do_reroll() -> void:
 
 
 func _refresh() -> void:
+	_wire_focus()
 	_count.text = str(GameState.reality)
 	if not Progress.can_tip("charo"):
 		_tip.text = tr("TIP_MAX")
@@ -324,6 +325,30 @@ func _refresh() -> void:
 
 func _process(delta: float) -> void:
 	_ready_t -= delta
+
+
+## Vecinos de foco a mano: con teclado o mando, el cálculo automático de Godot se saltaba la
+## carta del centro (los botones del mostrador se rehacen y quedan en otra fila que los de abajo)
+## Hand-set focus neighbours: with keyboard or pad, Godot's automatic guess skipped the middle
+## card (the counter buttons get rebuilt and sit in a different row from the bottom ones)
+func _wire_focus() -> void:
+	if not is_instance_valid(_reroll) or _buttons.is_empty():
+		return
+	var n := _buttons.size()
+	var mid := (n - 1) / 2
+	for i in n:
+		var b: Button = _buttons[i]
+		b.focus_neighbor_left = b.get_path_to(_buttons[i - 1] if i > 0 else b)
+		b.focus_neighbor_right = b.get_path_to(_buttons[i + 1] if i < n - 1 else b)
+		b.focus_neighbor_top = b.get_path_to(_tip)
+		b.focus_neighbor_bottom = b.get_path_to(_leave if i > mid else _reroll)
+		b.focus_previous = b.focus_neighbor_left
+		b.focus_next = b.focus_neighbor_right
+	_tip.focus_neighbor_bottom = _tip.get_path_to(_buttons[mid])
+	_reroll.focus_neighbor_top = _reroll.get_path_to(_buttons[mid])
+	_reroll.focus_neighbor_right = _reroll.get_path_to(_leave)
+	_leave.focus_neighbor_top = _leave.get_path_to(_buttons[mini(mid + 1, n - 1)])
+	_leave.focus_neighbor_left = _leave.get_path_to(_reroll)
 
 
 func _focus_first() -> void:
