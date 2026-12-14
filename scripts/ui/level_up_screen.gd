@@ -121,8 +121,14 @@ func _do_reroll() -> void:
 	_fill_cards()
 	_update_reroll()
 	Audio.play("glitch", -6.0)
-	_ready_t = 0.25
-	_reroll.grab_focus()
+	# El foco vuelve a la primera carta: si se quedara en el botón, pulsar aceptar varias veces
+	# seguidas cambiaba las opciones una y otra vez y vaciaba la suerte. Medio segundo de pausa para
+	# ver las nuevas antes de poder elegir.
+	# Focus goes back to the first card: left on the button, mashing accept rerolled again and again
+	# and drained luck. Half a second to see the new ones before picking.
+	_ready_t = 0.5
+	if is_instance_valid(_first):
+		_first.grab_focus()
 
 
 func _card(choice: Dictionary, index: int) -> Control:
