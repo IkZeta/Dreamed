@@ -239,6 +239,7 @@ Desde el sueño 2, más de la mitad de los sueños (55 %) traen un evento al aza
 - **Fiebre de estrellas:** los enemigos salen más a menudo y van más rápido, pero cada uno suelta un trozo de estrella más.
 - **Sonámbulos:** los enemigos van medio dormidos, muy lentos y con zetas en la cabeza, pero salen muchos más.
 - **Bostezos:** el sueño bosteza y cada pocos segundos se abre un agujero pasajero junto a un enemigo, por el lado contrario a Kroker (como mucho 2 a la vez). Se abre como una boca, dura 5 s y se cierra solo. Al abrirse aspira un poco (1 s): acerca a los enemigos de alrededor, sin dañarlos, y se ven motas de polvo entrando; mientras está bien abierto, todo lo que empujes dentro cae.
+- **El monstruo de debajo de la cama** (desde el sueño 3, solo si hay agujeros): algo vive dentro de un agujero. Se le ven los ojos y los dedos en el borde, y cada pocos segundos avisa con un aro y saca el brazo: si agarra a un enemigo se lo come, y si agarra a Kroker le da un tirón y un arañazo. Si le das de comer tirando tú 3 enemigos a su agujero, se harta: eructa trozos de estrella y se duerme el resto del sueño. Cambia de agujero cada 2 zarpazos.
 
 **Estampida de ovejas** (desde el Acto 2, aparte del evento; en un 35 % de los sueños sin jefe): las ovejas que Kroker contaba para dormirse cruzan la pantalla en manada por donde está él. Primero retumba y se levanta polvo con flechas en el lado por el que llegan; luego pasan a toda prisa. No hacen daño: solo empujan, a Kroker y a los enemigos, que, si hay un agujero cerca, se caen. Ellas saltan los agujeros.
 
@@ -361,6 +362,7 @@ Tirar enemigos por los agujeros los elimina aunque tengan vida (a los jefes no).
 - **Golpe fuerte:** cada pocos golpes, uno lanza al enemigo lejos y deja que caiga aunque llegue despacio; la masa cuenta menos, así que también vale con los matones. Unos puntitos bajo los pies de Kroker cuentan cuánto falta (dorados: el siguiente es fuerte). Bate, peluche, mando, botas y collar de druida: cada 3 golpes; pistola de dedos, portátil y libro: cada 5. La almohada empuja ya de por sí y la aspiradora tira a los que tiene por debajo del 35 % de vida. El yoyó no tiene golpe fuerte: su tirón (cada 3 lanzamientos) hace lo mismo hacia el otro lado, arrastrando al enemigo más allá de Kroker.
 - **Tutorial integrado:** la primera vez que hay un agujero (Sueño 2), y si nunca has tirado a nadie, salen unos Foox entre Kroker y el agujero, y el agujero brilla con un anillo, una flecha y el cartel *¡Empújalos al agujero!* hasta la primera caída (o 25 s). Sin pausas ni ventanas.
 - **Caídas en cadena:** si tiras a otro por un agujero antes de 3 s, la cadena sube y suelta tantos trozos de estrella extra como la cadena (hasta 5). Solo da experiencia, no daño.
+- **Caen al sueño de abajo:** lo que tiras por un agujero no desaparece, porque es un sueño dentro de otro. Al rato cae del cielo sobre el grupo de enemigos más apretado (una sombra que crece avisa dónde) y los aplasta con un 35 % de su vida (entre 5 y 30 de daño) y un buen empujón. Los jefes no caen.
 
 ### La vida y los estados
 
@@ -415,6 +417,14 @@ Al despertar, ganes o pierdas, sale una hoja del diario de Kroker (papel de libr
 ### Álbum de pegatinas
 
 Cada combo que descubres, cada mejora dúo y cada mejora legendaria que consigues por primera vez se pega en el **álbum de pegatinas del diario**: el diario de fin de partida dice cuáles son nuevas, y el álbum está en un atril junto a la **fuente** del plano astral. Hay 31 pegatinas (11 combos con los colores de quienes lo forman, 10 dúos con las caras de la pareja y 10 leyendas, medallas doradas con la cara del personaje). Las que faltan salen en gris con una pista.
+
+### Maestría de los pijamas
+
+Cada pijama tiene tres objetivos que se cumplen jugando con él como arma principal: llegar al sueño 10, tirar muchos enemigos por agujeros y uno propio de su estilo (caídas con el golpe fuerte para el bate y el libro, parrys para el escudo y la pelota, críticos para el dedo, nivel de torreta para el portátil...). Cada objetivo cumplido desbloquea un color nuevo de ese pijama, que se cambia en el armario del plano astral. La ficha del pijama enseña los objetivos y cuáles llevas. No cuentan el entrenamiento ni el modo Dios.
+
+### Páginas perdidas del diario
+
+Muy de vez en cuando (desde el sueño 2, como mucho 2 por partida) aparece en un sueño una hoja arrugada flotando. Al pasar por encima, Kroker la recoge. Son 10 y salen en orden: cada una cuenta algo de su vida despierto que explica de dónde sale alguien del sueño. Se guardan en el álbum, en la sección *Páginas*, y con todas cambian un poco el monólogo del sueño 20 y el diario final.
 
 ### Accesibilidad y consejos
 
