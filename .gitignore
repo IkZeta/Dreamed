@@ -5,3 +5,4 @@ build/
 *.tmp
 __pycache__/
 addons/godot_mcp/cache/
+tools/GeneralUser-GS.sf2
