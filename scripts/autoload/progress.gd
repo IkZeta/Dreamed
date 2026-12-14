@@ -28,6 +28,9 @@ const FRIEND_MAX := 5
 ## Achievements: "stat" + "goal" count by themselves; "check" is a special test.
 ## "drawing" is the drawing that appears on a stage wall once unlocked (each stage decides where
 ## its own hang: Bedroom/LivingRoom/Act3Room.drawing_slots()).
+## Al conseguir un logro (SteamHook lo pasa a Steam) / On earning an achievement (SteamHook passes it to Steam)
+signal achievement_unlocked(id: String)
+
 const ACHIEVEMENTS: Array[Dictionary] = [
 	{"id": "first_dream", "stat": "dreams", "goal": 1, "drawing": "foox"},
 	{"id": "act1", "check": "act1", "goal": 1, "drawing": "bed"},
@@ -410,6 +413,7 @@ func _unlock(id: String) -> void:
 	achieved[id] = true
 	save_progress()
 	_show_toast(id)
+	achievement_unlocked.emit(id)
 
 
 ## Cartelito de «¡Logro conseguido!» arriba a la derecha / "Achievement unlocked!" note at the top right

@@ -26,6 +26,7 @@ Progress="*res://scripts/autoload/progress.gd"
 Audio="*res://scripts/autoload/audio.gd"
 SceneFade="*res://scripts/autoload/scene_fade.gd"
 PerfOverlay="*res://scripts/autoload/perf_overlay.gd"
+SteamHook="*res://scripts/autoload/steam_hook.gd"
 MCPRuntime="*uid://3mx10krqqvu5"
 
 [debug]
@@ -44,6 +45,7 @@ window/stretch/aspect="expand"
 [dreamed]
 
 demo=false
+steam_app_id=0
 
 [editor_plugins]
 

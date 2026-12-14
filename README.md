@@ -589,6 +589,20 @@ El informe queda en `user://balance_report.json`. Otras opciones: `--bot-weapons
 
 **Licencias.** `tools/make_licenses.gd` (`godot --headless --script tools/make_licenses.gd`) genera `LICENSES.txt` con los avisos que hay que distribuir: la licencia MIT de Godot y la de todos sus componentes de terceros, tal como los da la versión del motor que lo ejecuta, y la SIL OFL 1.1 de Noto Sans CJK (de donde salen los glifos chinos). Hay que volver a generarlo al cambiar de versión de Godot. El archivo va dentro del juego (`include_filter` de los presets) y el plugin `addons/licenses_export` lo copia junto al ejecutable al exportar, para que vaya en el depot de Steam. Al exportar también quita del juego la carga automática `MCPRuntime` del plugin **Godot MCP** (`addons/godot_mcp`, para que Claude trabaje en el editor): solo sirve en el editor y en el juego exportado fallaría o se conectaría a un servidor local. `project.godot` no se toca. Los créditos enseñan un resumen en la sección *Licencias*.
 
+
+Los filtros de exportación dejan fuera `tools/`, `docs/` y los plugins que solo sirven en el editor (`addons/godot_mcp`, `addons/licenses_export`); el resto de `addons/` (por ejemplo GodotSteam) sí entra en el juego.
+
+### Steam
+
+La integración con Steam es opcional y el juego funciona igual sin ella. Para activarla:
+
+1. **Instalar GodotSteam:** en el editor, pestaña Asset Store, buscar *GodotSteam GDExtension 4.4+* e instalarlo (queda en `addons/godotsteam`). No hace falta activar nada en Plugins, ni las opciones de inicio automático de GodotSteam: el juego abre Steam por su cuenta.
+2. **Poner el App ID:** en `project.godot`, `dreamed/steam_app_id` (sección `[dreamed]`). Con 0, Steam no se usa. Para probar sin App ID propio se puede usar 480 (el juego de ejemplo de Valve), con Steam abierto.
+3. **Dar de alta los logros en Steamworks:** `python3 tools/steam_achievements.py` genera `docs/steam_achievements.csv` con los 43 logros: nombre de API (`ACH_` + el id en mayúsculas, p. ej. `ACH_FIRST_DREAM`), nombre y descripción en los seis idiomas.
+
+`SteamHook` (autoload) abre Steam al arrancar, pasa cada logro a Steam en cuanto se consigue y, al empezar, también los que ya estaban conseguidos de antes.
+
+**Guardado en la nube:** no necesita código. En Steamworks, *Steam Cloud* → *Auto-Cloud*, con la ruta raíz `WinAppDataRoaming` y la subcarpeta `Godot/app_userdata/Dreamed`, patrón `*.cfg` (ahí están `progress.cfg`, `settings.cfg` y `run.cfg`). En Linux la raíz es `LinuxXdgDataHome` con la misma subcarpeta.
 ---
 
 ## English summary
