@@ -385,11 +385,12 @@ func add_rubble(r: Rect2) -> void:
 	_rubble_t.append(RUBBLE_LIFE)
 
 
-var _win := Rect2i()
 var lamp_spots: Array[Vector2] = []
 var _cull: Array[Node2D] = []
 var _cull_t := 0.0
 const CULL_R := 1500.0
+## Baldosas de margen alrededor de la vista al dibujar el suelo / Margin tiles around the view when drawing the floor
+const DRAW_MARGIN := 4
 var _redraw_t := 0.0
 
 
@@ -414,13 +415,11 @@ func _process(delta: float) -> void:
 				if is_instance_valid(n):
 					n.visible = n.global_position.distance_squared_to(c) < CULL_R * CULL_R
 	_redraw_t -= delta
-	var view := _view_canvas().grow(T)
-	var win := Rect2i(floori(view.position.x / T), floori(view.position.y / T), floori(view.end.x / T), floori(view.end.y / T))
 	if _redraw_t <= 0.0:
 		_redraw_t = 1.0 / 30.0
 		_live.queue_redraw()
-	if win != _win:
-		_win = win
+	# Solo cuando la cámara se acerca al borde de lo ya dibujado / Only when the camera nears the edge of what's drawn
+	if not _drawn.encloses(_view_canvas().grow(T * 0.5)):
 		queue_redraw()
 
 
@@ -455,12 +454,82 @@ func _is_grass(c: int, r: int) -> bool:
 	return CityLayout.MAP[r][c] in [",", "*", "T", "h"] or POND.has_point(Vector2(c, r) * T + Vector2(1, 1))
 
 
+## El suelo se dibuja en pasadas (baldosas con textura, rectángulos, líneas, polígonos y luces)
+## para que el renderizador junte cada tipo en pocas llamadas: mezclados, cada baldosa rompía el
+## lote y el suelo costaba ~500 llamadas por fotograma
+## The floor is drawn in passes (textured tiles, rects, lines, polygons and lights) so the renderer
+## can merge each kind into a few calls: interleaved, every tile broke the batch and the floor
+## cost ~500 draw calls a frame
+enum Pass { TILES, RECTS, LINES, POLYS, LIGHTS }
+var _tiles := {}
+var _cmds: Array = [[], [], [], [], []]
+## Lo que abarca el último dibujo del suelo (con margen) / What the last floor drawing covers (with margin)
+var _drawn := Rect2()
+
+
 func _draw() -> void:
+	_tiles.clear()
+	for l: Array in _cmds:
+		l.clear()
+	# Un solo recorrido que apunta las órdenes por tipo; luego se emiten agrupadas
+	# A single walk that notes the orders by kind; then they're emitted grouped
+	_draw_floor()
+	# Cada tipo de baldosa seguido, con su textura / Each tile kind in a row, with its texture
+	for name: String in _tiles:
+		var tex := Sprites.tex(name)
+		var r0: Rect2 = SpriteRects.RECTS[name]
+		for it: Array in _tiles[name]:
+			draw_texture_rect(tex, Rect2(r0.position + it[0], r0.size), false, it[1])
+	for ps in [Pass.RECTS, Pass.LINES, Pass.POLYS, Pass.LIGHTS]:
+		for c: Array in _cmds[ps]:
+			match c[0]:
+				0: draw_rect(c[1], c[2], c[3], c[4])
+				1: draw_line(c[1], c[2], c[3], c[4])
+				2: draw_arc(c[1], c[2], c[3], c[4], c[5], c[6], c[7])
+				3: draw_colored_polygon(c[1], c[2])
+				4: draw_polyline(c[1], c[2], c[3])
+				5: draw_circle(c[1], c[2], c[3])
+				6: draw_texture_rect(c[1], c[2], c[3], c[4])
+	draw_set_transform(Vector2.ZERO)
+
+
+func _rect(r: Rect2, col: Color, filled := true, width := -1.0) -> void:
+	_cmds[Pass.RECTS].append([0, r, col, filled, width])
+
+
+func _ln(a: Vector2, b: Vector2, col: Color, width := -1.0) -> void:
+	_cmds[Pass.LINES].append([1, a, b, col, width])
+
+
+func _arc(c: Vector2, rad: float, a0: float, a1: float, n: int, col: Color, width := -1.0) -> void:
+	_cmds[Pass.POLYS].append([2, c, rad, a0, a1, n, col, width])
+
+
+func _poly(pts: PackedVector2Array, col: Color) -> void:
+	_cmds[Pass.POLYS].append([3, pts, col])
+
+
+func _pline(pts: PackedVector2Array, col: Color, width := -1.0) -> void:
+	_cmds[Pass.POLYS].append([4, pts, col, width])
+
+
+func _circ(c: Vector2, rad: float, col: Color) -> void:
+	_cmds[Pass.POLYS].append([5, c, rad, col])
+
+
+func _texr(tex: Texture2D, r: Rect2, tile: bool, col: Color) -> void:
+	_cmds[Pass.LIGHTS].append([6, tex, r, tile, col])
+
+
+func _draw_floor() -> void:
 	# Canto de la ciudad flotando en el sueño / Edge of the city floating in the dream
-	draw_rect(Rect2(Vector2(0, MAP_SIZE.y), Vector2(MAP_SIZE.x, 60)), Color("1b1846"))
-	draw_rect(Rect2(Vector2(0, MAP_SIZE.y), Vector2(MAP_SIZE.x, 6)), Color("6a63b8"))
-	# Solo lo que se ve / Only what's visible
-	var view := _view_canvas().grow(T)
+	_rect(Rect2(Vector2(0, MAP_SIZE.y), Vector2(MAP_SIZE.x, 60)), Color("1b1846"))
+	_rect(Rect2(Vector2(0, MAP_SIZE.y), Vector2(MAP_SIZE.x, 6)), Color("6a63b8"))
+	# Lo que se ve y un buen margen: agrupado, dibujar de más apenas cuesta y así solo hay que
+	# redibujar cuando la cámara se sale del margen / What's visible plus a wide margin: grouped,
+	# drawing extra barely costs and this way it only needs redrawing when the camera leaves it
+	var view := _view_canvas().grow(T * DRAW_MARGIN)
+	_drawn = view
 	var c0 := clampi(floori(view.position.x / T), 0, CityLayout.COLS - 1)
 	var c1 := clampi(floori(view.end.x / T), 0, CityLayout.COLS - 1)
 	var r0 := clampi(floori(view.position.y / T), 0, CityLayout.ROWS - 1)
@@ -486,8 +555,13 @@ func _draw() -> void:
 				continue
 			# Variación de tono suave y a gran escala (nada de baldosas sueltas más claras u oscuras)
 			# Soft, large-scale tone variation (no odd lighter or darker tiles)
-			var v := 1.0 + 0.025 * sin(c * 0.55 + r * 0.31) * cos(r * 0.47 - c * 0.18)
-			Sprites.draw(self, _tile(kind), Color(v, v, v), Vector2(c, r) * T)
+			# Por debajo de 1: por encima, Sprites añadía otra pasada blanca por baldosa
+			# Below 1: above it, Sprites added a second white pass per tile
+			var v := 0.975 + 0.025 * sin(c * 0.55 + r * 0.31) * cos(r * 0.47 - c * 0.18)
+			var name := _tile(kind)
+			if not _tiles.has(name):
+				_tiles[name] = []
+			_tiles[name].append([Vector2(c, r) * T, Color(v, v, v)])
 	# 2) Dibujo de la plaza alrededor de la fuente y marcas de la calzada
 	# 2) Plaza pattern round the fountain and road markings
 	_draw_plaza_rings()
@@ -513,9 +587,9 @@ func _draw() -> void:
 		var br := Rect2(Vector2(b[0], b[1]) * T, Vector2(b[2], b[3]) * T)
 		if br.grow(40).intersects(view):
 			var ring := br.grow(18)
-			draw_rect(ring, look("plinth"))
-			draw_rect(Rect2(ring.position + Vector2(0, ring.size.y - 6), Vector2(ring.size.x, 6)), look("plinth").darkened(0.25))
-			draw_rect(ring, look("curb").darkened(0.2), false, 3.0)
+			_rect(ring, look("plinth"))
+			_rect(Rect2(ring.position + Vector2(0, ring.size.y - 6), Vector2(ring.size.x, 6)), look("plinth").darkened(0.25))
+			_rect(ring, look("curb").darkened(0.2), false, 3.0)
 	if style in NIGHT:
 		_draw_lamp_light(r0, r1, c0, c1)
 	draw_set_transform(Vector2.ZERO)
@@ -557,7 +631,7 @@ func _draw_road_tile(c: int, r: int) -> void:
 	var p := Vector2(c, r) * T
 	var base := Color(_road("road"))
 	var v := 1.0 + 0.04 * sin(c * 0.9 + r * 0.4)
-	draw_rect(Rect2(p, Vector2(T, T)), Color(base.r * v, base.g * v, base.b * v))
+	_rect(Rect2(p, Vector2(T, T)), Color(base.r * v, base.g * v, base.b * v))
 	var h := _hash(c, r)
 	if style == "steampunk":
 		# Adoquines grandes / Big setts
@@ -566,17 +640,17 @@ func _draw_road_tile(c: int, r: int) -> void:
 			for xx in 5:
 				var q := p + Vector2(off + xx * 25.0 - 6.0, yy * 25.0)
 				var k := 0.9 + float((h + xx * 7 + yy * 13) % 5) * 0.05
-				draw_rect(Rect2(q + Vector2(1, 1), Vector2(22, 22)), Color(base.r * k * 1.25, base.g * k * 1.25, base.b * k * 1.25))
+				_rect(Rect2(q + Vector2(1, 1), Vector2(22, 22)), Color(base.r * k * 1.25, base.g * k * 1.25, base.b * k * 1.25))
 		return
 	if style == "solarpunk":
 		# Adoquín ecológico: bloques claros con hierba entre las juntas / Eco pavers: pale blocks with grass in the joints
-		draw_rect(Rect2(p, Vector2(T, T)), Color("6f9a52"))
+		_rect(Rect2(p, Vector2(T, T)), Color("6f9a52"))
 		for yy in 4:
 			for xx in 4:
 				var q := p + Vector2(xx, yy) * (T / 4.0)
 				var k := 0.94 + float((h + xx * 5 + yy * 11) % 4) * 0.03
-				draw_rect(Rect2(q + Vector2(3, 3), Vector2(T / 4.0 - 6.0, T / 4.0 - 6.0)), Color(base.r * k, base.g * k, base.b * k))
-				draw_rect(Rect2(q + Vector2(3, 3), Vector2(T / 4.0 - 6.0, 2)), base.lightened(0.15))
+				_rect(Rect2(q + Vector2(3, 3), Vector2(T / 4.0 - 6.0, T / 4.0 - 6.0)), Color(base.r * k, base.g * k, base.b * k))
+				_rect(Rect2(q + Vector2(3, 3), Vector2(T / 4.0 - 6.0, 2)), base.lightened(0.15))
 		return
 	if style == "cheese":
 		# Tableta de chocolate: onzas con bisel de luz y sombra / Chocolate bar: squares with a lit and shaded bevel
@@ -586,31 +660,31 @@ func _draw_road_tile(c: int, r: int) -> void:
 			for xx in 3:
 				var q := p + Vector2(xx, yy) * (T / 3.0)
 				var sq := Rect2(q + Vector2(4, 4), Vector2(T / 3.0 - 8.0, T / 3.0 - 8.0))
-				draw_rect(Rect2(sq.position - Vector2(3, 3), sq.size + Vector2(6, 6)), lo)
-				draw_rect(sq, base.lightened(0.05))
-				draw_rect(Rect2(sq.position, Vector2(sq.size.x, 3)), hi)
-				draw_rect(Rect2(sq.position, Vector2(3, sq.size.y)), hi)
+				_rect(Rect2(sq.position - Vector2(3, 3), sq.size + Vector2(6, 6)), lo)
+				_rect(sq, base.lightened(0.05))
+				_rect(Rect2(sq.position, Vector2(sq.size.x, 3)), hi)
+				_rect(Rect2(sq.position, Vector2(3, sq.size.y)), hi)
 		if h % 7 == 0:
 			# Una avellana o un trocito de galleta / A hazelnut or a cookie crumb
 			var q := p + Vector2(30 + h % 60, 30 + (h / 7) % 60)
-			draw_colored_polygon(_ellipse(q, Vector2(7, 6)), Color("c88a4a"))
-			draw_rect(Rect2(q + Vector2(-3, -3), Vector2(3, 2)), Color(1, 1, 1, 0.45))
+			_poly(_ellipse(q, Vector2(7, 6)), Color("c88a4a"))
+			_rect(Rect2(q + Vector2(-3, -3), Vector2(3, 2)), Color(1, 1, 1, 0.45))
 		return
 	# Grano del asfalto / Asphalt grain
 	for k in 9:
 		var q := p + Vector2((h * (k + 2) * 7) % 120, (h * (k + 5) * 11) % 120)
-		draw_rect(Rect2(q, Vector2(4, 4)), base.lightened(0.1) if k % 2 else base.darkened(0.15))
+		_rect(Rect2(q, Vector2(4, 4)), base.lightened(0.1) if k % 2 else base.darkened(0.15))
 	match h % 17:
 		0:   # parche / patch
-			draw_rect(Rect2(p + Vector2(20, 30), Vector2(70, 46)), base.darkened(0.05))
-			draw_rect(Rect2(p + Vector2(20, 30), Vector2(70, 46)), base.darkened(0.12), false, 2.0)
+			_rect(Rect2(p + Vector2(20, 30), Vector2(70, 46)), base.darkened(0.05))
+			_rect(Rect2(p + Vector2(20, 30), Vector2(70, 46)), base.darkened(0.12), false, 2.0)
 		5:   # grieta / crack
 			var q := p + Vector2(30, 40)
-			draw_polyline(PackedVector2Array([q, q + Vector2(16, 10), q + Vector2(24, 30), q + Vector2(46, 36)]), base.darkened(0.35), 3.0)
+			_pline(PackedVector2Array([q, q + Vector2(16, 10), q + Vector2(24, 30), q + Vector2(46, 36)]), base.darkened(0.35), 3.0)
 		9:   # mancha de aceite / oil stain
-			draw_colored_polygon(_ellipse(p + Vector2(60, 64), Vector2(30, 14)), Color(0, 0, 0, 0.18))
+			_poly(_ellipse(p + Vector2(60, 64), Vector2(30, 14)), Color(0, 0, 0, 0.18))
 			if style == "noir" or style == "synthwave":
-				draw_rect(Rect2(p + Vector2(46, 58), Vector2(16, 3)), Color(Color(_road("line")), 0.35))
+				_rect(Rect2(p + Vector2(46, 58), Vector2(16, 3)), Color(Color(_road("line")), 0.35))
 
 
 ## Marcas de la calzada: bordillos, líneas, pasos de cebra; raíles en la ciudad steampunk y
@@ -647,12 +721,12 @@ func _draw_road_marks(view: Rect2) -> void:
 	# Bordillos con su sombra / Kerbs with their shadow
 	for st: Array in hs:
 		for y in [h0.y, h1.y]:
-			draw_rect(Rect2(Vector2(st[0], y - 7), Vector2(st[1] - st[0], 14)), curb)
-			draw_rect(Rect2(Vector2(st[0], y + (7 if y == h0.y else -13)), Vector2(st[1] - st[0], 6)), Color(0, 0, 0, 0.25))
+			_rect(Rect2(Vector2(st[0], y - 7), Vector2(st[1] - st[0], 14)), curb)
+			_rect(Rect2(Vector2(st[0], y + (7 if y == h0.y else -13)), Vector2(st[1] - st[0], 6)), Color(0, 0, 0, 0.25))
 	for st: Array in vs:
 		for x in [v0.x, v1.x]:
-			draw_rect(Rect2(Vector2(x - 7, st[0]), Vector2(14, st[1] - st[0])), curb)
-			draw_rect(Rect2(Vector2(x + (7 if x == v0.x else -13), st[0]), Vector2(6, st[1] - st[0])), Color(0, 0, 0, 0.25))
+			_rect(Rect2(Vector2(x - 7, st[0]), Vector2(14, st[1] - st[0])), curb)
+			_rect(Rect2(Vector2(x + (7 if x == v0.x else -13), st[0]), Vector2(6, st[1] - st[0])), Color(0, 0, 0, 0.25))
 	var cy := h0.y + hw / 2.0
 	var cx := v0.x + vw / 2.0
 	if _road("rails"):
@@ -661,40 +735,40 @@ func _draw_road_marks(view: Rect2) -> void:
 			for ry in [cy - 70.0, cy + 70.0]:
 				var x := _dash_at(st[0], 34.0, 0.0)
 				while x < float(st[1]):
-					draw_rect(Rect2(Vector2(x, ry - 22), Vector2(14, 44)), Color("3a2a20"))
+					_rect(Rect2(Vector2(x, ry - 22), Vector2(14, 44)), Color("3a2a20"))
 					x += 34.0
 				for o in [-16.0, 16.0]:
-					draw_rect(Rect2(Vector2(st[0], ry + o - 3), Vector2(st[1] - st[0], 6)), Color("8a8078"))
-					draw_rect(Rect2(Vector2(st[0], ry + o - 3), Vector2(st[1] - st[0], 2)), Color("d8d0c0"))
+					_rect(Rect2(Vector2(st[0], ry + o - 3), Vector2(st[1] - st[0], 6)), Color("8a8078"))
+					_rect(Rect2(Vector2(st[0], ry + o - 3), Vector2(st[1] - st[0], 2)), Color("d8d0c0"))
 		for st: Array in vs:
 			for rx in [cx - 110.0, cx + 110.0]:
 				var y := _dash_at(st[0], 34.0, 0.0)
 				while y < float(st[1]):
-					draw_rect(Rect2(Vector2(rx - 22, y), Vector2(44, 14)), Color("3a2a20"))
+					_rect(Rect2(Vector2(rx - 22, y), Vector2(44, 14)), Color("3a2a20"))
 					y += 34.0
 				for o in [-16.0, 16.0]:
-					draw_rect(Rect2(Vector2(rx + o - 3, st[0]), Vector2(6, st[1] - st[0])), Color("8a8078"))
+					_rect(Rect2(Vector2(rx + o - 3, st[0]), Vector2(6, st[1] - st[0])), Color("8a8078"))
 	elif _road("median"):
 		# Mediana con césped y flores / Grassy median with flowers
 		for st: Array in hs:
-			draw_rect(Rect2(Vector2(st[0], cy - 22), Vector2(st[1] - st[0], 44)), curb)
-			draw_rect(Rect2(Vector2(st[0], cy - 16), Vector2(st[1] - st[0], 32)), Color("5fb86a"))
+			_rect(Rect2(Vector2(st[0], cy - 22), Vector2(st[1] - st[0], 44)), curb)
+			_rect(Rect2(Vector2(st[0], cy - 16), Vector2(st[1] - st[0], 32)), Color("5fb86a"))
 			var x := _dash_at(st[0], 46.0, 30.0)
 			while x < float(st[1]) - 20.0:
-				draw_circle(Vector2(x, cy - 2), 9.0, Color("3f9a4a"))
-				draw_circle(Vector2(x + 2, cy - 6), 3.0, Color("ffd060") if int(x) % 3 else Color("ff8fb0"))
+				_circ(Vector2(x, cy - 2), 9.0, Color("3f9a4a"))
+				_circ(Vector2(x + 2, cy - 6), 3.0, Color("ffd060") if int(x) % 3 else Color("ff8fb0"))
 				x += 46.0
 		for st: Array in vs:
-			draw_rect(Rect2(Vector2(cx - 30, st[0]), Vector2(60, st[1] - st[0])), curb)
-			draw_rect(Rect2(Vector2(cx - 24, st[0]), Vector2(48, st[1] - st[0])), Color("5fb86a"))
+			_rect(Rect2(Vector2(cx - 30, st[0]), Vector2(60, st[1] - st[0])), curb)
+			_rect(Rect2(Vector2(cx - 24, st[0]), Vector2(48, st[1] - st[0])), Color("5fb86a"))
 			var y := _dash_at(st[0], 80.0, 40.0)
 			while y < float(st[1]) - 30.0:
-				draw_circle(Vector2(cx, y), 14.0, Color("3f9a4a"))
-				draw_circle(Vector2(cx - 4, y - 4), 5.0, Color("7fcf7a"))
+				_circ(Vector2(cx, y), 14.0, Color("3f9a4a"))
+				_circ(Vector2(cx - 4, y - 4), 5.0, Color("7fcf7a"))
 				y += 80.0
 		# Carril bici / Bike lane
 		for st: Array in hs:
-			draw_rect(Rect2(Vector2(st[0], h1.y - 70), Vector2(st[1] - st[0], 50)), Color(0.35, 0.65, 0.4, 0.35))
+			_rect(Rect2(Vector2(st[0], h1.y - 70), Vector2(st[1] - st[0], 50)), Color(0.35, 0.65, 0.4, 0.35))
 	else:
 		# Doble línea en medio y discontinuas entre carriles / Double centre line and dashes between lanes
 		for st: Array in hs:
@@ -717,16 +791,16 @@ func _draw_road_marks(view: Rect2) -> void:
 	var zebra := Color(line, 0.9) if style != "cheese" else Color("fff6e0")
 	for c: int in CROSS_COLS:
 		var x := c * T
-		draw_rect(Rect2(Vector2(x, h0.y + 8), Vector2(T, hw - 16)), Color(0, 0, 0, 0.12))
+		_rect(Rect2(Vector2(x, h0.y + 8), Vector2(T, hw - 16)), Color(0, 0, 0, 0.12))
 		var y := h0.y + 16.0
 		while y < h1.y - 20.0:
-			draw_rect(Rect2(Vector2(x + 14, y), Vector2(T - 28, 26)), zebra)
+			_rect(Rect2(Vector2(x + 14, y), Vector2(T - 28, 26)), zebra)
 			y += 48.0
 	for r: int in CROSS_ROWS:
 		var y := r * T
 		var x := v0.x + 16.0
 		while x < v1.x - 20.0:
-			draw_rect(Rect2(Vector2(x, y + 14), Vector2(26, T - 28)), zebra)
+			_rect(Rect2(Vector2(x, y + 14), Vector2(26, T - 28)), zebra)
 			x += 48.0
 	# Mojado (noir): reflejos de las luces en el asfalto / Wet (noir): light reflections on the asphalt
 	if _road("wet"):
@@ -737,7 +811,7 @@ func _draw_road_marks(view: Rect2) -> void:
 			# Fijos: animarlos obligaba a redibujar todo el suelo 30 veces por segundo
 			# Still: animating them forced the whole floor to redraw 30 times a second
 			var a := 0.2 + 0.15 * sin(i * 1.7)
-			draw_rect(Rect2(q, Vector2(4, 40)), Color("e0303a", a) if i % 4 == 0 else Color(1, 0.94, 0.8, a))
+			_rect(Rect2(q, Vector2(4, 40)), Color("e0303a", a) if i % 4 == 0 else Color(1, 0.94, 0.8, a))
 
 
 ## Primer punto de una serie fija (cada «step», empezando en «off») a partir de «from»: así las
@@ -749,8 +823,8 @@ func _dash_at(from: float, step: float, off: float) -> float:
 
 func _line(a: Vector2, b: Vector2, col: Color, w: float, glow: bool) -> void:
 	if glow:
-		draw_line(a, b, Color(col, 0.18), w * 3.0)
-	draw_line(a, b, col, w)
+		_ln(a, b, Color(col, 0.18), w * 3.0)
+	_ln(a, b, col, w)
 
 
 ## Charcos de luz bajo las farolas (ciudades de noche) / Pools of light under the lamps (night cities)
@@ -761,8 +835,8 @@ func _draw_lamp_light(r0: int, r1: int, c0: int, c1: int) -> void:
 		for c in range(c0, c1 + 1):
 			if CityLayout.MAP[r][c] == "l":
 				var p := (Vector2(c, r) + Vector2(0.5, 0.75)) * T
-				draw_texture_rect(soft, Rect2(p - Vector2(200, 90), Vector2(400, 180)), false, Color(lamp, 0.28))
-				draw_texture_rect(soft, Rect2(p - Vector2(90, 40), Vector2(180, 80)), false, Color(lamp, 0.25))
+				_texr(soft, Rect2(p - Vector2(200, 90), Vector2(400, 180)), false, Color(lamp, 0.28))
+				_texr(soft, Rect2(p - Vector2(90, 40), Vector2(180, 80)), false, Color(lamp, 0.25))
 
 
 ## Anillos y radios de baldosa de otro color alrededor de la fuente / Rings and spokes of differently coloured paving round the fountain
@@ -771,10 +845,10 @@ func _draw_plaza_rings() -> void:
 	var acc := look("accent")
 	for i in 12:
 		var a := TAU * i / 12.0
-		draw_line(c + Vector2.from_angle(a) * 260.0, c + Vector2.from_angle(a) * 560.0, Color(acc, 0.12), 10.0)
+		_ln(c + Vector2.from_angle(a) * 260.0, c + Vector2.from_angle(a) * 560.0, Color(acc, 0.12), 10.0)
 	for rr in [300.0, 430.0, 560.0]:
-		draw_arc(c, rr, 0.0, TAU, 64, Color(acc, 0.2), 12.0)
-		draw_arc(c, rr - 9.0, 0.0, TAU, 64, Color(0, 0, 0, 0.12), 3.0)
+		_arc(c, rr, 0.0, TAU, 64, Color(acc, 0.2), 12.0)
+		_arc(c, rr - 9.0, 0.0, TAU, 64, Color(0, 0, 0, 0.12), 3.0)
 
 
 ## Borde del césped que da a baldosa: hierba más oscura y bordillo / Grass edge facing paving: darker grass and a kerb
@@ -782,17 +856,17 @@ func _draw_grass_edge(c: int, r: int, p: Vector2) -> void:
 	var curb := look("curb")
 	var dark := Color(0.1, 0.25, 0.12, 0.45)
 	if not _is_grass(c, r - 1) and not _is_water(c, r - 1):
-		draw_rect(Rect2(p, Vector2(T, 10)), curb)
-		draw_rect(Rect2(p + Vector2(0, 10), Vector2(T, 6)), dark)
+		_rect(Rect2(p, Vector2(T, 10)), curb)
+		_rect(Rect2(p + Vector2(0, 10), Vector2(T, 6)), dark)
 	if not _is_grass(c, r + 1) and not _is_water(c, r + 1):
-		draw_rect(Rect2(p + Vector2(0, T - 14), Vector2(T, 14)), curb)
-		draw_rect(Rect2(p + Vector2(0, T - 4), Vector2(T, 4)), curb.darkened(0.35))
+		_rect(Rect2(p + Vector2(0, T - 14), Vector2(T, 14)), curb)
+		_rect(Rect2(p + Vector2(0, T - 4), Vector2(T, 4)), curb.darkened(0.35))
 	if not _is_grass(c - 1, r) and not _is_water(c - 1, r):
-		draw_rect(Rect2(p, Vector2(10, T)), curb)
-		draw_rect(Rect2(p + Vector2(10, 0), Vector2(6, T)), dark)
+		_rect(Rect2(p, Vector2(10, T)), curb)
+		_rect(Rect2(p + Vector2(10, 0), Vector2(6, T)), dark)
 	if not _is_grass(c + 1, r) and not _is_water(c + 1, r):
-		draw_rect(Rect2(p + Vector2(T - 10, 0), Vector2(10, T)), curb)
-		draw_rect(Rect2(p + Vector2(T - 16, 0), Vector2(6, T)), dark)
+		_rect(Rect2(p + Vector2(T - 10, 0), Vector2(10, T)), curb)
+		_rect(Rect2(p + Vector2(T - 16, 0), Vector2(6, T)), dark)
 
 
 ## Detalles sueltos en el suelo: grietas, hojas, sumideros y charcos / Odd details on the ground: cracks, leaves, drains and puddles
@@ -802,20 +876,20 @@ func _draw_decal(c: int, r: int, p: Vector2) -> void:
 	match h % 23:
 		0, 11:   # grieta / crack
 			var q := p + Vector2(20 + h % 60, 30 + h % 50)
-			draw_polyline(PackedVector2Array([q, q + Vector2(14, 8), q + Vector2(20, 22), q + Vector2(34, 26)]), Color(ink, 0.45), 3.0)
+			_pline(PackedVector2Array([q, q + Vector2(14, 8), q + Vector2(20, 22), q + Vector2(34, 26)]), Color(ink, 0.45), 3.0)
 		3:   # sumidero / drain grate
 			var q := p + Vector2(40, 40)
-			draw_rect(Rect2(q, Vector2(44, 28)), Color(ink, 0.4))
+			_rect(Rect2(q, Vector2(44, 28)), Color(ink, 0.4))
 			for k in 4:
-				draw_rect(Rect2(q + Vector2(5 + k * 10, 4), Vector2(5, 20)), Color(0, 0, 0, 0.3))
+				_rect(Rect2(q + Vector2(5 + k * 10, 4), Vector2(5, 20)), Color(0, 0, 0, 0.3))
 		5:   # charco con reflejo / puddle with a reflection
 			var q := p + Vector2(62, 70)
-			draw_colored_polygon(_ellipse(q, Vector2(34, 14)), Color(look("accent"), 0.25))
-			draw_rect(Rect2(q + Vector2(-16, -6), Vector2(14, 3)), Color(1, 1, 1, 0.35))
+			_poly(_ellipse(q, Vector2(34, 14)), Color(look("accent"), 0.25))
+			_rect(Rect2(q + Vector2(-16, -6), Vector2(14, 3)), Color(1, 1, 1, 0.35))
 		8, 17:   # hojas o papelitos / leaves or scraps of paper
 			for k in 3:
 				var q := p + Vector2(18 + (h * (k + 3)) % 84, 16 + (h * (k + 7)) % 84)
-				draw_rect(Rect2(q, Vector2(8, 5)), Color(look("curb"), 0.55))
+				_rect(Rect2(q, Vector2(8, 5)), Color(look("curb"), 0.55))
 
 
 func _view_canvas() -> Rect2:
@@ -838,17 +912,17 @@ func _draw_water_rim(c: int, r: int, p: Vector2) -> void:
 	var stone := Color("c8c4d8")
 	var dark := Color("6a6684")
 	if not _is_water(c, r - 1):
-		draw_rect(Rect2(p + Vector2(0, -6), Vector2(T, 16)), stone)
-		draw_rect(Rect2(p + Vector2(0, 10), Vector2(T, 6)), dark)
+		_rect(Rect2(p + Vector2(0, -6), Vector2(T, 16)), stone)
+		_rect(Rect2(p + Vector2(0, 10), Vector2(T, 6)), dark)
 	if not _is_water(c, r + 1):
-		draw_rect(Rect2(p + Vector2(0, T - 14), Vector2(T, 20)), stone)
+		_rect(Rect2(p + Vector2(0, T - 14), Vector2(T, 20)), stone)
 	if not _is_water(c - 1, r):
-		draw_rect(Rect2(p + Vector2(-6, 0), Vector2(14, T)), stone)
+		_rect(Rect2(p + Vector2(-6, 0), Vector2(14, T)), stone)
 	if not _is_water(c + 1, r):
-		draw_rect(Rect2(p + Vector2(T - 8, 0), Vector2(14, T)), stone)
+		_rect(Rect2(p + Vector2(T - 8, 0), Vector2(14, T)), stone)
 	# Brillos que se mueven / Moving glints
 	var k := fposmod(_t * 0.4 + c * 0.37 + r * 0.21, 1.0)
-	draw_rect(Rect2(p + Vector2(20 + k * 60, 40 + (c % 3) * 18), Vector2(18, 3)), Color(1, 1, 1, 0.35 * sin(k * PI)))
+	_rect(Rect2(p + Vector2(20 + k * 60, 40 + (c % 3) * 18), Vector2(18, 3)), Color(1, 1, 1, 0.35 * sin(k * PI)))
 
 
 # --- Cosas con altura, ordenadas con los personajes / Things with height, sorted with the characters ---

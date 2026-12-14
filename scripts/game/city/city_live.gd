@@ -58,6 +58,10 @@ static func pond(ci: CanvasItem, room: Act4Room) -> void:
 ## La fuente de la plaza: pilón redondo de piedra, agua con ondas, dos platos y chorros que suben y caen
 ## The plaza fountain: a round stone basin, rippling water, two tiers and jets rising and falling
 static func fountain(ci: CanvasItem, room: Act4Room) -> void:
+	# Fuera de la vista no se dibuja: el lienzo es todo el mapa y el renderizador no recorta
+	# Not drawn off screen: the canvas is the whole map and the renderer doesn't clip it
+	if not Act4Room.FOUNTAIN.grow(200).intersects(room._view_canvas()):
+		return
 	var c := Act4Room.FOUNTAIN.get_center()
 	var rx := Act4Room.FOUNTAIN.size.x * 0.5 - 6.0
 	var ry := Act4Room.FOUNTAIN.size.y * 0.5 - 20.0
@@ -76,9 +80,8 @@ static func fountain(ci: CanvasItem, room: Act4Room) -> void:
 	# Ondas que se abren desde el centro / Ripples spreading from the middle
 	for k in 3:
 		var ph := fposmod(room._t * 0.35 + k / 3.0, 1.0)
-		var pts := room._ellipse(c + Vector2(0, 10), Vector2(60 + ph * (rx - 110), 22 + ph * (ry - 60)))
-		pts.append(pts[0])
-		ci.draw_polyline(pts, Color(1, 1, 1, 0.35 * (1.0 - ph)), 3.0)
+		var rad := Vector2(60 + ph * (rx - 110), 22 + ph * (ry - 60))
+		ci.draw_texture_rect(ring_tex(), Rect2(c + Vector2(0, 10) - rad, rad * 2.0), false, Color(1, 1, 1, 0.35 * (1.0 - ph)))
 	# Pie, plato bajo, columna y plato alto / Base, lower bowl, column and upper bowl
 	ci.draw_rect(Rect2(c + Vector2(-22, -40), Vector2(44, 56)), stone.darkened(0.15))
 	ci.draw_colored_polygon(room._ellipse(c + Vector2(0, -36), Vector2(78, 22)), stone.darkened(0.3))
@@ -99,7 +102,8 @@ static func fountain(ci: CanvasItem, room: Act4Room) -> void:
 		var ph := fposmod(room._t * 0.9 + i * 0.083, 1.0)
 		var a := TAU * i / 12.0
 		var p := c + Vector2(0, -130) + Vector2(cos(a) * 66.0 * ph, sin(a) * 18.0 * ph - sin(ph * PI) * 40.0 + ph * 80.0)
-		ci.draw_circle(p, 6.0 * (1.0 - ph * 0.5), Color(0.85, 0.96, 1.0, 0.85 * (1.0 - ph)))
+		var dr := 6.0 * (1.0 - ph * 0.5)
+		ci.draw_texture_rect(dot_tex(), Rect2(p - Vector2(dr, dr), Vector2(dr, dr) * 2.0), false, Color(0.85, 0.96, 1.0, 0.85 * (1.0 - ph)))
 
 
 
@@ -110,8 +114,40 @@ static func fountain(ci: CanvasItem, room: Act4Room) -> void:
 const RIPPLES := 70
 const RIPPLE_LIFE := 0.9
 
+## Texturas de un aro y de una gota: dibujadas con texturas, las ondas y los chorros van todos en
+## una sola llamada de dibujo (con polígonos era una llamada por cada uno)
+## Ring and droplet textures: drawn with textures, ripples and jets all go in a single draw call
+## (as polygons it was one call each)
+static var _ring: GradientTexture2D
+static var _dot: GradientTexture2D
+
+static func _radial(stops: Array) -> GradientTexture2D:
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array(stops.map(func(x): return x[0]))
+	g.colors = PackedColorArray(stops.map(func(x): return x[1]))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(0.5, 0.0)
+	t.width = 64
+	t.height = 64
+	return t
+
+static func ring_tex() -> GradientTexture2D:
+	if _ring == null:
+		var clear := Color(1, 1, 1, 0)
+		_ring = _radial([[0.0, clear], [0.84, clear], [0.89, Color.WHITE], [0.95, Color.WHITE], [1.0, clear]])
+	return _ring
+
+static func dot_tex() -> GradientTexture2D:
+	if _dot == null:
+		_dot = _radial([[0.0, Color.WHITE], [0.86, Color.WHITE], [1.0, Color(1, 1, 1, 0)]])
+	return _dot
+
 static func ripples(ci: CanvasItem, room: Act4Room) -> void:
 	var view := room._view_canvas()
+	var splash := []
 	for i in RIPPLES:
 		var t := room._t + float(i) * RIPPLE_LIFE / RIPPLES * 3.1
 		var cyc := floori(t / RIPPLE_LIFE)
@@ -119,16 +155,22 @@ static func ripples(ci: CanvasItem, room: Act4Room) -> void:
 		var h := hash(Vector2i(i, cyc))
 		var p := view.position + Vector2(float(h % 10007) / 10007.0 * view.size.x, float((h / 10007) % 10009) / 10009.0 * view.size.y)
 		var a := (1.0 - k) * 0.55
-		var pts := room._ellipse(p, Vector2(4.0 + 26.0 * k, 2.0 + 9.0 * k))
-		pts.append(pts[0])
-		ci.draw_polyline(pts, Color(0.86, 0.88, 0.96, a), 2.0)
+		var rad := Vector2(4.0 + 26.0 * k, 2.0 + 9.0 * k)
+		ci.draw_texture_rect(ring_tex(), Rect2(p - rad, rad * 2.0), false, Color(0.86, 0.88, 0.96, a))
 		if k < 0.25:
-			ci.draw_circle(p, 2.0, Color(0.9, 0.92, 1.0, 0.5 * (1.0 - k * 4.0)))
+			splash.append([p, 0.5 * (1.0 - k * 4.0)])
+	# Las gotas después, todas seguidas (alternar texturas rompería el lote)
+	# The splashes afterwards, all in a row (alternating textures would break the batch)
+	for sp: Array in splash:
+		ci.draw_texture_rect(dot_tex(), Rect2(sp[0] - Vector2(2, 2), Vector2(4, 4)), false, Color(0.9, 0.92, 1.0, sp[1]))
 
 
 static func holes(ci: CanvasItem, room: Act4Room) -> void:
+	var view := room._view_canvas().grow(260)
 	for i in room._open:
 		var h := room._holes[i]
+		if not h.intersects(view):
+			continue
 		var c := h.get_center()
 		var rr := h.size / 2.0
 		ci.draw_colored_polygon(room._ellipse(c, rr + Vector2(8, 5)), Color("4a4660"))
@@ -136,7 +178,8 @@ static func holes(ci: CanvasItem, room: Act4Room) -> void:
 		ci.draw_texture_rect(DreamBackground.soft_texture(), Rect2(c - rr * 0.8, rr * 1.6), false, Color("5b4bc4", 0.35))
 		for k in 5:
 			var sp := c + Vector2(sin(k * 2.3 + i) * rr.x * 0.6, cos(k * 1.7 + i) * rr.y * 0.5)
-			ci.draw_circle(sp, 1.6, Color(UITheme.BONE, 0.4 + 0.4 * sin(room._t * 2.0 + k)))
+			# Cuadraditos y no círculos: van juntos en una llamada / Little squares, not circles: they go together in one call
+			ci.draw_rect(Rect2(sp - Vector2(1.6, 1.6), Vector2(3.2, 3.2)), Color(UITheme.BONE, 0.4 + 0.4 * sin(room._t * 2.0 + k)))
 		# Tapa apartada / Cover pushed aside
 		ci.draw_colored_polygon(room._ellipse(c + Vector2(rr.x + 22, rr.y * 0.4), Vector2(30, 12)), Color("5a5670"))
 		ci.draw_arc(c + Vector2(rr.x + 22, rr.y * 0.4), 18.0, 0.0, TAU, 16, Color("8a86a0"), 3.0)
