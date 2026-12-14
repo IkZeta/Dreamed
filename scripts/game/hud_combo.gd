@@ -74,8 +74,8 @@ func _draw() -> void:
 	var a := _alpha
 	var right := size.x
 	# Número grande con su sombra / Big number with its shadow
-	var scale := 1.0 + 0.35 * _pop
-	var fs := int(UITheme.pixel_size(54) * scale)
+	var pop_scale := 1.0 + 0.35 * _pop
+	var fs := int(UITheme.pixel_size(54) * pop_scale)
 	var s := "×%d" % _n
 	var w := big.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var p := Vector2(right - w, 60.0 + 10.0 * _pop * 0.3)

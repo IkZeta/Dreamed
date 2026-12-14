@@ -64,11 +64,11 @@ func _build() -> void:
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.5).set_delay(0.3)
 
 
-func _bar(name: String, value: float, k: float) -> Control:
+func _bar(label_key: String, value: float, k: float) -> Control:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 2)
 	var h := HBoxContainer.new()
-	var l := UITheme.label(name, 20, UITheme.BONE)
+	var l := UITheme.label(label_key, 20, UITheme.BONE)
 	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(l)
@@ -86,9 +86,9 @@ func _bar(name: String, value: float, k: float) -> Control:
 	return box
 
 
-func _record(name: String, value: int, is_new: bool) -> Control:
+func _record(label_key: String, value: int, is_new: bool) -> Control:
 	var h := HBoxContainer.new()
-	var l := UITheme.label(name, 20, UITheme.BONE)
+	var l := UITheme.label(label_key, 20, UITheme.BONE)
 	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(l)

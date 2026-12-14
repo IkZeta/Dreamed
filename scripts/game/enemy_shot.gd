@@ -66,8 +66,8 @@ static func draw_area_warning(ci: CanvasItem, at: Vector2, radii: Vector2, k: fl
 
 
 ## Hasta dónde llega un disparo antes de salir de la habitación / How far a shot goes before leaving the room
-static func reach(run: Node, from: Vector2, dir: Vector2, max_len: float) -> float:
-	var r: Rect2 = run.arena_rect().grow(30)
+static func reach(run_node: Node, from: Vector2, dir: Vector2, max_len: float) -> float:
+	var r: Rect2 = run_node.arena_rect().grow(30)
 	var d := 0.0
 	while d < max_len and r.has_point(from + dir * d):
 		d += 12.0

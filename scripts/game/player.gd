@@ -546,8 +546,8 @@ func take_damage(amount: float, source: Node2D = null) -> void:
 		run.on_player_died()
 
 
-## La "toma 2" de D. Lynx: una vez por partida, en vez de caer, "¡Corten!" y vuelve con vida.
-## true = se ha salvado / D. Lynx's "take 2": once per run, instead of falling, "Cut!" and he's back
+## La "toma 2" de D. Lyps: una vez por partida, en vez de caer, "¡Corten!" y vuelve con vida.
+## true = se ha salvado / D. Lyps's "take 2": once per run, instead of falling, "Cut!" and he's back
 ## with health. true = he was saved
 func _retake() -> bool:
 	# Solo para el bot de pruebas: apunta la «muerte» y sigue, para poder ver la partida entera
@@ -711,8 +711,8 @@ func _draw_ground_pose() -> void:
 		var top := -hop - absf(cos(rotation)) * 144.0 - 10.0
 		for i in 4:
 			var x := centre.x + (i - 1.5) * 22.0
-			var len := 60.0 + 30.0 * float(i % 2)
-			draw_line(Vector2(x, top - 30.0), Vector2(x, top - 30.0 - len), Color(1, 1, 1, 0.45), 4.0)
+			var ray_len := 60.0 + 30.0 * float(i % 2)
+			draw_line(Vector2(x, top - 30.0), Vector2(x, top - 30.0 - ray_len), Color(1, 1, 1, 0.45), 4.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -959,14 +959,14 @@ func _draw_heavy_pips(w: Weapon, at: Vector2) -> void:
 	if every <= 0:
 		return
 	var n := every - 1
-	var ready := w.heavy_count >= n
+	var charged := w.heavy_count >= n
 	for i in n:
 		var p := at + Vector2((i - (n - 1) / 2.0) * 13.0, 0)
 		var on := i < w.heavy_count
 		draw_circle(p, 5.0, Color(0.05, 0.03, 0.18, 0.7))
-		var col := UITheme.GOLD if ready else UITheme.BONE
+		var col := UITheme.GOLD if charged else UITheme.BONE
 		draw_circle(p, 3.4, Color(col, (0.85 + 0.15 * sin(_t * 10.0)) if on else 0.25))
-		if ready:
+		if charged:
 			draw_arc(p, 5.5, 0, TAU, 12, Color(UITheme.GOLD, 0.5 + 0.4 * sin(_t * 10.0)), 1.5)
 
 

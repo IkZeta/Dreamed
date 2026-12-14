@@ -246,15 +246,30 @@ func _tile(parent: Container, key: String, icon: String, callback: Callable, bad
 	b.focus_entered.connect(_focus_pop.bind(b))
 	parent.add_child(b)
 	if badge != "":
-		var tag := UITheme.label(badge, 14, UITheme.GOLD, "caps")
+		# Pastilla sobre el borde de arriba, para no pisar el icono / A pill on the top edge, so it
+		# doesn't sit on the icon
+		var pill := PanelContainer.new()
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = UITheme.INK
+		sb.border_color = Color(UITheme.GOLD, 0.7)
+		sb.set_border_width_all(1)
+		sb.set_corner_radius_all(8)
+		sb.content_margin_left = 6
+		sb.content_margin_right = 6
+		sb.content_margin_top = 1
+		sb.content_margin_bottom = 1
+		pill.add_theme_stylebox_override("panel", sb)
+		pill.mouse_filter = MOUSE_FILTER_IGNORE
+		var tag := UITheme.label(badge, 13, UITheme.GOLD, "caps")
 		tag.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
 		tag.mouse_filter = MOUSE_FILTER_IGNORE
-		b.add_child(tag)
-		tag.anchor_left = 1.0
-		tag.anchor_right = 1.0
-		tag.grow_horizontal = GROW_DIRECTION_BEGIN
-		tag.offset_right = -8
-		tag.offset_top = 4
+		pill.add_child(tag)
+		b.add_child(pill)
+		pill.anchor_left = 1.0
+		pill.anchor_right = 1.0
+		pill.grow_horizontal = GROW_DIRECTION_BEGIN
+		pill.offset_right = 6
+		pill.offset_top = -10
 	return b
 
 

@@ -24,23 +24,23 @@ func spawn_boss() -> void:
 		spawn_evil_ad()
 		return
 	run.hud.show_boss("BOSS_NAME")
-	run._boss_step = 0
+	run.boss_step = 0
 	if GameState.difficulty == "nightmare":
 		# Pesadilla: los tres muebles despiertan a la vez / Nightmare: all three pieces wake at once
 		run.hud.set_boss_part("BOSS_PART_ALL")
 		for i in BossPiece.ORDER.size():
 			run.get_tree().create_timer(0.6 * i, false).timeout.connect(add_boss_piece.bind(BossPiece.ORDER[i], 1.6))
-		run._boss_step = BossPiece.ORDER.size()
+		run.boss_step = BossPiece.ORDER.size()
 	else:
 		next_boss_piece()
 
 
 func next_boss_piece() -> void:
-	if run._boss_step >= BossPiece.ORDER.size():
+	if run.boss_step >= BossPiece.ORDER.size():
 		run._on_act_cleared()
 		return
-	var kind: String = BossPiece.ORDER[run._boss_step]
-	run._boss_step += 1
+	var kind: String = BossPiece.ORDER[run.boss_step]
+	run.boss_step += 1
 	run.hud.set_boss_part(BossPiece.PARTS[kind]["name"])
 	add_boss_piece(kind)
 
@@ -143,13 +143,13 @@ func spawn_ufo() -> void:
 func spawn_evil_ad() -> void:
 	Audio.play_music("music_evil_ad", 0.5)
 	run.hud.show_boss("BOSS_EVIL_AD_NAME")
-	if run._evil == null or not is_instance_valid(run._evil):
-		run._evil = EvilAd.new()
-		run._evil.setup(run)
-		run._evil.position = run.clamp_to_arena(run.player.position + Vector2(0, -260), 80.0)
-		run.enemies.add_child(run._evil)
-	add_boss(run._evil)
-	run._evil.defeated.connect(evil_end.bind(true))
+	if run.evil_boss == null or not is_instance_valid(run.evil_boss):
+		run.evil_boss = EvilAd.new()
+		run.evil_boss.setup(run)
+		run.evil_boss.position = run.clamp_to_arena(run.player.position + Vector2(0, -260), 80.0)
+		run.enemies.add_child(run.evil_boss)
+	add_boss(run.evil_boss)
+	run.evil_boss.defeated.connect(evil_end.bind(true))
 
 
 ## Fin del último sueño: Evil Ad cae (o Kroker aguanta) y toca despertar
@@ -248,7 +248,7 @@ func on_piece_defeated() -> void:
 	if not run.running:
 		return
 	run.update_boss_hp()
-	if run._boss_step >= BossPiece.ORDER.size():
+	if run.boss_step >= BossPiece.ORDER.size():
 		# Se acaba cuando no queda ningún mueble en pie / It ends when no piece is left standing
 		for b in run.bosses:
 			if is_instance_valid(b) and float(b.get("_dying")) < 0.0:

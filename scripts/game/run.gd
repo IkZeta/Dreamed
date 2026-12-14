@@ -45,12 +45,12 @@ var _overlay: DreamOverlay
 var boss: Enemy
 var bosses: Array[Enemy] = []
 var _boss_total := 0.0
-var _boss_step := 0
+var boss_step := 0
 var _level_screen: LevelUpScreen
 ## Evento de este sueño: "" o uno de EVENTS (el timbre del colegio va aparte) / This dream's event: "" or one of EVENTS (the school bell is separate)
 var event := ""
-var _tilt := Vector2.ZERO
-var _tilt_t := 0.0
+var tilt_push := Vector2.ZERO
+var tilt_t := 0.0
 ## (El Foox dorado, muy raro, lo saca RunSpawner / The very rare golden Foox comes from RunSpawner)
 ## Timbre del colegio (Acto 3): espera hasta que suena y luego sale gente de las puertas un rato
 ## School bell (Act 3): waits until it rings, then people pour out of the doors for a while
@@ -59,9 +59,9 @@ const BELL_FIRST := Vector2(6.0, 12.0)    # primer timbre (s) / first bell (s)
 const BELL_AGAIN := Vector2(14.0, 22.0)   # entre recreos (s) / between breaks (s)
 const BELL_EVERY := 0.45
 const BELL_MAX_ALIVE := 30
-var _bell_wait := -1.0
-var _bell_t := 0.0
-var _bell_cd := 0.0
+var bell_wait := -1.0
+var bell_t := 0.0
+var bell_cd := 0.0
 var _actors: Node2D
 ## Pantalla que tapa la partida (diálogo, kiosco, chimenea): mientras está, no se pausa
 ## Screen covering the run (dialogue, kiosk, fireplace): while it's up, pausing is disabled
@@ -102,7 +102,7 @@ func _ready() -> void:
 		Progress.flag("two_weapons")
 		Progress.flag("teddy")
 		Progress.flag("pinche")
-	# D. Lynx recorta el sueño (en los jefes no, que se acaban al vencerlos) / D. Lynx trims the dream (not on bosses, which end when beaten)
+	# D. Lyps recorta el sueño (en los jefes no, que se acaban al vencerlos) / D. Lyps trims the dream (not on bosses, which end when beaten)
 	_time_left = float(_wave.get("duration", 0.0))
 	if not _wave.get("boss", false):
 		_time_left *= 1.0 - GameState.lynx_cut()
@@ -199,7 +199,12 @@ func _ready() -> void:
 		_camera.position.y += BEDROOM_CAM_Y
 	_camera.ignore_rotation = false  # para que la cámara se ladee en el suelo inclinado / so the camera leans on the tilted floor
 	world.add_child(_camera)
-	_camera.make_current()
+	# Si aún no está en el árbol, se hace actual al entrar (llamarlo antes da error)
+	# If it isn't in the tree yet, it becomes current on entering (calling it earlier errors)
+	if _camera.is_inside_tree():
+		_camera.make_current()
+	else:
+		_camera.tree_entered.connect(_camera.make_current, CONNECT_ONE_SHOT)
 
 	# Actores ordenados por altura / Actors sorted by height
 	var actors := Node2D.new()
@@ -310,6 +315,10 @@ func _begin(depth: int) -> void:
 	fx.shock(player.global_position + Vector2(0, -20), 30.0, Color("c9b8ff"), 0.6, 10.0)
 	fx.burst(player.global_position + Vector2(0, -50), Color("c9b8ff"), true)
 	trinkets.on_dream_start()
+	# Fondo de ambiente del escenario, muy bajo bajo la música / The setting's ambience bed, very low under the music
+	var amb := ambience_for(depth, GameState.act())
+	if amb != "":
+		Audio.set_loop(amb, true, AMBIENCE_DB)
 	if room is LivingRoom and (room as LivingRoom).fire_lit:
 		hud.show_fire(true)
 		Audio.set_loop("fire", true, -16.0)
@@ -351,7 +360,7 @@ func gain_reality(n: int, pos: Vector2) -> void:
 ## La Metrópolis: de vez en cuando se derrumba un edificio cerca de Kroker
 ## The Metropolis: now and then a building collapses near Kroker
 const NOIR_SHADER := preload("res://assets/shaders/noir.gdshader")
-var _fall_t := 8.0
+var fall_t := 8.0
 var _towers: Array[CityFall] = []
 
 
@@ -513,7 +522,7 @@ func noir_glitch(secs := 0.3, power := 1.0) -> void:
 
 
 ## Jefe final: Evil Ad (ya ha llegado en la cinemática) / Final boss: Evil Ad (he already arrived in the cutscene)
-var _evil: EvilAd = null
+var evil_boss: EvilAd = null
 
 
 ## Un fogonazo de color en toda la pantalla / A flash of colour over the whole screen
@@ -660,25 +669,25 @@ func _recycle_far_enemies() -> void:
 			if not _blocked(p, 40.0):
 				e.position = p
 
-func _unhandled_input(event: InputEvent) -> void:
+func _unhandled_input(ev: InputEvent) -> void:
 	if GameState.god_mode and running and _level_screen == null and _overlay == null \
-			and event is InputEventKey and event.pressed and not event.echo:
-		if _god_key(event.physical_keycode):
+			and ev is InputEventKey and ev.pressed and not ev.echo:
+		if _god_key(ev.physical_keycode):
 			get_viewport().set_input_as_handled()
 			return
 	# Con mando: el botón Select cambia la invulnerabilidad del modo Dios
 	# With a gamepad: the Select button toggles god mode invulnerability
-	if GameState.god_mode and running and event is InputEventJoypadButton and event.pressed \
-			and event.button_index == JOY_BUTTON_BACK:
+	if GameState.god_mode and running and ev is InputEventJoypadButton and ev.pressed \
+			and ev.button_index == JOY_BUTTON_BACK:
 		_god_key(KEY_F)
 		get_viewport().set_input_as_handled()
 		return
 	# Antes de empezar: aceptar o interactuar acelera el despertar o la llegada
 	# Before it starts: accept or interact speeds up the wake-up or the arrival
-	if not running and (event.is_action_pressed("ui_accept") or event.is_action_pressed("interact")) and _cinematics.hurry():
+	if not running and (ev.is_action_pressed("ui_accept") or ev.is_action_pressed("interact")) and _cinematics.hurry():
 		get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed("pause") and running and _overlay == null and _level_screen == null and _modal == null:
+	if ev.is_action_pressed("pause") and running and _overlay == null and _level_screen == null and _modal == null:
 		get_viewport().set_input_as_handled()
 		_open_pause()
 
@@ -1119,6 +1128,16 @@ func collect_shards(n: int) -> void:
 
 ## Muestra las subidas de nivel pendientes una a una y luego sigue con "then"
 ## Shows pending level-ups one by one, then carries on with "then"
+const AMBIENCE_DB := -13.0
+
+
+## Qué fondo de ambiente suena en cada sitio / Which ambience bed plays where
+static func ambience_for(d: int, act_n: int) -> String:
+	if d >= 20:
+		return "amb_rain"
+	return ["", "amb_bedroom", "amb_living", "amb_school", "amb_city"][clampi(act_n, 0, 4)]
+
+
 func _resolve_level_ups(then: Callable) -> void:
 	if GameState.pending_ups <= 0 or not player.alive:
 		if then.is_valid():

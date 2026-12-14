@@ -50,7 +50,7 @@ var _ball: Prop
 var _silly: Prop
 var _silly_chair: Prop
 var _motes: Array[Vector4] = []
-var _statues: Array[Control] = []
+var museum_statues: Array[Control] = []
 var _wardrobe: HubWardrobe
 var _museum: HubMuseum
 var _stones: Array[Vector4] = []
@@ -921,16 +921,16 @@ func _tick_pinche() -> void:
 		if s["id"] == "pinche":
 			s["pos"] = at
 
-func _flames(ci: CanvasItem, at: Vector2, size: float, seed_x: float) -> void:
-	ci.draw_texture_rect(DreamBackground.soft_texture(), Rect2(at - Vector2(26, 32) * size, Vector2(52, 44) * size), false, Color("ff9a3a", 0.3))
+func _flames(ci: CanvasItem, at: Vector2, fsize: float, seed_x: float) -> void:
+	ci.draw_texture_rect(DreamBackground.soft_texture(), Rect2(at - Vector2(26, 32) * fsize, Vector2(52, 44) * fsize), false, Color("ff9a3a", 0.3))
 	for j in 4:
-		var h := (10.0 + 6.0 * sin(_t * 11.0 + j * 1.7 + seed_x)) * size
-		var x := at.x + (-6 + j * 4) * size
-		ci.draw_colored_polygon(PackedVector2Array([Vector2(x - 3 * size, at.y), Vector2(x, at.y - h), Vector2(x + 3 * size, at.y)]), Color("ff7a2a"))
-		ci.draw_colored_polygon(PackedVector2Array([Vector2(x - 1.5 * size, at.y), Vector2(x, at.y - h * 0.55), Vector2(x + 1.5 * size, at.y)]), Color("ffe08a"))
+		var h := (10.0 + 6.0 * sin(_t * 11.0 + j * 1.7 + seed_x)) * fsize
+		var x := at.x + (-6 + j * 4) * fsize
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(x - 3 * fsize, at.y), Vector2(x, at.y - h), Vector2(x + 3 * fsize, at.y)]), Color("ff7a2a"))
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(x - 1.5 * fsize, at.y), Vector2(x, at.y - h * 0.55), Vector2(x + 1.5 * fsize, at.y)]), Color("ffe08a"))
 	# Humo que sube / Rising smoke
 	var ph := fmod(_t * 0.5 + seed_x * 0.01, 1.0)
-	ci.draw_circle(at + Vector2(sin(ph * 6.0) * 3.0, -18.0 * size - ph * 30.0), (3.0 + ph * 5.0) * size, Color(0.25, 0.22, 0.3, 0.35 * (1.0 - ph)))
+	ci.draw_circle(at + Vector2(sin(ph * 6.0) * 3.0, -18.0 * fsize - ph * 30.0), (3.0 + ph * 5.0) * fsize, Color(0.25, 0.22, 0.3, 0.35 * (1.0 - ph)))
 
 # --- Charo: teje en su sillón / knits in her armchair ---
 
@@ -1035,7 +1035,7 @@ func _build_lilkey() -> void:
 			var side := (to - from).orthogonal().normalized() * 14.0
 			ci.draw_colored_polygon(PackedVector2Array([from, to + side, to - side]), col))
 
-# --- D. Lynx: en su plató, entre telones rojos, con la cámara y los focos / on his film set, between red curtains, with the camera and the lights ---
+# --- D. Lyps: en su plató, entre telones rojos, con la cámara y los focos / on his film set, between red curtains, with the camera and the lights ---
 
 func _build_lynx() -> void:
 	var c := _isle_pos("lynx")
@@ -1607,7 +1607,7 @@ func _check_zone() -> void:
 			break
 	if here != "" and here != _zone:
 		_zone = here
-		call_deferred("emit_signal", "zone_entered", here)
+		zone_entered.emit.call_deferred(here)
 
 # --- Dibujo / Drawing ---
 
@@ -1631,25 +1631,26 @@ func draw_ground(ci: CanvasItem) -> void:
 		var r: Vector2 = d["r"]
 		var c: Vector2 = d["pos"] + Vector2(0, r.y * 0.9)
 		ci.draw_texture_rect(soft, Rect2(c - r * 1.5, r * 3.0), false, Color(d["aura"], 0.13 + 0.03 * sin(_t * 0.8 + c.x)))
+	# Hilo de luz que une las piedras de cada puente / Thread of light joining each bridge's stones
+	for b in _bridges:
+		ci.draw_line(Vector2(b["from"]) + Vector2(0, 2), Vector2(b["to"]) + Vector2(0, 2), Color(b["aura"], 0.18), 1.0)
+	# Islas y piedras de los puentes, de atrás adelante: una piedra que está más al fondo que el centro
+	# de una isla va detrás de ella (el borde trasero la tapa) y delante de las que tiene detrás.
+	# Islands and bridge stones, back to front: a stone further back than an island's centre goes
+	# behind it (its back rim covers it) and in front of the islands behind it.
+	var si := 0
 	for id in _isles:
 		var d: Dictionary = HubLayout.ISLES[id]
-		var tex := Sprites.tex("hub_isle_" + id)
-		var bob := roundf(sin(_t * 0.6 + float(id.length())) * 0.0)
-		ci.draw_texture(tex, d["pos"] + d["offset"] + Vector2(0, bob))
+		var iy: float = Vector2(d["pos"]).y
+		while si < _stones.size() and _stones[si].y < iy:
+			_draw_stone(ci, _stones[si])
+			si += 1
+		ci.draw_texture(Sprites.tex("hub_isle_" + id), d["pos"] + d["offset"])
+	while si < _stones.size():
+		_draw_stone(ci, _stones[si])
+		si += 1
 	for fp in floor_painters:
 		fp.call(ci)
-	# Puentes: piedras que flotan y un hilo de luz / Bridges: floating stones and a thread of light
-	for b in _bridges:
-		var col: Color = b["aura"]
-		var a0: Vector2 = b["from"]
-		var a1: Vector2 = b["to"]
-		# Hilo de luz que une las piedras / Thread of light joining the stones
-		ci.draw_line(a0 + Vector2(0, 2), a1 + Vector2(0, 2), Color(col, 0.18), 1.0)
-	# Todas las piedras de todos los puentes, de atrás adelante / Every stone of every bridge, back to front
-	for s in _stones:
-		var bob := roundf(sin(_t * 1.5 + s.w) * 1.2)
-		var tex := Sprites.tex("hub_step_%d" % int(s.z))
-		ci.draw_texture(tex, (Vector2(s.x, s.y) - Vector2(tex.get_width() / 2.0, 4.0) + Vector2(0, bob)).round())
 	for b in _bridges:
 		var col: Color = b["aura"]
 		var a0: Vector2 = b["from"]
@@ -1659,6 +1660,11 @@ func draw_ground(ci: CanvasItem) -> void:
 		var sp := a0.lerp(a1, ph) + Vector2(0, -4)
 		ci.draw_texture_rect(soft, Rect2(sp - Vector2(8, 8), Vector2(16, 16)), false, Color(col, 0.55))
 		ci.draw_rect(Rect2(sp.round(), Vector2(1, 1)), Color(1, 1, 1, 0.9))
+
+func _draw_stone(ci: CanvasItem, s: Vector4) -> void:
+	var bob := roundf(sin(_t * 1.5 + s.w) * 1.2)
+	var tex := Sprites.tex("hub_step_%d" % int(s.z))
+	ci.draw_texture(tex, (Vector2(s.x, s.y) - Vector2(tex.get_width() / 2.0, 4.0) + Vector2(0, bob)).round())
 
 ## Polvo de estrellas que flota y titila / Floating, twinkling stardust
 func draw_motes(ci: CanvasItem) -> void:

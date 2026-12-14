@@ -62,7 +62,6 @@ static func fountain(ci: CanvasItem, room: Act4Room) -> void:
 	var rx := Act4Room.FOUNTAIN.size.x * 0.5 - 6.0
 	var ry := Act4Room.FOUNTAIN.size.y * 0.5 - 20.0
 	var stone := room.look("plinth").lerp(Color("d8d4e4"), 0.5)
-	var acc := room.look("accent")
 	var water := room.water_color()
 	# Sombra, borde del pilón (con su cara frontal) y agua / Shadow, basin rim (with its front face) and water
 	ci.draw_colored_polygon(room._ellipse(c + Vector2(14, 34), Vector2(rx + 10, ry + 8)), Color(0, 0, 0, 0.22))
@@ -106,6 +105,27 @@ static func fountain(ci: CanvasItem, room: Act4Room) -> void:
 
 ## Alcantarillas abiertas: la tapa a un lado y el vacío del sueño dentro
 ## Open manholes: the cover to one side and the dream void inside
+## Donde llueve, las gotas abren ondas en los charcos del suelo (los tejados las tapan)
+## Where it rains, drops open ripples in the puddles on the ground (rooftops cover them)
+const RIPPLES := 70
+const RIPPLE_LIFE := 0.9
+
+static func ripples(ci: CanvasItem, room: Act4Room) -> void:
+	var view := room._view_canvas()
+	for i in RIPPLES:
+		var t := room._t + float(i) * RIPPLE_LIFE / RIPPLES * 3.1
+		var cyc := floori(t / RIPPLE_LIFE)
+		var k := fposmod(t, RIPPLE_LIFE) / RIPPLE_LIFE
+		var h := hash(Vector2i(i, cyc))
+		var p := view.position + Vector2(float(h % 10007) / 10007.0 * view.size.x, float((h / 10007) % 10009) / 10009.0 * view.size.y)
+		var a := (1.0 - k) * 0.55
+		var pts := room._ellipse(p, Vector2(4.0 + 26.0 * k, 2.0 + 9.0 * k))
+		pts.append(pts[0])
+		ci.draw_polyline(pts, Color(0.86, 0.88, 0.96, a), 2.0)
+		if k < 0.25:
+			ci.draw_circle(p, 2.0, Color(0.9, 0.92, 1.0, 0.5 * (1.0 - k * 4.0)))
+
+
 static func holes(ci: CanvasItem, room: Act4Room) -> void:
 	for i in room._open:
 		var h := room._holes[i]

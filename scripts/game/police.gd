@@ -122,7 +122,8 @@ func _exit_tree() -> void:
 
 
 func _shot_from() -> Vector2:
-	return global_position + Vector2(54 * _facing, -74)
+	var dir := _aim_dir if _aim_dir != Vector2.ZERO else Vector2(_facing, 0.0)
+	return global_position + Vector2(SHOULDER.x * _facing, SHOULDER.y) + dir * MUZZLE.x
 
 
 func _fire() -> void:
@@ -153,15 +154,50 @@ func _draw() -> void:
 	super._draw()
 
 
+## Hombro (pivote del fusil) y largo hasta la boca del cañón / Shoulder (rifle pivot) and length to the muzzle
+const SHOULDER := Vector2(8, -84)
+const MUZZLE := Vector2(58, -1)
+const HIPS: Array[float] = [-7.0, 7.0]
+
+
+## Ángulo del fusil en el espacio del policía (ya volteado): apunta al jugador al apuntar y
+## disparar; si no, lo lleva bajo, listo / The rifle's angle in the officer's (already flipped)
+## space: aims at the player while aiming and firing; otherwise it's held low, at the ready
+func _gun_angle() -> float:
+	if _aim_dir != Vector2.ZERO:
+		return atan2(_aim_dir.y, absf(_aim_dir.x))
+	return 0.5 + sin(_t * 1.6 + _phase) * 0.05
+
+
 func _draw_body(offset: Vector2, tint: Color, a: float) -> void:
 	var lift := -200.0 * _drop * _drop
-	draw_set_transform(offset + Vector2(0, lift), 0.0, Vector2(_facing, 1.0))
-	draw_colored_polygon(_ellipse(Vector2(0, -lift), Vector2(22, 6)), Color(0.05, 0.02, 0.15, 0.4 * a))
 	var mod := Sprites.flash_color(_flash * 0.6, a) * tint
-	Sprites.draw(self, "police_" + style, mod, Vector2(0, -sin(_t * 8.0 + _phase) * 1.5 if _burst_left == 0 else 0.0))
-	# Fogonazo del fusil / Muzzle flash
+	var base := Transform2D(0.0, Vector2(_facing, 1.0), 0.0, offset + Vector2(0, lift))
+	draw_set_transform_matrix(base)
+	draw_colored_polygon(_ellipse(Vector2(0, -lift), Vector2(22, 6)), Color(0.05, 0.02, 0.15, 0.4 * a))
+	# Piernas que se balancean al andar (colgando, juntas, si baja por la cuerda)
+	# Legs that swing as it walks (hanging together while coming down the rope)
+	var walk := clampf(_walk_vel.length() / 60.0, 0.0, 1.0) if _drop <= 0.0 else 0.0
+	for i in 2:
+		var sw := sin(_step_ph * 1.1 + PI * i) * 0.45 * walk
+		draw_set_transform_matrix(base * Transform2D(sw, Vector2(HIPS[i], -54.0 - absf(sin(_step_ph * 1.1)) * 2.0 * walk)))
+		Sprites.draw(self, "police_%s_leg" % style, mod)
+	# Cuerpo con un leve balanceo al andar y respiración quieto / Body with a slight bob walking and breathing standing still
+	var bob := -absf(sin(_step_ph * 1.1)) * 3.0 * walk - sin(_t * 2.0 + _phase) * 0.8 * (1.0 - walk)
+	draw_set_transform_matrix(base * Transform2D(0.0, Vector2(0, bob)))
+	Sprites.draw(self, "police_%s_body" % style, mod)
+	# Fusil: apunta de verdad y retrocede con cada bala / Rifle: really aims and kicks back with each bullet
+	var ang := _gun_angle()
+	var kick := 0.0
 	if _burst_left > 0 and _burst_t > BURST_GAP * 0.5:
-		draw_circle(Vector2(56, -76), 7.0, Color("ffe08a", a))
+		kick = 5.0
+	var gun := base * Transform2D(0.0, SHOULDER + Vector2(0, bob)) * Transform2D(ang - kick * 0.02, Vector2(-kick, 0))
+	draw_set_transform_matrix(gun)
+	Sprites.draw(self, "police_%s_gun" % style, mod)
+	# Fogonazo en la boca del cañón / Muzzle flash
+	if kick > 0.0:
+		draw_circle(MUZZLE + Vector2(6, 0), 7.0, Color("ffe08a", a))
+		draw_colored_polygon(PackedVector2Array([MUZZLE + Vector2(2, -6), MUZZLE + Vector2(22, 0), MUZZLE + Vector2(2, 6)]), Color(1.0, 0.95, 0.7, a))
 	draw_set_transform(Vector2.ZERO)
 
 

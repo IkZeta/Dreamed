@@ -284,6 +284,7 @@ func _draw() -> void:
 		var off := Vector2(i * PERIOD, 0)
 		_draw_piece("hall_floor", off)
 		_draw_piece("hall_wall_%d" % posmod(i, 3), off)
+	_draw_floor_shine(k)
 	# Dibujos de los logros del Acto 3, repetidos en cada tramo de su tipo de pared
 	# Act 3 achievement drawings, repeated on every piece of their wall type
 	for i: int in pieces:
@@ -371,9 +372,9 @@ func _draw_live() -> void:
 		var h := list[i]
 		var c := h.get_center()
 		var rr := h.size / 2.0
-		var seed := float(i) + floorf(h.position.x / PERIOD) * 3.0
+		var hseed := float(i) + floorf(h.position.x / PERIOD) * 3.0
 		for kk in 7:
-			var sp := c + Vector2(sin(kk * 2.3 + seed) * rr.x * 0.6, cos(kk * 1.7 + seed) * rr.y * 0.5)
+			var sp := c + Vector2(sin(kk * 2.3 + hseed) * rr.x * 0.6, cos(kk * 1.7 + hseed) * rr.y * 0.5)
 			ci.draw_rect(Rect2(sp - Vector2(1.5, 1.5), Vector2(3, 3)), Color(UITheme.BONE, 0.4 + 0.4 * sin(_t * 2.0 + kk)))
 	var wl := wall_holes_list()
 	for i in wall_hole_count():
@@ -471,6 +472,37 @@ func _draw_piece(sprite: String, off: Vector2) -> void:
 	draw_texture_rect(Sprites.tex(sprite), r.grow_individual(4, 0, 4, 0), false, DUSK)
 
 
+## Suelo encerado: la pared se refleja debajo, cada vez más tenue, y los fluorescentes dejan
+## charcos de luz / Waxed floor: the wall is mirrored below it, fainter and fainter, and the strip
+## lights leave pools of light
+const SHINE_STRIPS := 12
+const SHINE_H := 11.0
+const SHINE_ALPHA := 0.34
+const LIGHT_POOLS: Array[float] = [230.0, 710.0, 1190.0, 1670.0]
+
+func _draw_floor_shine(k: int) -> void:
+	for i in range(k - 1, k + 2):
+		var sprite := "hall_wall_%d" % posmod(i, 3)
+		var tex := Sprites.tex(sprite)
+		var r: Rect2 = SpriteRects.RECTS[sprite]
+		var sy := tex.get_height() / r.size.y
+		var x0 := r.position.x + i * PERIOD
+		# Espejo en y = WALL_BOTTOM / Mirror at y = WALL_BOTTOM
+		draw_set_transform(Vector2(0, WALL_BOTTOM * 2.0), 0.0, Vector2(1, -1))
+		for j in SHINE_STRIPS:
+			var y1 := WALL_BOTTOM - j * SHINE_H
+			var y0 := y1 - SHINE_H
+			var a := SHINE_ALPHA * pow(1.0 - float(j) / SHINE_STRIPS, 1.6)
+			var src := Rect2(0, (y0 - r.position.y) * sy, tex.get_width(), SHINE_H * sy)
+			draw_texture_rect_region(tex, Rect2(x0, y0, r.size.x, SHINE_H), src, Color(DUSK, a))
+		draw_set_transform(Vector2.ZERO)
+		var soft := DreamBackground.soft_texture()
+		for lx in LIGHT_POOLS:
+			var c := Vector2(lx + i * PERIOD, WALL_BOTTOM + 120.0)
+			draw_texture_rect(soft, Rect2(c - Vector2(190, 70), Vector2(380, 140)), false, Color(1.0, 0.96, 0.84, 0.22))
+			draw_texture_rect(soft, Rect2(c - Vector2(90, 26), Vector2(180, 52)), false, Color(1.0, 0.98, 0.9, 0.16))
+
+
 ## El pasillo flota en el cielo: canto del suelo y del techo a lo largo
 ## The hallway floats in the sky: floor and ceiling edges all along
 func _draw_edges(k: int) -> void:
@@ -492,12 +524,12 @@ func _draw_holes() -> void:
 		var h := list[i]
 		var c := h.get_center()
 		var rr := h.size / 2.0
-		var seed := float(i) + floorf(h.position.x / PERIOD) * 3.0
+		var hseed := float(i) + floorf(h.position.x / PERIOD) * 3.0
 		var rim := PackedVector2Array()
 		var inner := PackedVector2Array()
 		for kk in 28:
 			var a := TAU * kk / 28.0
-			var jag := 1.0 + 0.12 * sin(a * 5.0 + seed * 2.0) + 0.06 * sin(a * 11.0 + seed)
+			var jag := 1.0 + 0.12 * sin(a * 5.0 + hseed * 2.0) + 0.06 * sin(a * 11.0 + hseed)
 			rim.append(c + Vector2(cos(a) * rr.x, sin(a) * rr.y) * (jag + 0.12))
 			inner.append(c + Vector2(cos(a) * rr.x, sin(a) * rr.y) * jag)
 		draw_colored_polygon(rim, Color("8f8872"))
@@ -505,7 +537,7 @@ func _draw_holes() -> void:
 		draw_texture_rect(DreamBackground.soft_texture(), Rect2(c - rr * 0.8, rr * 1.6), false, Color("5b4bc4", 0.35))
 		# Trozos de baldosa / Bits of tile
 		for kk in 6:
-			var a := TAU * kk / 6.0 + seed
+			var a := TAU * kk / 6.0 + hseed
 			var p0 := c + Vector2(cos(a) * rr.x, sin(a) * rr.y)
 			draw_rect(Rect2(p0 + Vector2(cos(a) * 8.0, sin(a) * 4.0) - Vector2(5, 3), Vector2(10, 6)), Color("bdb49a"))
 

@@ -53,7 +53,7 @@ static func build(room: Act4Room, run_node: Node) -> Array[Node2D]:
 		bl.style = room.style
 		bl.rect = Rect2(Vector2(b[0], b[1]) * Act4Room.T, Vector2(b[2], b[3]) * Act4Room.T)
 		bl.kind = b[4]
-		bl.seed = i
+		bl.variant_seed = i
 		bl.position = Bedroom.to_world(Vector2(bl.rect.position.x, bl.rect.end.y))
 		out.append(bl)
 		# Delante de cada edificio: jardineras en las esquinas y una papelera o máquina junto a la puerta
@@ -110,15 +110,15 @@ static func build(room: Act4Room, run_node: Node) -> Array[Node2D]:
 ## Empty if there are none.
 static func lamp_pair(room: Act4Room, near: Vector2) -> Array:
 	# Todo en coordenadas del plano; se pasa al mundo al final / All in map coordinates; converted to the world at the end
-	if room._lamps.is_empty():
+	if room.lamp_spots.is_empty():
 		for r in CityLayout.ROWS:
 			for c in CityLayout.COLS:
 				if CityLayout.MAP[r][c] == "l":
-					room._lamps.append((Vector2(c, r) + Vector2(0.5, 0.9)) * Act4Room.T)
+					room.lamp_spots.append((Vector2(c, r) + Vector2(0.5, 0.9)) * Act4Room.T)
 	var here := (near - Bedroom.OFFSET) / Bedroom.S
 	var reach := 800.0 / Bedroom.S
 	var a := Vector2.INF
-	for p: Vector2 in room._lamps:
+	for p: Vector2 in room.lamp_spots:
 		if p.distance_to(here) < reach and (a == Vector2.INF or p.distance_to(here) < a.distance_to(here)):
 			a = p
 	if a == Vector2.INF:
@@ -126,7 +126,7 @@ static func lamp_pair(room: Act4Room, near: Vector2) -> Array:
 	# Que cruce la calle: otra farola o, si no hay, el bordillo de enfrente; y que pase por asfalto
 	# It must cross the street: another lamp or, failing that, the far kerb; and go over asphalt
 	var cands: Array = []
-	for p: Vector2 in room._lamps:
+	for p: Vector2 in room.lamp_spots:
 		if p.distance_to(a) > Act4Room.T * 1.8 and p.distance_to(a) < Act4Room.T * 5.8:
 			cands.append(p)
 	for off: Vector2 in [Vector2(0, 4), Vector2(0, -4), Vector2(0, 5), Vector2(0, -5), Vector2(4, 0), Vector2(-4, 0)]:

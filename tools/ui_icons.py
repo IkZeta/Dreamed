@@ -263,10 +263,10 @@ def wares(ms):
 
 def fx(ms):
     """Piezas pequeñas del mundo que antes se dibujaban con rectángulos: el altavoz de Lil Key, la
-    claqueta de los actores de D. Lynx, las teles del anuncio de Mr. Ad y los símbolos de los
+    claqueta de los actores de D. Lyps, las teles del anuncio de Mr. Ad y los símbolos de los
     élites (modo daltónico). Van a la escala de los enemigos.
     Small world pieces that used to be drawn with rectangles: Lil Key's speaker, the clapperboard of
-    D. Lynx's actors, the TVs of Mr. Ad's advert and the elite symbols (colourblind mode). They use
+    D. Lyps's actors, the TVs of Mr. Ad's advert and the elite symbols (colourblind mode). They use
     the enemies' scale."""
     mix, dark, ellipse_d, star_d = ms.mix, ms.dark, ms.ellipse_d, ms.star_d
 

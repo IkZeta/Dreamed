@@ -34,9 +34,9 @@ func _draw() -> void:
 	# Rayos que giran despacio / Slowly turning rays
 	for i in 8:
 		var a := _t * 0.8 + i * TAU / 8.0
-		var len := r * (1.1 + 0.25 * sin(_t * 5.0 + i))
+		var ray_len := r * (1.1 + 0.25 * sin(_t * 5.0 + i))
 		var d := Vector2(cos(a), sin(a))
-		draw_line(d * r * 0.25, d * len, Color(GOLD if i % 2 == 0 else COL, 0.55 * power), 3.0)
+		draw_line(d * r * 0.25, d * ray_len, Color(GOLD if i % 2 == 0 else COL, 0.55 * power), 3.0)
 	# Motas que suben / Rising motes
 	for i in 10:
 		var ph := fmod(_t * 0.7 + i * 0.137, 1.0)

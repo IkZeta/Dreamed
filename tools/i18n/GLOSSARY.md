@@ -9,7 +9,7 @@ Translations live in `tools/i18n/<code>.json` and are turned into `scripts/autol
 with `python3 tools/i18n_build.py`. Anything missing in a language shows in English.
 
 ## Nombres que no se traducen / Names that stay as they are
-Kroker, Foox, Svinho, Stolk, Silly, Doc, Luna, Magnus, SuperK, Lil Key, D. Lynx, Mr. Ad,
+Kroker, Foox, Svinho, Stolk, Silly, Doc, Luna, Magnus, SuperK, Lil Key, D. Lyps, Mr. Ad,
 Evil Ad, Botcher. En chino también se dejan en letras latinas. / In Chinese they also stay in Latin letters.
 
 | es | en | pt | fr | ca | zh |

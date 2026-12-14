@@ -37,7 +37,12 @@ func _init() -> void:
 	_cam = Camera2D.new()
 	_cam.ignore_rotation = false
 	_vp.add_child(_cam)
-	_cam.make_current()
+	# Si aún no está en el árbol, se hace actual al entrar (llamarlo antes da error)
+	# If it isn't in the tree yet, it becomes current on entering (calling it earlier errors)
+	if _cam.is_inside_tree():
+		_cam.make_current()
+	else:
+		_cam.tree_entered.connect(_cam.make_current, CONNECT_ONE_SHOT)
 	texture = _vp.get_texture()
 
 

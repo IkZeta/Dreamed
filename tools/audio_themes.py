@@ -620,10 +620,10 @@ def twang(freq: float, dur: float = 2.5, amp: float = 0.12) -> np.ndarray:
 
 
 def lynx_theme() -> np.ndarray:
-    """D. Lynx: jazz lento y raro en Re menor, como un club vacío a las tres de la mañana. Un pad
+    """D. Lyps: jazz lento y raro en Re menor, como un club vacío a las tres de la mañana. Un pad
     oscuro que respira, contrabajo que pisa poco, escobillas casi sin tocar, vibráfono con trémolo y
     una guitarra eléctrica con mucho eco que canta despacio. Un acorde se tuerce a mitad de vuelta.
-    D. Lynx: slow, strange jazz in D minor, like an empty club at three in the morning. A dark pad
+    D. Lyps: slow, strange jazz in D minor, like an empty club at three in the morning. A dark pad
     that breathes, a sparse double bass, barely-there brushes, a tremolo vibraphone and a
     heavily-echoed electric guitar singing slowly. One chord bends halfway through the loop."""
     beat = 60.0 / 62
@@ -1274,7 +1274,28 @@ def sfx_parry():
     return x
 
 
-SFX = {"hit": (sfx_hit, 0.4, 0.1), "parry": (sfx_parry, 0.42, 0.25), "swing": (sfx_swing, 0.42, 0.1), "hurt": (sfx_hurt, 0.52, 0.12),
+def sfx_hit_b():
+    """Variante del golpe: más grave y blanda, como contra tela / Hit variant: lower and softer, like into cloth."""
+    return mix(bar(RNG.uniform(200, 240), 0.26, 0.4, "wood", 0.5), thump(90, 0.2, 0.42, 12),
+               lp(noise(0.06), 1800) * np.exp(-t_axis(0.06) * 60) * 0.3)
+
+
+def sfx_hit_c():
+    """Variante del golpe: más seca y aguda, con un chasquido / Hit variant: drier and higher, with a snap."""
+    return mix(bar(RNG.uniform(340, 400), 0.22, 0.4, "wood", 0.85), thump(130, 0.14, 0.3, 16),
+               hp(noise(0.03), 3200) * np.exp(-t_axis(0.03) * 110) * 0.3)
+
+
+def sfx_swing_b():
+    """Variante del zumbido, al revés y un poco más corta / Swish variant, the other way round and a bit shorter."""
+    x = sfx_swing()
+    x = x[::-1].copy() if x.ndim == 1 else x[::-1, ::-1].copy()
+    n = len(x)
+    k = int(n * 0.85)
+    return x[n - k:] * np.linspace(0.4, 1.0, k)[:, None] if x.ndim == 2 else x[n - k:] * np.linspace(0.4, 1.0, k)
+
+
+SFX = {"hit": (sfx_hit, 0.4, 0.1), "hit_b": (sfx_hit_b, 0.4, 0.1), "hit_c": (sfx_hit_c, 0.38, 0.1), "swing_b": (sfx_swing_b, 0.42, 0.1), "parry": (sfx_parry, 0.42, 0.25), "swing": (sfx_swing, 0.42, 0.1), "hurt": (sfx_hurt, 0.52, 0.12),
        "pickup": (sfx_pickup, 0.4, 0.3), "ui_hover": (sfx_hover, 0.16, 0.1), "ui_click": (sfx_click, 0.24, 0.1),
        "foox_die": (sfx_foox_die, 0.38, 0.3), "win": (sfx_win, 0.5, 0.35), "lose": (sfx_lose, 0.5, 0.35),
        "chime": (sfx_chime, 0.35, 0.25)}

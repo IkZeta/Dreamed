@@ -82,7 +82,7 @@ ISLES = {
     # SuperK, high up, next to Magnus; Lil Key, far left, next to Svinho and Stolk
     "superk": dict(pos=(300, -720), r=(165, 100), aura="#b48cff", seed=13, floor="roof", inset=(125, 70, 0, 4)),
     "lilkey": dict(pos=(-1090, 85), r=(165, 100), aura="#ff6a8a", seed=14, floor="stage", inset=(125, 68, 0, 4)),
-    # D. Lynx, a la derecha del todo, junto a Doc y Mr. Ad: su plató / D. Lynx, far right, next to Doc and Mr. Ad: his film set
+    # D. Lyps, a la derecha del todo, junto a Doc y Mr. Ad: su plató / D. Lyps, far right, next to Doc and Mr. Ad: his film set
     "lynx": dict(pos=(1090, 85), r=(170, 102), aura="#e0303a", seed=15, floor="zigzag", inset=(128, 70, 0, 4)),
     "luna": dict(pos=(20, -1040), r=(170, 102), aura="#c9d4ff", seed=16, floor="moon", inset=(130, 72, 0, 4)),
 }
@@ -448,8 +448,8 @@ def floor_stage(lx, ly, rng, irx, iry):
 
 
 def floor_zigzag(lx, ly, rng, irx, iry):
-    """Plató de D. Lynx: suelo en zigzag blanco y negro, con un foco cálido en el centro
-    D. Lynx's film set: a black-and-white zigzag floor, with a warm spotlight in the middle"""
+    """Plató de D. Lyps: suelo en zigzag blanco y negro, con un foco cálido en el centro
+    D. Lyps's film set: a black-and-white zigzag floor, with a warm spotlight in the middle"""
     A, B = night("#2a2830"), night("#d8d4cc")
     band = ((ly + 400) // 10).astype(int)
     zig = np.abs(((lx + 400) % 24) - 12)

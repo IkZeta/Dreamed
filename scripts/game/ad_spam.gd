@@ -128,7 +128,6 @@ class AdWindow extends Control:
 	var closing := false
 	var _t := 0.0
 	var _shake := 0.0
-	var _pop := 0.0
 
 	func _ready() -> void:
 		pivot_offset = size / 2.0

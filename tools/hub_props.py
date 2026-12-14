@@ -338,7 +338,7 @@ def build(ms):
         b += R(x - 3, -68, 6, 6, BK) + E(x, -62, 2.4, 1.6, ng(c, 0.05), stroke=False, rim=0)
     put("hub_truss", -16, -76, 32, 78, b)
 
-    # --- D. Lynx: plató de cine / film set ---
+    # --- D. Lyps: plató de cine / film set ---
     RED, RED_D = ng("#b8283a"), ng("#8a1828")
     # Telón rojo con pliegues / Red curtain with folds
     b = R(-30, -80, 60, 80, RED)

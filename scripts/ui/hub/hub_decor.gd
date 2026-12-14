@@ -52,7 +52,7 @@ func _place(id: String, rel: Vector2, block: Vector2, painter: Callable) -> HubW
 	return null
 
 
-func _fits(id: String, p: Vector2, block: Vector2, poly: PackedVector2Array) -> bool:
+func _fits(_id: String, p: Vector2, block: Vector2, poly: PackedVector2Array) -> bool:
 	var r := maxf(block.x, 6.0)
 	for k: Vector2 in [Vector2(-r, 0), Vector2(r, 0), Vector2(0, -block.y - 2.0), Vector2(0, block.y + 2.0)]:
 		if not Geometry2D.is_point_in_polygon(p + k, poly):
@@ -308,18 +308,18 @@ func _superk() -> void:
 			for it: Array in items:
 				var u: float = it[0]
 				var top: Vector2 = (f.lerp(mid, u * 2.0) if u < 0.5 else mid.lerp(e, (u - 0.5) * 2.0))
-				var len: float = it[2]
+				var rlen: float = it[2]
 				var col := Color(it[1])
 				var wv := sin(t.call() * 3.0 + u * 9.0) * 2.5
-				var poly := PackedVector2Array([top + Vector2(-5, 0), top + Vector2(5, 0), top + Vector2(6 + wv, len), top + Vector2(-6 + wv * 0.7, len)])
+				var poly := PackedVector2Array([top + Vector2(-5, 0), top + Vector2(5, 0), top + Vector2(6 + wv, rlen), top + Vector2(-6 + wv * 0.7, rlen)])
 				var outl := PackedVector2Array()
 				for q in poly:
-					outl.append(q + (q - (top + Vector2(0, len / 2.0))).normalized() * 1.2)
+					outl.append(q + (q - (top + Vector2(0, rlen / 2.0))).normalized() * 1.2)
 				ci.draw_colored_polygon(outl, INK)
 				ci.draw_colored_polygon(poly, col)
-				if len > 15.0 and it[1] == "7a4ad6":
-					ci.draw_circle(top + Vector2(wv * 0.4, len * 0.45), 3.2, Color("f2c94c"))
-					_text(ci, top + Vector2(wv * 0.4 - 2.2, len * 0.45 + 2.5), "K", Color("7a4ad6"), 7)
+				if rlen > 15.0 and it[1] == "7a4ad6":
+					ci.draw_circle(top + Vector2(wv * 0.4, rlen * 0.45), 3.2, Color("f2c94c"))
+					_text(ci, top + Vector2(wv * 0.4 - 2.2, rlen * 0.45 + 2.5), "K", Color("7a4ad6"), 7)
 				ci.draw_rect(Rect2(top + Vector2(-1, -1.5), Vector2(2, 3)), Color("f6d993")))
 	# Tumbona con el periódico del día / Sun lounger with today's paper
 	_place("superk", Vector2(-56, 44), Vector2(16, 4), func(ci: CanvasItem) -> void:

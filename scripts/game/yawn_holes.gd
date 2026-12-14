@@ -180,11 +180,11 @@ func _draw() -> void:
 		var k := _open_k(h)
 		if k <= 0.0:
 			continue
-		var ease := k * k * (3.0 - 2.0 * k)
+		var eased := k * k * (3.0 - 2.0 * k)
 		var c: Vector2 = h["c"]
 		var s: float = h["seed"]
 		# Se abre como una boca: primero a lo ancho, luego a lo alto / Opens like a mouth: wide first, then tall
-		var rr := Vector2(HALF.x * (0.35 + 0.65 * ease), HALF.y * ease * ease)
+		var rr := Vector2(HALF.x * (0.35 + 0.65 * eased), HALF.y * eased * eased)
 		if rr.y < 1.5:
 			continue
 		var rim := PackedVector2Array()
@@ -199,7 +199,7 @@ func _draw() -> void:
 		draw_texture_rect(DreamBackground.soft_texture(), Rect2(c - rr * 0.8, rr * 1.6), false, Color("5b4bc4", 0.35))
 		for i in 6:
 			var sp := c + Vector2(sin(i * 2.3 + s) * rr.x * 0.6, cos(i * 1.7 + s) * rr.y * 0.5)
-			draw_circle(sp, 1.6, Color(UITheme.BONE, (0.4 + 0.4 * sin(_t * 2.0 + i)) * ease))
+			draw_circle(sp, 1.6, Color(UITheme.BONE, (0.4 + 0.4 * sin(_t * 2.0 + i)) * eased))
 		# Mientras aspira, motas de polvo que entran / While it breathes in, motes of dust flowing in
 		var t: float = h["t"]
 		if t > INHALE.x and t < INHALE.y:
@@ -213,4 +213,4 @@ func _draw() -> void:
 				draw_rect(Rect2(p - Vector2(2, 2), Vector2(4, 4)), Color("e6e0ff", 0.85 * ik * (1.0 - ph)))
 		# Bostezo: un leve resplandor que respira mientras está abierto / Yawn: a faint glow that breathes while open
 		var breath := 0.5 + 0.5 * sin(_t * 3.0 + s)
-		draw_polyline(rim + PackedVector2Array([rim[0]]), Color("8d7ff0", (0.25 + 0.25 * breath) * ease), 2.0, true)
+		draw_polyline(rim + PackedVector2Array([rim[0]]), Color("8d7ff0", (0.25 + 0.25 * breath) * eased), 2.0, true)

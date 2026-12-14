@@ -40,7 +40,7 @@ func is_dangerous() -> bool:
 
 
 func aim_point() -> Vector2:
-	return global_position + Vector2(0, -12 if _pile else -aim_height)
+	return global_position + Vector2(0, -12.0 if _pile else -aim_height)
 
 
 func _act(delta: float) -> void:

@@ -419,9 +419,9 @@ static func _luna(t: float, opts := {}) -> void:
 	_ci.draw_set_transform_matrix(_xf)
 
 
-## D. Lynx con su café (el humo sube despacio, haciendo eses) y el megáfono, que levanta para
+## D. Lyps con su café (el humo sube despacio, haciendo eses) y el megáfono, que levanta para
 ## gritar "¡Acción!" cuando "shout" (0..1). Cuando no grita, mira a lo lejos, muy quieto.
-## D. Lynx with his coffee (the steam rises slowly, curling) and the megaphone, which he raises to
+## D. Lyps with his coffee (the steam rises slowly, curling) and the megaphone, which he raises to
 ## shout "Action!" when "shout" (0..1). When he isn't shouting, he gazes into the distance, very still.
 static func _lynx(t: float, opts := {}) -> void:
 	var shout: float = opts.get("shout", 0.0)

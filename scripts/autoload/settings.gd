@@ -92,6 +92,8 @@ func _ready() -> void:
 	reset_defaults(false)
 	load_settings()
 	apply_all()
+	# Tarjetas de palabras clave con mando (L2 + L1/R1) / Keyword cards with a gamepad (L2 + L1/R1)
+	add_child(KeywordPad.new())
 
 
 func reset_defaults(apply := true) -> void:

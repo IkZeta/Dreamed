@@ -31,7 +31,7 @@ func _rand_point(area: Rect2) -> Vector2:
 
 func _process(delta: float) -> void:
 	_t += delta
-	var tilt: Vector2 = run.get("_tilt")
+	var tilt: Vector2 = run.get("tilt_push")
 	var k := clampf(tilt.length() / MAX_TILT, 0.0, 1.0)
 	_scroll = fmod(_scroll + delta * (40.0 + 90.0 * k), ARROW_GAP)
 	# Las motas ruedan cuesta abajo y reaparecen por el lado de arriba
@@ -46,7 +46,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var tilt: Vector2 = run.get("_tilt")
+	var tilt: Vector2 = run.get("tilt_push")
 	var k := clampf(tilt.length() / MAX_TILT, 0.0, 1.0)
 	if k < 0.05:
 		return

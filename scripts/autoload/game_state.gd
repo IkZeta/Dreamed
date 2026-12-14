@@ -47,7 +47,7 @@ const HELPER_POWER := UpgradeData.HELPER_POWER
 
 
 ## Poder de SuperK o Lil Key con esta arma ("" si no es uno de ellos) / SuperK's or Lil Key's power with this weapon ("" if it isn't one of them)
-static func helper_power(giver: String, weapon: String) -> String:
+func helper_power(giver: String, weapon: String) -> String:
 	return HELPER_POWER.get(giver, {}).get(weapon, "")
 const MAX_UPGRADE_LEVEL := 3
 ## Nivel legendario: un cuarto nivel para un personaje que no tiene mejora dúo con esa arma.
@@ -118,7 +118,7 @@ var run_falls := 0      # enemigos tirados por agujeros / enemies pushed down ho
 var run_elites := 0     # élites derrotados / elites defeated
 ## Kroker lleva las gafas de sol de la taquilla durante toda esta partida / Kroker wears the locker sunglasses for this whole run
 var run_shades := false
-## D. Lynx ya ha dado su "toma 2" en esta partida / D. Lynx has already given his "take 2" this run
+## D. Lyps ya ha dado su "toma 2" en esta partida / D. Lyps has already given his "take 2" this run
 var lynx_retake_used := false
 ## Mejoras dúo que tiene esta partida (ids de DUOS) y tratos de Magnus ganados
 ## Duo upgrades this run has (DUOS ids) and Magnus deals won
@@ -748,7 +748,7 @@ const DUOS := UpgradeData.DUOS
 const DUO_VALUES := UpgradeData.DUO_VALUES
 
 
-static func duo_value(id: String, key: String) -> float:
+func duo_value(id: String, key: String) -> float:
 	return float(DUO_VALUES[id][key])
 
 
@@ -890,7 +890,7 @@ func upgrade_key(giver: String, weapon: String, part: String) -> String:
 const UPGRADE_VALUES := UpgradeData.UPGRADE_VALUES
 
 
-## Lo que recorta D. Lynx de cada sueño (0..0.5) / How much D. Lynx trims off each dream (0..0.5)
+## Lo que recorta D. Lyps de cada sueño (0..0.5) / How much D. Lyps trims off each dream (0..0.5)
 func lynx_cut() -> float:
 	var total := 0.0
 	for w in weapons():
@@ -932,7 +932,7 @@ func luna_levels() -> int:
 	return n
 
 
-## La "toma 2" de D. Lynx, si queda: {"hp", "inv"} o vacío / D. Lynx's "take 2", if there's one left: {"hp", "inv"} or empty
+## La "toma 2" de D. Lyps, si queda: {"hp", "inv"} o vacío / D. Lyps's "take 2", if there's one left: {"hp", "inv"} or empty
 func lynx_retake() -> Dictionary:
 	if lynx_retake_used:
 		return {}
