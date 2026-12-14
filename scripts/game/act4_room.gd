@@ -191,6 +191,24 @@ func obstacles_list() -> Array[Rect2]:
 	return out
 
 
+## ¿Hay algo macizo justo aquí? Edificios, escombros y bases de torre; los agujeros no cuentan
+## (los proyectiles pasan por encima). / Is there something solid right here? Buildings, rubble
+## and tower bases; holes don't count (shots fly over them).
+func solid_at(world_p: Vector2) -> bool:
+	var c := (world_p - OFFSET) / S
+	var key := Vector2i(floori(c.x / BUCKET), floori(c.y / BUCKET))
+	for i: int in _grid.get(key, []):
+		if _static[i].has_point(c):
+			return true
+	for r in rubble:
+		if r.has_point(c):
+			return true
+	for r in tower_bases:
+		if r.has_point(c):
+			return true
+	return false
+
+
 ## Lo que estorba cerca de un punto del mundo (rápido: la ciudad tiene cientos de obstáculos)
 ## What's in the way near a world point (fast: the city has hundreds of obstacles)
 func blockers_near(world_p: Vector2) -> Array[Rect2]:

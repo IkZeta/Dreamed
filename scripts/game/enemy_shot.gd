@@ -69,7 +69,11 @@ static func draw_area_warning(ci: CanvasItem, at: Vector2, radii: Vector2, k: fl
 static func reach(run_node: Node, from: Vector2, dir: Vector2, max_len: float) -> float:
 	var r: Rect2 = run_node.arena_rect().grow(30)
 	var d := 0.0
+	var walls: bool = run_node.room != null
 	while d < max_len and r.has_point(from + dir * d):
+		# El aviso se corta en el primer edificio, igual que la bala / The warning stops at the first building, like the shot
+		if walls and d > 0.0 and run_node.room.solid_at(from + dir * d):
+			break
 		d += 12.0
 	return maxf(d, 40.0)
 
@@ -82,6 +86,11 @@ func _physics_process(delta: float) -> void:
 	life -= delta
 	_spin += delta * (12.0 if kind == "book" else 6.0)
 	position += velocity * delta
+	# Los edificios de la ciudad paran las balas / City buildings stop shots
+	if run.shot_blocked(global_position):
+		run.fx.dissipate(global_position, Color("cfc6e8"))
+		queue_free()
+		return
 	var player: Node2D = run.player
 	if reflected:
 		for e: Node in run.enemies.get_children():

@@ -108,6 +108,9 @@ func _may_shoot() -> bool:
 		var off := (global_position - cam.get_screen_center_position()).abs()
 		if off.x > SEEN_R.x or off.y > SEEN_R.y:
 			return false
+	# Sin disparar a través de edificios / No shooting through buildings
+	if not run.line_clear(_shot_from(), run.player.global_position + Player.HURT):
+		return false
 	for id: int in _shooters.keys():
 		if not is_instance_id_valid(id):
 			_shooters.erase(id)

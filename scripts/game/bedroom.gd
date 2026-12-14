@@ -191,6 +191,11 @@ func open_map() -> bool:
 
 
 ## Lo que estorba cerca de un punto del mundo (por defecto, todo) / What's in the way near a world point (by default, everything)
+## Muros altos que paran proyectiles (solo la ciudad los tiene) / Tall walls that stop shots (only the city has them)
+func solid_at(_world_p: Vector2) -> bool:
+	return false
+
+
 func blockers_near(_world_p: Vector2) -> Array[Rect2]:
 	return blockers()
 

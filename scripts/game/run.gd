@@ -838,6 +838,23 @@ func _near_boss(p: Vector2) -> bool:
 	return false
 
 
+## ¿Choca aquí un proyectil? Solo en la ciudad, donde los edificios son muros altos
+## Does a shot crash here? Only in the city, where buildings are tall walls
+func shot_blocked(p: Vector2) -> bool:
+	return room != null and room.solid_at(p)
+
+
+## ¿Hay línea de tiro limpia entre dos puntos? / Is there a clear line of fire between two points?
+func line_clear(a: Vector2, b: Vector2) -> bool:
+	if room == null:
+		return true
+	var n := ceili(a.distance_to(b) / 16.0)
+	for i in range(1, n):
+		if room.solid_at(a.lerp(b, float(i) / n)):
+			return false
+	return true
+
+
 func _blocked(p: Vector2, margin: float) -> bool:
 	for r in room.blockers_near(p):
 		if Bedroom.rect_world(r).grow(margin).has_point(p):
