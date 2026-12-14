@@ -543,7 +543,7 @@ Cada lugar y cada personaje tiene su tema (todos en bucle y suaves). Todos suena
 | Colegio | Acto 3 | Xilófono, flauta dulce de clase de música, palmas y el timbre... con acordes que se tuercen |
 | Metrópolis | Acto 4 | Paseo alegre por la ciudad con bajo que camina, batería suave y metales |
 | Noir / Evil Ad | Sueño 20 | Jazz de madrugada / jingle de anuncio retorcido |
-| Jefes | Muebles, El Chef, El Ovni | Timbales, pizzicato, trompas que avisan y arpa (sampleados) / cocina con prisa / ciencia ficción de los 50 con theremin |
+| Jefes | Muebles, El Chef, El Ovni | Timbales, pizzicato, trompas y arpa, con una subida y un pico épico de coro, platillos, trompetas y trémolo (sampleados) / cocina con prisa / ciencia ficción de los 50 con theremin |
 | Plano astral | Cruce de los sueños, museo, vestidor | Acordes que flotan, kalimba lejana y coro muy suave |
 | **Svinho** | Su isla | Bossa nova con guitarra de nailon, surdo, silbido; en la segunda vuelta, murmullo de estadio y el silbato del árbitro |
 | **Stolk** | Su isla | Medio tiempo pesado y chulesco, bajo saturado, metales a golpes y el clonc de una pesa |
