@@ -21,6 +21,7 @@ const LICENSE_NOTICES: Array[String] = [
 	"(c) 2014-present Godot Engine contributors · (c) 2007-2014 Juan Linietsky, Ariel Manzur",
 	"Portions of this software are copyright (c) The FreeType Project (www.freetype.org). All rights reserved.",
 	"Chinese glyphs from Noto Sans CJK SC (c) Adobe — SIL Open Font License 1.1",
+	"Sound bank: GeneralUser GS (c) S. Christian Collins",
 ]
 
 var _col: VBoxContainer

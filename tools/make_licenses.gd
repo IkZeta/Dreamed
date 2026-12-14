@@ -167,6 +167,21 @@ func _init() -> void:
 	out.append(OFL)
 	out.append("")
 
+	# --- GeneralUser GS ---
+	out.append(rule)
+	out.append("GENERALUSER GS v2.0.3 (sound bank / banco de sonidos)")
+	out.append("https://www.schristiancollins.com/generaluser.php")
+	out.append(rule)
+	out.append("")
+	out.append("Some of the music is played with GeneralUser GS by S. Christian Collins.")
+	out.append("Parte de la música está interpretada con GeneralUser GS, de S. Christian Collins.")
+	out.append("")
+	out.append("You may use GeneralUser GS without restriction for your own music creation, private or")
+	out.append("commercial. GeneralUser GS inherits the usage rights of the samples contained within, all of")
+	out.append("which allow full use in music production, including the ability to make profit from musical")
+	out.append("recordings created with GeneralUser GS. (License v2.0)")
+	out.append("")
+
 	var f := FileAccess.open("res://LICENSES.txt", FileAccess.WRITE)
 	f.store_string("\n".join(out))
 	f.close()

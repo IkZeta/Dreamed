@@ -31,6 +31,9 @@ def chain(sr: int) -> pb.Pedalboard:
         pb.HighShelfFilter(cutoff_frequency_hz=9000, gain_db=-2.5),
         pb.LowShelfFilter(cutoff_frequency_hz=180, gain_db=1.5),
         pb.Compressor(threshold_db=-20, ratio=2.5, attack_ms=4, release_ms=90),
+        # Toque retro, como la música: 26 kHz y 12 bits / Retro touch, like the music: 26 kHz and 12 bits
+        pb.Resample(target_sample_rate=26000, quality=pb.Resample.Quality.Linear),
+        pb.Bitcrush(bit_depth=12),
         pb.Reverb(room_size=0.22, damping=0.7, wet_level=0.07, dry_level=1.0, width=0.8),
         pb.Limiter(threshold_db=-1.5, release_ms=60),
     ])

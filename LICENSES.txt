@@ -2356,3 +2356,16 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+==============================================================================
+GENERALUSER GS v2.0.3 (sound bank / banco de sonidos)
+https://www.schristiancollins.com/generaluser.php
+==============================================================================
+
+Some of the music is played with GeneralUser GS by S. Christian Collins.
+Parte de la música está interpretada con GeneralUser GS, de S. Christian Collins.
+
+You may use GeneralUser GS without restriction for your own music creation, private or
+commercial. GeneralUser GS inherits the usage rights of the samples contained within, all of
+which allow full use in music production, including the ability to make profit from musical
+recordings created with GeneralUser GS. (License v2.0)

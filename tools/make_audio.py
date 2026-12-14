@@ -1098,3 +1098,26 @@ if __name__ == "__main__":
     # Fondos de ambiente de cada escenario / Ambience beds for each setting
     import ambience
     ambience.render(only, save)
+    # Al final, la música con instrumentos sampleados (tools/orchestra.py) sustituye a la sintetizada
+    # y los efectos reciben su acabado (tools/sfx_polish.py). Sin esas librerías o sin el banco .sf2
+    # se queda la versión sintetizada. / Last, the sampled-instrument music (tools/orchestra.py)
+    # replaces the synthesised one and the effects get their finish (tools/sfx_polish.py). Without
+    # those libraries or the .sf2 bank the synthesised version stays.
+    try:
+        import orchestra
+        import sfx_polish
+    except ImportError:
+        orchestra = None
+        print("Sin tinysoundfont/pedalboard: se queda la versión sintetizada / keeping the synthesised version")
+    if orchestra is not None:
+        sf2 = Path(__file__).resolve().parent / "GeneralUser-GS.sf2"
+        if sf2.exists():
+            for name, theme in orchestra.THEMES.items():
+                if not only or name in only:
+                    build, length, kw = theme()
+                    save(name, orchestra.loop(build, length, str(sf2), **kw), 0.6, room=0)
+        else:
+            print("Falta tools/GeneralUser-GS.sf2 / missing")
+        for name in sfx_polish.ACT1:
+            if not only or name in only:
+                sfx_polish.polish(OUT / f"{name}.wav", OUT / f"{name}.wav")

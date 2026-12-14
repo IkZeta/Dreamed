@@ -1,7 +1,8 @@
 """Música con instrumentos sampleados: las notas se escriben aquí, en código, y suenan con el
-banco de sonidos libre GeneralUser GS (TinySoundFont) y una mezcla de estudio (Pedalboard).
+banco de sonidos libre GeneralUser GS (TinySoundFont) y una mezcla con un toque de consola de
+16 bits (Pedalboard).
 Sampled-instrument music: the notes are written here, in code, and played with the free
-GeneralUser GS sound bank (TinySoundFont) and a studio mix (Pedalboard).
+GeneralUser GS sound bank (TinySoundFont) and a mix with a 16-bit console touch (Pedalboard).
 
 Uso / Usage:  python3 tools/orchestra.py [--sf2 RUTA] [--out CARPETA] [tema ...]
 Necesita / Needs:  pip install tinysoundfont pedalboard   (+ ffmpeg)
@@ -36,6 +37,7 @@ RNG = np.random.default_rng(7)
 CELESTA, GLOCK, MUSIC_BOX, VIBES, MARIMBA = 8, 9, 10, 11, 12
 NYLON, HARP, STRINGS_SLOW, CHOIR, FLUTE = 24, 46, 49, 52, 73
 WARM_PAD, HALO_PAD = 89, 94
+SQUARE_LEAD = 80
 ACOUSTIC_BASS = 32
 BRUSH_KIT = 40  # banco 128 / bank 128
 
@@ -97,12 +99,26 @@ def render(track: Track, length: float, sf2: str) -> np.ndarray:
     return np.stack([mono * l * 1.41 + side, mono * r * 1.41 - side], axis=1)
 
 
+def retro(x: np.ndarray) -> np.ndarray:
+    """Un toque de consola de 16 bits: muestreo a 26 kHz con filtro suave, 12 bits y un eco corto
+    con realimentación (como el de la SNES) en vez de una sala grande. Sutil a propósito.
+    A 16-bit console touch: 26 kHz sampling with a soft filter, 12 bits and a short feedback echo
+    (like the SNES one) instead of a big room. Subtle on purpose."""
+    board = pb.Pedalboard([
+        pb.LowpassFilter(10500),
+        pb.Resample(target_sample_rate=26000, quality=pb.Resample.Quality.Linear),
+        pb.Bitcrush(bit_depth=12),
+        pb.Delay(delay_seconds=0.19, feedback=0.32, mix=0.14),
+    ])
+    return board(x.T.astype(np.float32).copy(), SR).T
+
+
 def mixdown(tracks: list, length: float, sf2: str, room: float = 0.75, wet: float = 0.3) -> np.ndarray:
-    """Suma las pistas, reverb común, compresión suave y un toque de brillo apagado.
-    Sums the tracks, shared reverb, gentle compression and a softened top end."""
-    x = sum(render(t, length, sf2) for t in tracks)
+    """Suma las pistas, toque retro, reverb común corta, compresión suave y agudos redondeados.
+    Sums the tracks, retro touch, short shared reverb, gentle compression and rounded highs."""
+    x = retro(sum(render(t, length, sf2) for t in tracks))
     bus = pb.Pedalboard([
-        pb.Reverb(room_size=room, damping=0.55, wet_level=wet, dry_level=0.8, width=1.0),
+        pb.Reverb(room_size=room * 0.6, damping=0.6, wet_level=wet * 0.6, dry_level=0.85, width=0.9),
         pb.Compressor(threshold_db=-18, ratio=2.0, attack_ms=25, release_ms=250),
         pb.HighShelfFilter(cutoff_frequency_hz=7000, gain_db=-3.0),
         pb.LowShelfFilter(cutoff_frequency_hz=120, gain_db=1.5),
@@ -155,6 +171,7 @@ def dream_theme() -> tuple:
         lead_harp = Track(HARP, pan=-0.2, gain_db=-8.0)
         glock = Track(GLOCK, pan=0.3, gain_db=-14.0, lp=10000)
         brush = Track(BRUSH_KIT, pan=0.1, gain_db=-12.0, drums=True, human=0.008)
+        chip = Track(SQUARE_LEAD, pan=0.0, gain_db=-19.0, lp=5000)  # dobla la melodía, muy bajito / doubles the melody, very softly
         for i in range(bars):
             ch = chords[i % 4]
             s = i * bar_len
@@ -178,12 +195,14 @@ def dream_theme() -> tuple:
         for bi, b, n, d in mel_a:
             lead.note(bi * bar_len + b * beat, d * beat, n, 78)
             lead_harp.note(bi * bar_len + b * beat, d * beat, n - 12, 54)
+            chip.note(bi * bar_len + b * beat, d * beat * 0.8, n, 64)
         for bi, b, n, d in mel_b:
             t = (bi + 8) * bar_len + b * beat
             glock.note(t, d * beat, n, 62)
             lead.note(t, d * beat, n, 70)
             lead_harp.note(t, d * beat, n - 12, 58)
-        return [strings, choir, harp_lo, marimba, lead, lead_harp, glock, brush]
+            chip.note(t, d * beat * 0.8, n, 60)
+        return [strings, choir, harp_lo, marimba, lead, lead_harp, glock, brush, chip]
 
     return build, bar_len * bars, dict(room=0.8, wet=0.32)
 
@@ -209,6 +228,7 @@ def boss_theme() -> tuple:
         horns = Track(60, pan=-0.15, gain_db=-9.0, lp=4500, human=0.0)      # trompas / french horns
         marimba = Track(MARIMBA, pan=0.0, gain_db=-8.0, lp=9000)
         lead = Track(HARP, pan=0.2, gain_db=-3.0)
+        chip = Track(SQUARE_LEAD, pan=0.0, gain_db=-18.0, lp=5000)
         for i in range(bars):
             r = roots[i % 8]
             s = i * bar_len
@@ -228,7 +248,8 @@ def boss_theme() -> tuple:
                     horns.note(s, beat * 1.6, n, 70)
         for k, n in enumerate(melody):
             lead.note(k * bar_len + beat * 0.5, bar_len * 0.9, n, 84)
-        return [pad, stacc, timp, kit, horns, marimba, lead]
+            chip.note(k * bar_len + beat * 0.5, beat * 2.5, n, 62)
+        return [pad, stacc, timp, kit, horns, marimba, lead, chip]
 
     return build, bar_len * bars, dict(room=0.6, wet=0.22)
 

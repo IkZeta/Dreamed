@@ -533,15 +533,17 @@ Los golpes tienen tres tomas y los batazos dos: el juego elige una al azar, sin 
 
 Cada lugar y cada personaje tiene su tema (todos en bucle y suaves). Todos suenan al mismo volumen percibido (−15,5 LUFS): `make_audio.py` lo mide y lo iguala al generar cada tema.
 
+**Instrumentos sampleados con toque retro.** El tema del cuarto (acto 1) y el de los muebles se tocan con instrumentos de verdad: las notas siguen escritas en código (`tools/orchestra.py`) y suenan con el banco libre **GeneralUser GS** (S. Christian Collins, uso comercial permitido) mediante TinySoundFont. La mezcla se hace con Pedalboard y lleva un toque de consola de 16 bits: 26 kHz, 12 bits, un eco corto como el de la SNES y la melodía doblada muy bajito con una onda cuadrada. Los efectos más frecuentes (golpes, barridos, recoger, daño, aparición...) pasan por `tools/sfx_polish.py`: sin el «pinchazo» de 3-4 kHz que cansa, algo más de cuerpo, compresión suave, el mismo toque retro y una sala pequeña común; quedan al mismo volumen. `make_audio.py` lo hace todo solo al final si están instalados `tinysoundfont` y `pedalboard` y el banco en `tools/GeneralUser-GS.sf2` (no va en el repositorio: se descarga de github.com/mrbumpy409/GeneralUser-GS). El banco sale en los créditos y en `LICENSES.txt`.
+
 | Tema | Dónde suena | Cómo suena |
 |---|---|---|
 | Menú | Menú principal | Nana de arpa y kalimba, con una segunda parte con cuerdas y caja de música |
-| Cuarto | Acto 1 | Lenta y un poco rara, marimba, arpa, caja de música y escobillas |
+| Cuarto | Acto 1 | Lenta y un poco rara: arpa, marimba, celesta, cuerdas lentas, coro lejano, glockenspiel y escobillas (instrumentos sampleados, toque retro) |
 | Salón | Acto 2 | Vals de caja de música con el tic-tac del reloj |
 | Colegio | Acto 3 | Xilófono, flauta dulce de clase de música, palmas y el timbre... con acordes que se tuercen |
 | Metrópolis | Acto 4 | Paseo alegre por la ciudad con bajo que camina, batería suave y metales |
 | Noir / Evil Ad | Sueño 20 | Jazz de madrugada / jingle de anuncio retorcido |
-| Jefes | Muebles, El Chef, El Ovni | Tambor de fieltro y metales que avisan / cocina con prisa / ciencia ficción de los 50 con theremin |
+| Jefes | Muebles, El Chef, El Ovni | Timbales, pizzicato, trompas que avisan y arpa (sampleados) / cocina con prisa / ciencia ficción de los 50 con theremin |
 | Plano astral | Cruce de los sueños, museo, vestidor | Acordes que flotan, kalimba lejana y coro muy suave |
 | **Svinho** | Su isla | Bossa nova con guitarra de nailon, surdo, silbido; en la segunda vuelta, murmullo de estadio y el silbato del árbitro |
 | **Stolk** | Su isla | Medio tiempo pesado y chulesco, bajo saturado, metales a golpes y el clonc de una pesa |
