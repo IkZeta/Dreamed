@@ -81,7 +81,7 @@ func attack() -> bool:
 			if not e.is_targetable():
 				continue
 			var to := _body(e) - from
-			if to.length() < best_d and to.normalized().dot(dir) > 0.5:
+			if to.length() < best_d and to.normalized().dot(dir) > 0.5 and run.line_clear(from, _body(e)):
 				best_d = to.length()
 				dir = to.normalized()
 	var dmg := DAMAGE * (1.0 + uv("stolk", "pct") / 100.0)

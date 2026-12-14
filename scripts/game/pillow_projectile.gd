@@ -41,6 +41,17 @@ func _physics_process(delta: float) -> void:
 		goal = target.aim_point()
 	var dir := (goal - global_position).normalized()
 	global_position += dir * SPEED * delta
+	# Contra un edificio: si iba a por alguien, se vuelve; si ya volvía, se deshace en plumas
+	# Into a building: if it was after someone it turns back; if already coming back it bursts into feathers
+	if run.hits_wall(global_position - dir * SPEED * delta, global_position):
+		if not _returning:
+			global_position -= dir * SPEED * delta
+			_returning = true
+			run.fx.ring(global_position, 16.0, UITheme.GOLD, 0.25, 2.0)
+		else:
+			run.fx.dissipate(global_position, Color("fff4e0"))
+			queue_free()
+			return
 	if not _returning and is_instance_valid(target) and global_position.distance_to(goal) < 28.0:
 		_hit.append(target)
 		target.hit(damage, dir * 380.0)
@@ -63,7 +74,7 @@ func _next_target() -> void:
 		if not e.is_targetable() or _hit.has(e):
 			continue
 		var d := global_position.distance_to(e.global_position)
-		if d < best_d:
+		if d < best_d and run.line_clear(global_position, e.aim_point()):
 			best_d = d
 			target = e
 	if target == null:

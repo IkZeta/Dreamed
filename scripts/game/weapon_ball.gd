@@ -116,6 +116,19 @@ class BallShot extends Node2D:
 			goal = target.aim_point()
 		var dir := (goal - global_position).normalized()
 		global_position += dir * SPEED * (1.2 if _returning else 1.0) * delta
+		# Contra un edificio: rebota de vuelta; si ya volvía, vuelve a los pies de Kroker en un «puf»
+		# Into a building: bounces back; if already coming back, it pops back to Kroker's feet
+		if weapon.run.hits_wall(global_position - dir * SPEED * (1.2 if _returning else 1.0) * delta, global_position):
+			if not _returning:
+				global_position -= dir * SPEED * delta
+				_returning = true
+				weapon.run.fx.ring(global_position, 16.0, Color.WHITE, 0.25, 2.0)
+				Audio.play("ricochet", -14.0, 0.1)
+			else:
+				weapon.run.fx.dissipate(global_position, Color.WHITE)
+				weapon._timer = weapon.cooldown
+				queue_free()
+				return
 		if not _returning and global_position.distance_to(goal) < 24.0:
 			_hit.append(target)
 			weapon.deal(target, damage, dir * WeaponBall.KNOCKBACK)

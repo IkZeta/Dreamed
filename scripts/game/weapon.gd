@@ -92,7 +92,8 @@ func nearest(max_range: float, from := Vector2.INF, exclude: Array = []) -> Node
 		from = origin()
 	# Revancha de Stolk: el fichado va primero si está a tiro / Stolk's Payback: the marked one goes first if in range
 	var g = player.grudge
-	if lv("stolk") > 0 and is_instance_valid(g) and g.is_targetable() and not exclude.has(g) and from.distance_to(_body(g)) <= max_range:
+	if lv("stolk") > 0 and is_instance_valid(g) and g.is_targetable() and not exclude.has(g) and from.distance_to(_body(g)) <= max_range \
+			and run.line_clear(from, _body(g)):
 		return g
 	var best: Node2D = null
 	var best_d := max_range
@@ -113,7 +114,8 @@ func nearest(max_range: float, from := Vector2.INF, exclude: Array = []) -> Node
 			if d > max_range:
 				continue
 			d *= 0.6
-		if d < best_d:
+		# Solo a los que se ven: nada de apuntar a través de edificios / Only those in sight: no aiming through buildings
+		if d < best_d and run.line_clear(from, _body(e)):
 			best_d = d
 			best = e
 	return best

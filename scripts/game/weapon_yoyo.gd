@@ -195,6 +195,18 @@ class YoyoShot extends Node2D:
 		var dir := (goal - global_position).normalized()
 		_move = dir
 		global_position += dir * WeaponYoyo.SPEED * (1.15 if _returning else 1.0) * delta
+		# Contra un edificio: la cuerda tira de vuelta; si ya volvía, se recoge de golpe
+		# Into a building: the string pulls it back; if already coming back, it's reeled in at once
+		if weapon.run.hits_wall(global_position - dir * WeaponYoyo.SPEED * (1.15 if _returning else 1.0) * delta, global_position):
+			if not _returning:
+				global_position -= dir * WeaponYoyo.SPEED * delta
+				_returning = true
+				weapon.run.fx.ring(global_position, 14.0, WeaponYoyo.PINK, 0.25, 2.0)
+			else:
+				weapon._timer = weapon.cooldown
+				Audio.play("yoyo_catch", -12.0, 0.1)
+				queue_free()
+				return
 		_graze()
 		if _returning:
 			if global_position.distance_to(goal) < 22.0 or _life <= 0.0:

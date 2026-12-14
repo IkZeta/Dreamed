@@ -841,16 +841,30 @@ func _near_boss(p: Vector2) -> bool:
 ## ¿Choca aquí un proyectil? Solo en la ciudad, donde los edificios son muros altos
 ## Does a shot crash here? Only in the city, where buildings are tall walls
 func shot_blocked(p: Vector2) -> bool:
-	return room != null and room.solid_at(p)
+	return room is Act4Room and room.solid_at(p)
+
+
+## ¿Acaba de meterse en un muro? Quien sale de uno (una mano pegada a la fachada) no choca
+## Has it just gone into a wall? Something leaving one (a hand pressed to a facade) doesn't crash
+func hits_wall(prev: Vector2, now: Vector2) -> bool:
+	return room is Act4Room and room.solid_at(now) and not room.solid_at(prev)
 
 
 ## ¿Hay línea de tiro limpia entre dos puntos? / Is there a clear line of fire between two points?
 func line_clear(a: Vector2, b: Vector2) -> bool:
-	if room == null:
+	if not room is Act4Room:
 		return true
-	var n := ceili(a.distance_to(b) / 16.0)
+	# Los extremos pueden quedar dentro de una fachada (la mano de Kroker, la cabeza de un
+	# enemigo pegado a la pared): el primer y el último tramo no cuentan
+	# The ends may sit inside a facade (Kroker's hand, the head of an enemy hugging the wall):
+	# the first and last stretch don't count
+	var total := a.distance_to(b)
+	var n := ceili(total / 16.0)
 	for i in range(1, n):
-		if room.solid_at(a.lerp(b, float(i) / n)):
+		var k := float(i) / n
+		if k * total < 48.0 or (1.0 - k) * total < 48.0:
+			continue
+		if room.solid_at(a.lerp(b, k)):
 			return false
 	return true
 

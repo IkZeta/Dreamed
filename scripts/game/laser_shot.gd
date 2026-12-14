@@ -61,6 +61,11 @@ func _physics_process(delta: float) -> void:
 		return
 	position = b
 	_trail.append(position)
+	# Se estrella contra los edificios de la ciudad / Crashes into the city's buildings
+	if run.hits_wall(a, position):
+		run.fx.spark(position, -dir, WeaponFinger.COLORS[kind], 3, 0.6)
+		_fade()
+		return
 	if _trail.size() > 4:
 		_trail.remove_at(0)
 	_travel += step.length()

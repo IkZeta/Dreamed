@@ -72,7 +72,7 @@ static func reach(run_node: Node, from: Vector2, dir: Vector2, max_len: float) -
 	var walls: bool = run_node.room != null
 	while d < max_len and r.has_point(from + dir * d):
 		# El aviso se corta en el primer edificio, igual que la bala / The warning stops at the first building, like the shot
-		if walls and d > 0.0 and run_node.room.solid_at(from + dir * d):
+		if walls and d > 0.0 and run_node.hits_wall(from + dir * (d - 12.0), from + dir * d):
 			break
 		d += 12.0
 	return maxf(d, 40.0)
@@ -87,7 +87,7 @@ func _physics_process(delta: float) -> void:
 	_spin += delta * (12.0 if kind == "book" else 6.0)
 	position += velocity * delta
 	# Los edificios de la ciudad paran las balas / City buildings stop shots
-	if run.shot_blocked(global_position):
+	if run.hits_wall(global_position - velocity * delta, global_position):
 		run.fx.dissipate(global_position, Color("cfc6e8"))
 		queue_free()
 		return
