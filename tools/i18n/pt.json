@@ -1013,7 +1013,7 @@
  "UP_SUPERK_GUARD_NAME": "Escudo humano",
  "UP_SUPERK_GUARD_DESC": "Quando você vai levar um golpe, há {chance}% de chance de o SuperK aparecer e bloqueá-lo (no máximo um a cada {cd} s).",
  "UP_SUPERK_LASER_NAME": "Olhar laser",
- "UP_SUPERK_LASER_DESC": "A cada {cd} s, o SuperK passa voando e varre uma fila de inimigos com os lasers dos olhos: {dmg} de dano em cada um.",
+ "UP_SUPERK_LASER_DESC": "A cada {cd} s, o SuperK passa voando devagar e arrasa uma fila de inimigos com os lasers dos olhos: {dmg} de dano em cada um e os empurra para trás. O chão fica queimado por um tempo e quem pisa nele pega queimadura.",
  "UP_SUPERK_THROW_NAME": "Arremesso de peso",
  "UP_SUPERK_THROW_DESC": "A cada {cd} s, o SuperK agarra um inimigo e o joga no buraco mais próximo. Se não houver, ele o arremessa contra os outros: {dmg} de dano nos que estão ao redor.",
  "UP_LILKEY_DANCE_NAME": "Rebolado obrigatório",

@@ -31,7 +31,8 @@ extends Node
 const SCALE := 0.5               # misma escala que Kroker / same scale as Kroker
 const FLY_SPEED := 1500.0
 const PUNCH_PUSH := 1100.0
-const LASER_BAND := 60.0         # alto de la franja que barre el láser / height of the band the laser sweeps
+const LASER_BAND := 90.0         # alto de la franja que barre el láser / height of the band the laser sweeps
+const LASER_SPEED := 420.0       # lento y pesado: se le ve venir y arrasa / slow and heavy: you see it coming and it flattens everything
 const SLAM_RADIUS := 150.0
 const DANCE_RADIUS := 330.0
 const SING_PULL_RADIUS := 560.0
@@ -240,6 +241,8 @@ class Actor extends Node2D:
 	var _to := Vector2.ZERO
 	var _dur := 0.5
 	var _hit := {}          # enemigos ya golpeados por el láser / enemies already hit by the laser
+	var _scorch: ScorchTrail
+	var _hum := 0.0
 	var _carry: Enemy
 	var _tick := 0.0
 	var _secs := 0.0
@@ -287,8 +290,17 @@ class Actor extends Node2D:
 				position = _from
 				alt = 150.0
 				phase = "sweep"
-				_dur = _from.distance_to(_to) / 900.0
+				_dur = _from.distance_to(_to) / LASER_SPEED
+				# Deja el suelo quemado detrás / It leaves scorched ground behind
+				var dmg: float = GameState.up_value("superk", "dmg", -1, weapon) * run.player.damage_mult
+				_scorch = ScorchTrail.new()
+				_scorch.run = run
+				_scorch.dps = maxf(1.0, dmg * 0.15)
+				_scorch.position = Vector2(_from.x, best_y)
+				_scorch.x0 = _from.x
+				run.world.add_child(_scorch)
 				Audio.play("dash", -8.0)
+				Audio.play("laser", -6.0, 0.05)
 				Audio.cameo("superk")
 			"throw":
 				var best: Enemy = null
@@ -471,6 +483,15 @@ class Actor extends Node2D:
 			"sweep":
 				position = _from.lerp(_to, k)
 				_laser_hits()
+				var ground := position.x + facing * 40.0
+				if is_instance_valid(_scorch):
+					_scorch.extend_to(ground)
+				# Retumba mientras barre / It rumbles while it sweeps
+				_hum -= delta
+				if _hum <= 0.0:
+					_hum = 0.12
+					helpers.run.shake(2.5)
+					helpers.run.fx.dissipate(Vector2(ground, position.y) + Vector2(randf_range(-10, 10), -8), Color("3a2a26"))
 				if k >= 1.0:
 					queue_free()
 			"out":
@@ -565,11 +586,15 @@ class Actor extends Node2D:
 			if _hit.has(e):
 				continue
 			var p := e.global_position
-			if absf(p.y - position.y) < LASER_BAND and absf(p.x - (position.x + facing * 40.0)) < 40.0:
+			if absf(p.y - position.y) < LASER_BAND and absf(p.x - (position.x + facing * 40.0)) < 70.0:
 				_hit[e] = true
-				e.hit(dmg)
-				run.fx.ring(p + Vector2(0, -20), 20.0, Color("ff4a5a"), 0.3, 2.0)
-				Audio.play("laser", -12.0, 0.1)
+				# Golpe gordo: daño extra y los echa hacia atrás, sobre el suelo que ya arde
+				# Big hit: extra damage and it throws them back, onto the ground that's already burning
+				e.hit(dmg, Vector2(-facing, 0.0) * 480.0)
+				e.stun_t = maxf(e.stun_t, 0.35)
+				run.fx.ring(p + Vector2(0, -20), 34.0, Color("ff4a5a"), 0.35, 3.0)
+				run.fx.ring(p + Vector2(0, -20), 18.0, Color("ffe0e0"), 0.25, 2.0)
+				Audio.play("laser", -9.0, 0.1)
 
 	func _lilkey_effect(delta: float) -> void:
 		var run: Node = helpers.run
@@ -640,12 +665,21 @@ class Actor extends Node2D:
 				draw_arc(Vector2(facing * 30.0, -70.0), 70.0, a0, a0 + 2.8, 20, Color("b48cff", 0.8 * (1.0 - k * 0.5)), 5.0)
 		if phase == "sweep":
 			# Láseres de los ojos hasta el suelo / Eye lasers down to the ground
+			# Rayos gordos con halo, núcleo blanco y un impacto que hierve en el suelo
+			# Thick beams with a halo, a white core and an impact boiling on the ground
 			var eyes := Vector2(facing * 20.0, -air - 60.0)
 			var ground := Vector2(facing * 40.0, 0.0)
-			for off in [-4.0, 4.0]:
-				draw_line(eyes + Vector2(0, off), ground + Vector2(0, off * 2.0), Color("ff4a5a", 0.9), 4.0)
-				draw_line(eyes + Vector2(0, off), ground + Vector2(0, off * 2.0), Color("ffe0e0"), 1.5)
-			draw_circle(ground, 14.0 + sin(_t * 30.0) * 3.0, Color("ff4a5a", 0.5))
+			var pulse := 0.5 + 0.5 * sin(_t * 40.0)
+			for off in [-5.0, 5.0]:
+				draw_line(eyes + Vector2(0, off), ground + Vector2(0, off * 2.5), Color("ff4a5a", 0.35), 30.0 + pulse * 6.0)
+				draw_line(eyes + Vector2(0, off), ground + Vector2(0, off * 2.5), Color("ff4a5a", 0.95), 15.0)
+				draw_line(eyes + Vector2(0, off), ground + Vector2(0, off * 2.5), Color("fff0f0"), 6.0)
+			draw_circle(ground, 34.0 + pulse * 6.0, Color("ff4a5a", 0.25))
+			draw_circle(ground, 20.0 + pulse * 4.0, Color("ff7a4a", 0.6))
+			draw_circle(ground, 9.0, Color("fff0d0"))
+			for i in 4:
+				var ang := _t * 9.0 + i * 1.7
+				draw_rect(Rect2(ground + Vector2(cos(ang) * 26.0, -absf(sin(ang)) * 22.0) - Vector2(2, 2), Vector2(4, 4)), Color("ffd27a"))
 
 	## D. Lyps en el plató: foco desde arriba, silla de director y el megáfono en alto; una tira de
 	## película une su silla con cada enemigo que actúa / D. Lyps on set: a spotlight from above, the

@@ -140,12 +140,12 @@ const UPGRADE_VALUES := {
 	"superk": {
 		"bat": {"cd": [14.0, 11.0, 8.0], "dmg": [30, 45, 65]},
 		"shield": {"chance": [20, 30, 40], "cd": [8.0, 6.0, 4.5]},
-		"book": {"cd": [12.0, 9.0, 7.0], "dmg": [14, 20, 28]},
+		"book": {"cd": [12.0, 9.0, 7.0], "dmg": [21, 30, 42]},  # láser: lento y contundente / laser: slow and heavy
 		"vacuum": {"cd": [14.0, 11.0, 8.0], "dmg": [20, 30, 45]},
-		"finger": {"cd": [12.0, 9.0, 7.0], "dmg": [14, 20, 28]},
+		"finger": {"cd": [12.0, 9.0, 7.0], "dmg": [21, 30, 42]},  # láser: lento y contundente / laser: slow and heavy
 		"teddy": {"chance": [20, 30, 40], "cd": [8.0, 6.0, 4.5]},
 		"ball": {"cd": [14.0, 11.0, 8.0], "dmg": [20, 30, 45]},
-		"laptop": {"cd": [12.0, 9.0, 7.0], "dmg": [14, 20, 28]},
+		"laptop": {"cd": [12.0, 9.0, 7.0], "dmg": [21, 30, 42]},  # láser: lento y contundente / laser: slow and heavy
 		"boots": {"cd": [14.0, 11.0, 8.0], "dmg": [30, 45, 65]},
 		"druid": {"cd": [14.0, 11.0, 8.0], "dmg": [30, 45, 65]},
 		"yoyo": {"cd": [14.0, 11.0, 8.0], "dmg": [20, 30, 45]},

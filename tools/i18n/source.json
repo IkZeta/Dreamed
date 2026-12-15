@@ -4056,8 +4056,8 @@
 		"en": "Laser gaze"
 	},
 	"UP_SUPERK_LASER_DESC": {
-		"es": "Cada {cd} s, SuperK pasa volando y barre una fila de enemigos con los láseres de los ojos: {dmg} de daño a cada uno.",
-		"en": "Every {cd} s, SuperK flies over and sweeps a row of enemies with his eye lasers: {dmg} damage to each."
+		"es": "Cada {cd} s, SuperK pasa volando despacio y arrasa una fila de enemigos con los láseres de los ojos: {dmg} de daño a cada uno y los echa hacia atrás. El suelo queda quemado un rato y quien lo pisa coge quemadura.",
+		"en": "Every {cd} s, SuperK flies slowly over and razes a row of enemies with his eye lasers: {dmg} damage to each and they're knocked back. The ground stays scorched for a while, and whoever steps on it catches burn."
 	},
 	"UP_SUPERK_THROW_NAME": {
 		"es": "Lanzamiento de peso",

@@ -1076,7 +1076,7 @@ const STRINGS := {
 	"UP_SUPERK_GUARD_NAME": {"es": "Escudo humano", "en": "Human shield"},
 	"UP_SUPERK_GUARD_DESC": {"es": "Cuando te van a dar, hay un {chance} % de que SuperK aparezca y pare el golpe (como mucho uno cada {cd} s).", "en": "When you're about to be hit, there's a {chance} % chance SuperK shows up and takes it for you (at most once every {cd} s)."},
 	"UP_SUPERK_LASER_NAME": {"es": "Mirada láser", "en": "Laser gaze"},
-	"UP_SUPERK_LASER_DESC": {"es": "Cada {cd} s, SuperK pasa volando y barre una fila de enemigos con los láseres de los ojos: {dmg} de daño a cada uno.", "en": "Every {cd} s, SuperK flies over and sweeps a row of enemies with his eye lasers: {dmg} damage to each."},
+	"UP_SUPERK_LASER_DESC": {"es": "Cada {cd} s, SuperK pasa volando despacio y arrasa una fila de enemigos con los láseres de los ojos: {dmg} de daño a cada uno y los echa hacia atrás. El suelo queda quemado un rato y quien lo pisa coge quemadura.", "en": "Every {cd} s, SuperK flies slowly over and razes a row of enemies with his eye lasers: {dmg} damage to each and they're knocked back. The ground stays scorched for a while, and whoever steps on it catches burn."},
 	"UP_SUPERK_THROW_NAME": {"es": "Lanzamiento de peso", "en": "Shot put"},
 	"UP_SUPERK_THROW_DESC": {"es": "Cada {cd} s, SuperK agarra a un enemigo y lo tira por el agujero más cercano. Si no hay, lo estampa contra los demás: {dmg} de daño a los de alrededor.", "en": "Every {cd} s, SuperK grabs an enemy and hurls it down the nearest hole. If there isn't one, he slams it into the others: {dmg} damage to those around."},
 	"UP_LILKEY_DANCE_NAME": {"es": "Perreo obligatorio", "en": "Mandatory dance-off"},

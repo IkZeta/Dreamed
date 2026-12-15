@@ -1017,7 +1017,7 @@ const STRINGS := {
 	"UP_SUPERK_GUARD_NAME": "人肉盾牌",
 	"UP_SUPERK_GUARD_DESC": "你快被打中时，有{chance}%几率SuperK出现替你挡下（每{cd}秒最多一次）。",
 	"UP_SUPERK_LASER_NAME": "激光凝视",
-	"UP_SUPERK_LASER_DESC": "每{cd}秒，SuperK飞过上空，用眼睛射出的激光扫过一排敌人：每个造成{dmg}点伤害。",
+	"UP_SUPERK_LASER_DESC": "每{cd}秒，SuperK缓缓飞过，用眼睛射出的激光横扫一排敌人：每个造成{dmg}点伤害并将其击退。地面会被烧焦一段时间，踩上去的敌人会受到灼烧。",
 	"UP_SUPERK_THROW_NAME": "推铅球",
 	"UP_SUPERK_THROW_DESC": "每{cd}秒，SuperK抓起一个敌人扔进最近的洞里。没有洞的话，就把它砸向其他敌人：对周围造成{dmg}点伤害。",
 	"UP_LILKEY_DANCE_NAME": "强制尬舞",

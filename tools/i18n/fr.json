@@ -1013,7 +1013,7 @@
  "UP_SUPERK_GUARD_NAME": "Bouclier humain",
  "UP_SUPERK_GUARD_DESC": "Quand tu vas être touché, il y a {chance}% de chances que SuperK apparaisse et bloque le coup (au plus un toutes les {cd} s).",
  "UP_SUPERK_LASER_NAME": "Regard laser",
- "UP_SUPERK_LASER_DESC": "Toutes les {cd} s, SuperK survole le terrain et balaie une rangée d'ennemis avec ses yeux laser : {dmg} dégâts à chacun.",
+ "UP_SUPERK_LASER_DESC": "Toutes les {cd} s, SuperK survole lentement le terrain et rase une rangée d'ennemis avec ses yeux laser : {dmg} dégâts à chacun, et ils sont repoussés. Le sol reste calciné un moment et quiconque marche dessus prend une brûlure.",
  "UP_SUPERK_THROW_NAME": "Lancer du poids",
  "UP_SUPERK_THROW_DESC": "Toutes les {cd} s, SuperK attrape un ennemi et le jette dans le trou le plus proche. S'il n'y en a pas, il le fracasse contre les autres : {dmg} dégâts à ceux qui sont autour.",
  "UP_LILKEY_DANCE_NAME": "Danse obligatoire",

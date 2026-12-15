@@ -1013,7 +1013,7 @@
  "UP_SUPERK_GUARD_NAME": "Escut humà",
  "UP_SUPERK_GUARD_DESC": "Quan et van a picar, hi ha un {chance}% que en SuperK aparegui i aturi el cop (com a molt un cada {cd} s).",
  "UP_SUPERK_LASER_NAME": "Mirada làser",
- "UP_SUPERK_LASER_DESC": "Cada {cd} s, en SuperK passa volant i escombra una fila d'enemics amb els làsers dels ulls: {dmg} de mal a cadascun.",
+ "UP_SUPERK_LASER_DESC": "Cada {cd} s, en SuperK passa volant a poc a poc i arrasa una fila d'enemics amb els làsers dels ulls: {dmg} de mal a cadascun i els tira enrere. El terra queda cremat una estona i qui el trepitja agafa cremada.",
  "UP_SUPERK_THROW_NAME": "Llançament de pes",
  "UP_SUPERK_THROW_DESC": "Cada {cd} s, en SuperK agafa un enemic i el llança pel forat més proper. Si no n'hi ha, l'estampa contra els altres: {dmg} de mal als del voltant.",
  "UP_LILKEY_DANCE_NAME": "Perreo obligatori",
