@@ -474,32 +474,55 @@ def _sizzle(dur: float, amp: float) -> np.ndarray:
     return ((hiss * 0.5 + cr * 0.6) * amp).astype(np.float32)
 
 
-def _sharpen(amp: float) -> np.ndarray:
+def _sharpen(amp: float, speed: float = 1.0, tone: float = 1.0) -> np.ndarray:
     """Una pasada de cuchillo por la chaira: barrido metálico con un «shing» que resuena
     One stroke of a knife on the honing steel: a metallic sweep with a ringing "shing" """
     A = make_audio
-    dur = 0.32
+    dur = 0.32 / speed
     n = int(dur * SR)
     t = A.t_axis(dur)
     sweep = np.zeros(n)
     noise = A.noise(dur)
-    for k, (lo, hi) in enumerate(((3000, 4200), (4200, 6000), (6000, 8500))):
+    for k, (lo, hi) in enumerate(((3000 * tone, 4200 * tone), (4200 * tone, 6000 * tone), (6000 * tone, 8500 * tone))):
         seg = slice(int(n * k / 3), int(n * (k + 1) / 3))
         sweep[seg] = A.bp(noise, lo, hi)[seg]
     sweep *= A.env_ar(n, 0.03, 0.12)
-    ring = (np.sin(2 * np.pi * 5200 * t) + 0.6 * np.sin(2 * np.pi * 7900 * t)) * np.exp(-t * 9) * 0.25
+    ring = (np.sin(2 * np.pi * 5200 * tone * t) + 0.6 * np.sin(2 * np.pi * 7900 * tone * t)) * np.exp(-t * 9) * 0.25
     ring = np.concatenate([np.zeros(int(n * 0.6)), ring[: n - int(n * 0.6)]])
     return ((sweep * 0.7 + ring) * amp).astype(np.float32)
 
 
-def _clink(key: int, amp: float) -> np.ndarray:
-    """Cacerola o cucharón afinado con el acorde / A pot or ladle tuned to the chord"""
+# Timbres de metal: cacerola (redonda), cucharón (corto y agudo) y tapa (larga, con batido)
+# Metal timbres: pot (round), ladle (short and high) and lid (long, beating)
+METALS = {
+    "pot": ((1.0, 1.0, 7), (2.31, 0.6, 9), (3.67, 0.35, 12), (5.13, 0.2, 16)),
+    "ladle": ((1.0, 1.0, 14), (2.76, 0.5, 18), (5.4, 0.3, 24)),
+    "lid": ((1.0, 1.0, 4), (1.013, 0.8, 4), (2.42, 0.45, 6), (4.1, 0.25, 9), (6.3, 0.12, 12)),
+}
+
+
+def _lid_rattle(amp: float) -> np.ndarray:
+    """La tapa temblando sobre la olla que hierve / The lid rattling on the boiling pot"""
+    A = make_audio
+    dur = 0.9
+    out = np.zeros(int(dur * SR))
+    t = 0.0
+    while t < dur - 0.1:
+        hit = _clink(int(_KRNG.integers(86, 92)), float(_KRNG.uniform(0.25, 0.6)), "lid")[: int(0.12 * SR)]
+        i = int(t * SR)
+        out[i: i + len(hit)] += hit[: len(out) - i]
+        t += float(_KRNG.uniform(0.045, 0.09))
+    return (out * A.env_ar(len(out), 0.05, 0.4) * amp).astype(np.float32)
+
+
+def _clink(key: int, amp: float, kind: str = "pot") -> np.ndarray:
+    """Cacerola, cucharón o tapa afinados con el acorde / A pot, ladle or lid tuned to the chord"""
     A = make_audio
     dur = 0.6
     t = A.t_axis(dur)
     f = A.midi(key)
     out = np.zeros(len(t))
-    for r, g, d in ((1.0, 1.0, 7), (2.31, 0.6, 9), (3.67, 0.35, 12), (5.13, 0.2, 16)):
+    for r, g, d in METALS[kind]:
         out += np.sin(2 * np.pi * f * r * t) * g * np.exp(-t * d)
     return (out * A.env_ar(len(t), 0.001, 0.05) * amp / 2.2).astype(np.float32)
 
@@ -535,20 +558,33 @@ def chef_boss_theme() -> tuple:
             chord = [r + 12, r + 15, r + 19, r + 24]
             breath = i in E_BREATH
             peak = i in E_PEAK
-            # Plancha: «tsssh» en el 1 cada dos compases (cada compás en los picos)
-            # Griddle: a "tsssh" on beat 1 every two bars (every bar in the peaks)
-            if not breath and (i % 2 == 0 or peak):
-                grill.raw.append((s, _sizzle(beat * (2.5 if peak else 1.8), 1.0 if peak else 0.7)))
-            # Afilado: dos pasadas al final de cada frase y en las subidas
-            # Sharpening: two strokes at the end of each phrase and in the build-ups
-            if i % 4 == 3 or i in E_BUILD:
-                for k, at in enumerate((2.5, 3.0) if i % 4 == 3 else (1.0, 1.5, 2.5, 3.0)):
-                    knives.raw.append((s + at * beat, _sharpen(0.9 if k % 2 == 0 else 0.75)))
-            # Tintineo de cacerolas a contratiempo, afinado con el acorde
-            # Pot clinks on the offbeats, tuned to the chord
+            # Plancha: cada cuatro compases (cada dos en los picos), a veces un toque corto y a
+            # veces una presión larga / Griddle: every four bars (every two in the peaks), sometimes
+            # a short touch and sometimes a long press
+            if not breath and (i % 4 == 0 or (peak and i % 2 == 0)):
+                long_press = (i // 4) % 2 == 0
+                grill.raw.append((s + (0.0 if long_press else beat * 0.5),
+                                  _sizzle(beat * float(_KRNG.uniform(2.2, 3.0) if long_press else _KRNG.uniform(0.6, 1.0)),
+                                          float(_KRNG.uniform(0.6, 0.9)))))
+            # Afilado: solo al cerrar cada frase de 8 compases, una o dos pasadas distintas
+            # Sharpening: only closing each 8-bar phrase, one or two different strokes
+            if i % 8 == 7 and not breath:
+                strokes = (3.0,) if (i // 8) % 2 == 0 else (2.5, 3.0)
+                for at in strokes:
+                    knives.raw.append((s + at * beat, _sharpen(float(_KRNG.uniform(0.7, 0.9)),
+                                                               float(_KRNG.uniform(0.8, 1.25)), float(_KRNG.uniform(0.85, 1.15)))))
+            # Metales: uno de vez en cuando (alguno más en los picos), cacerola, cucharón o tapa
+            # Metals: one now and then (a few more in the peaks), pot, ladle or lid
             if not breath:
-                for k, b in enumerate((0.5, 1.5, 2.5, 3.5) if peak else (1.5, 3.5)):
-                    pots.raw.append((s + b * beat, _clink(chord[(i + k) % 4] + 24, 0.9 if b == 3.5 else 0.6)))
+                chance = 0.55 if peak else 0.3
+                for b in (1.5, 3.5):
+                    if _KRNG.random() < chance:
+                        kind = str(_KRNG.choice(["pot", "ladle", "lid"]))
+                        pots.raw.append((s + b * beat, _clink(chord[int(_KRNG.integers(0, 4))] + (24 if kind != "ladle" else 36),
+                                                              float(_KRNG.uniform(0.5, 0.9)), kind)))
+            # La tapa que tiembla, una vez por vuelta / The rattling lid, once per lap
+            if i == 13:
+                pots.raw.append((s + beat * 2, _lid_rattle(0.8)))
             for n in chord[:3]:
                 pad.note(s, bar_len + 0.3, n, 76 if i in E_PEAK else 52)
             for b in range(4):
