@@ -1124,6 +1124,11 @@ if __name__ == "__main__":
             for name in resample_themes.THEME_CFG:
                 if not only or name in only:
                     save(name, resample_themes.theme(name, str(sf2)), 0.6, room=0)
+            # Leitmotivs con los instrumentos de su tema / Leitmotifs with their theme's instruments
+            for name in resample_themes.MOTIF_THEME:
+                if not only or name in only:
+                    save(name, resample_themes.motif(name, str(sf2)), 0.42, room=0)
+                    resample_themes.match_loudness(OUT / f"{name}.wav", resample_themes.MOTIF_LUFS[name])
         else:
             print("Falta tools/GeneralUser-GS.sf2 / missing")
         for name in sfx_polish.ACT1:

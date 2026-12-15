@@ -234,6 +234,15 @@ def theme(name: str, sf2: str) -> np.ndarray:
     finally:
         A.loop_render = T.loop_render = orig_loop
     buf, events, length = store["buf"], store["events"], store["length"]
+    x = _assemble(buf, events, cfg, sf2, cfg.get("wet", store["mix"] * 0.7))
+    return O.seamless(x, int(length * SR))
+
+
+def _assemble(buf: np.ndarray, events: list, cfg: dict, sf2: str, wet: float) -> np.ndarray:
+    """Toca las notas apuntadas, las iguala al volumen original, les suma lo que se quedó
+    sintetizado y pasa todo por el toque retro y la mezcla.
+    Plays the noted-down notes, matches them to the original level, adds what stayed
+    synthesised and runs it all through the retro touch and the mix."""
     total = len(buf)
     mix = buf.astype(np.float32).copy()
     kinds = {}
@@ -258,15 +267,68 @@ def theme(name: str, sf2: str) -> np.ndarray:
             _put(ref, e)
         mix += y * min(6.0, _rms(ref) / _rms(y))
     x = O.retro(mix)
-    wet = cfg.get("wet", store["mix"] * 0.7)
     bus = O.pb.Pedalboard([
         O.pb.Reverb(room_size=0.5, damping=0.6, wet_level=wet, dry_level=0.85, width=0.9),
         O.pb.Compressor(threshold_db=-18, ratio=2.0, attack_ms=25, release_ms=250),
         O.pb.HighShelfFilter(cutoff_frequency_hz=7000, gain_db=-3.0),
         O.pb.LowShelfFilter(cutoff_frequency_hz=120, gain_db=1.0),
     ])
-    x = bus(x.T.copy(), SR).T
-    return O.seamless(x, int(length * SR))
+    return bus(x.T.copy(), SR).T
+
+
+# Leitmotivs: cada uno con el reparto del tema de su personaje
+# Leitmotifs: each with its character's theme instrumentation
+MOTIF_THEME = {
+    "giver_cat": "music_menu", "giver_svinho": "music_svinho", "giver_stolk": "music_stolk",
+    "giver_silly": "music_silly", "giver_doc": "music_doc", "giver_ad": "music_ad",
+    "giver_pinche": "music_pinche", "giver_charo": "music_charo", "giver_magnus": "music_magnus",
+    "giver_superk": "music_superk", "giver_lilkey": "music_lilkey", "giver_lynx": "music_lynx",
+    "giver_luna": "music_luna",
+}
+
+
+# Volumen percibido de cada leitmotiv (el que tenían los sintetizados) / Perceived loudness of each leitmotif (the synthesised ones' level)
+MOTIF_LUFS = {"giver_ad": -15.4, "giver_cat": -16.5, "giver_charo": -15.1, "giver_doc": -15.4, "giver_lilkey": -19.2,
+              "giver_luna": -16.5, "giver_lynx": -16.0, "giver_magnus": -17.6, "giver_pinche": -15.2,
+              "giver_silly": -16.1, "giver_stolk": -17.8, "giver_superk": -18.4, "giver_svinho": -14.8}
+
+
+def match_loudness(path, target_lufs: float) -> None:
+    """Deja un .wav al volumen percibido indicado (sin pasar de -1 dBFS de pico)
+    Brings a .wav to the given perceived loudness (peaking no higher than -1 dBFS)"""
+    from scipy.io import wavfile
+    sr, x = wavfile.read(path)
+    f = x.astype(np.float32) / 32768.0
+    g = 10 ** ((target_lufs - A.loudness(path)) / 20)
+    g = min(g, 0.89 / (float(np.max(np.abs(f))) or 1.0))
+    wavfile.write(path, sr, (np.clip(f * g, -1, 1) * 32767).astype(np.int16))
+
+
+def motif(name: str, sf2: str) -> np.ndarray:
+    """Un leitmotiv (lo que suena al hablar con un personaje y al elegir su mejora), con los
+    instrumentos de su tema. / A leitmotif (what plays when you talk to a character and pick their
+    upgrade), with their theme's instruments."""
+    cfg = THEME_CFG[MOTIF_THEME[name]]
+    store = {}
+    orig = T._motif
+
+    def _motif(fn_notes, length):
+        x = np.zeros((int(SR * length), 2))
+        with capturing(cfg) as events:
+            fn_notes(x)
+        store.update(buf=x, events=events)
+        return x
+
+    T._motif = _motif
+    try:
+        T.GIVERS[name]()
+    finally:
+        T._motif = orig
+    y = _assemble(store["buf"], store["events"], cfg, sf2, 0.16)
+    # Cola corta al final para que no se corte en seco / Short tail fade so it doesn't stop dead
+    k = int(SR * 0.08)
+    y[-k:] *= np.linspace(1, 0, k)[:, None]
+    return y
 
 
 def _put(buf: np.ndarray, e: dict) -> None:
