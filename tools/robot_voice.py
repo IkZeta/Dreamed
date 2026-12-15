@@ -1,10 +1,10 @@
 """Voz robótica para la música de Evil Ad: palabras sueltas («Kroker», «Buy», «Money»...) dichas por
 eSpeak NG, un sintetizador de voz clásico por fórmulas (no es IA), y procesadas para sonar a robot:
-monótona, afinada con la canción, doblada una octava abajo, con modulación en anillo, 8 bits y un
-eco corto. eSpeak NG solo se usa como herramienta para generar el audio; no va con el juego.
+pasadas por un vocoder sobre un acorde afinado con la canción (el efecto clásico de voz de robot)
+y un eco corto. eSpeak NG solo se usa como herramienta para generar el audio; no va con el juego.
 Robotic voice for Evil Ad's music: single words ("Kroker", "Buy", "Money"...) spoken by eSpeak
-NG, a classic rule-based speech synthesiser (not AI), and processed to sound robotic: monotone,
-tuned to the song, doubled an octave below, ring-modulated, 8-bit and with a short echo. eSpeak NG
+NG, a classic rule-based speech synthesiser (not AI), and processed to sound robotic: run
+through a vocoder over a chord tuned to the song (the classic robot-voice effect) and a short echo. eSpeak NG
 is only used as a tool to generate the audio; it doesn't ship with the game.
 
 Necesita / Needs:  pip install espeakng-loader pedalboard
@@ -59,24 +59,65 @@ def speak(text: str, pitch: int = 30, rate: int = 140, voice: str = "en") -> np.
     return np.interp(np.linspace(0, len(x) - 1, n), np.arange(len(x)), x).astype(np.float32)
 
 
-def robot(text: str, pitch: int = 30, rate: int = 130, amp: float = 1.0) -> np.ndarray:
-    """La palabra con el tratamiento de robot malvado / The word with the evil-robot treatment"""
-    x = speak(text, pitch, rate)
-    t = np.arange(len(x)) / SR
-    # Modulación en anillo a medias: el «zumbido» metálico / Half ring modulation: the metallic buzz
-    x = x * (0.55 + 0.45 * np.sin(2 * np.pi * 70.0 * t))
-    board = pb.Pedalboard([
-        pb.HighpassFilter(120),
-        pb.Bitcrush(bit_depth=8),
-        pb.Resample(target_sample_rate=16000, quality=pb.Resample.Quality.ZeroOrderHold),
-        pb.Chorus(rate_hz=0.8, depth=0.15, mix=0.35),
-    ])
-    hi = board(np.stack([x, x]).copy(), SR)
-    low = pb.Pedalboard([pb.PitchShift(semitones=-12), pb.LowpassFilter(2500)])(np.stack([x, x]).copy(), SR)
-    y = hi * 0.8 + low * 0.7
-    y = pb.Pedalboard([pb.Delay(delay_seconds=0.11, feedback=0.25, mix=0.2), pb.Limiter(threshold_db=-3.0)])(y, SR)
-    y = y.T
-    y /= float(np.max(np.abs(y))) or 1.0
-    k = int(SR * 0.01)
-    y[-k:] *= np.linspace(1, 0, k)[:, None]
-    return (y * amp).astype(np.float32)
+def _bands(lo: float = 120.0, hi: float = 7500.0, n: int = 22) -> list:
+    edges = np.geomspace(lo, hi, n + 1)
+    return list(zip(edges[:-1], edges[1:]))
+
+
+def vocoder(mod: np.ndarray, carrier: np.ndarray, noise_mix: float = 0.35) -> np.ndarray:
+    """Vocoder de canales: la voz (moduladora) da forma, banda a banda, a un acorde sintetizado
+    (portadora). Es el efecto clásico de voz de robot que canta afinada.
+    Channel vocoder: the voice (modulator) shapes, band by band, a synthesised chord (carrier). It's
+    the classic robot voice that sings in tune."""
+    from scipy.signal import butter, sosfilt
+    n = min(len(mod), len(carrier))
+    mod, carrier = mod[:n], carrier[:n]
+    noise = np.random.default_rng(3).standard_normal(n).astype(np.float32) * 0.3
+    env_sos = butter(2, 60.0, "low", fs=SR, output="sos")
+    out = np.zeros(n, np.float32)
+    for lo, hi in _bands():
+        sos = butter(2, [lo, hi], "band", fs=SR, output="sos")
+        env = sosfilt(env_sos, np.abs(sosfilt(sos, mod)))
+        c = sosfilt(sos, carrier)
+        if lo > 3500:
+            # Las consonantes (s, ch, k) viven arriba: ahí entra ruido para que se entiendan
+            # Consonants (s, ch, k) live up high: noise goes in there so they're understood
+            c = c * (1.0 - noise_mix) + sosfilt(sos, noise) * noise_mix * 3.0
+        out += (c * env).astype(np.float32)
+    return out
+
+
+def _carrier(keys: list, dur: float) -> np.ndarray:
+    """Acorde de dientes de sierra un pelín desafinados, para que suene ancho y vivo
+    A chord of slightly detuned sawtooths, so it sounds wide and alive"""
+    t = np.arange(int(dur * SR)) / SR
+    out = np.zeros(len(t))
+    for k in keys:
+        f = make_audio.midi(k)
+        for det in (-0.004, 0.004):
+            ph = (f * (1 + det) * t) % 1.0
+            out += (2.0 * ph - 1.0)
+    return (out / (len(keys) * 2)).astype(np.float32)
+
+
+def robot(text: str, keys: list, rate: int = 130, voice: str = "es", amp: float = 1.0) -> np.ndarray:
+    """La palabra cantada por un robot: vocoder sobre un acorde afinado con la canción
+    The word sung by a robot: vocoder over a chord tuned to the song"""
+    x = speak(text, 40, rate, voice)
+    x = x / (float(np.max(np.abs(x))) or 1.0)
+    y = vocoder(x, _carrier(keys, len(x) / SR + 0.05))
+    y = y / (float(np.max(np.abs(y))) or 1.0)
+    st = np.stack([y, y])
+    st = pb.Pedalboard([
+        pb.HighpassFilter(140),
+        pb.PeakFilter(cutoff_frequency_hz=2500, gain_db=2.0, q=0.8),   # que se entienda / intelligibility
+        pb.LowpassFilter(9000),
+        pb.Chorus(rate_hz=0.6, depth=0.12, mix=0.3),
+        pb.Compressor(threshold_db=-14, ratio=3.0, attack_ms=3, release_ms=80),
+        pb.Delay(delay_seconds=0.13, feedback=0.2, mix=0.15),
+        pb.Limiter(threshold_db=-2.0),
+    ])(st.copy(), SR).T
+    st /= float(np.max(np.abs(st))) or 1.0
+    k = int(SR * 0.015)
+    st[-k:] *= np.linspace(1, 0, k)[:, None]
+    return (st * amp).astype(np.float32)

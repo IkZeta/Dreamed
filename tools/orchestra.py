@@ -703,15 +703,18 @@ def evil_ad_boss_theme() -> tuple:
         chip = Track(SQUARE_LEAD, pan=0.0, gain_db=-19.0, lp=5000)
         # Voz de robot malvado con palabras sueltas, a ritmo (compás, tiempo, palabra, tono, velocidad)
         # Evil robot voice with single words, in time (bar, beat, word, pitch, rate)
-        voice = Track(0, pan=0.0, gain_db=-18.0, hp=150.0, lp=9000, human=0.0)
+        voice = Track(0, pan=0.0, gain_db=-20.0, hp=150.0, lp=9000, human=0.0)
         try:
             import robot_voice
-            for bi, b, word, pitch, rate in ((3, 2.0, "Buy", 28, 120), (5, 2.5, "Kroker", 26, 120),
-                                             (10, 2.0, "Money", 30, 120), (13, 2.0, "Buy now", 28, 130),
-                                             (16, 1.0, "Kroker", 14, 80), (20, 2.0, "Consume", 26, 120),
-                                             (26, 2.0, "Obey", 22, 110), (28, 2.0, "Money", 30, 120),
-                                             (31, 1.0, "Buy", 32, 120)):
-                voice.raw.append((bi * bar_len + b * beat, robot_voice.robot(word, pitch, rate).mean(axis=1)))
+            # Afinada con el acorde del compás (raíz, quinta y octava) / Tuned to the bar's chord (root, fifth and octave)
+            for bi, b, word, rate in ((3, 2.0, "Compra", 120), (5, 2.5, "Kroker", 115),
+                                      (10, 2.0, "Dinero", 120), (13, 2.0, "Compra ya", 130),
+                                      (16, 1.0, "Kroker", 85), (20, 2.0, "Consume", 120),
+                                      (26, 2.0, "Obedece", 115), (28, 2.0, "Dinero", 120),
+                                      (31, 1.0, "Compra", 120)):
+                ch = chords[bi % 8]
+                keys = [ch[0] + 12, ch[0] + 19, ch[0] + 24] if bi != 16 else [ch[0], ch[0] + 7]
+                voice.raw.append((bi * bar_len + b * beat, robot_voice.robot(word, keys, rate).mean(axis=1)))
         except ImportError:
             print("Sin espeakng-loader: Evil Ad sin voz / no voice")
         for i in range(EPIC_BARS):
