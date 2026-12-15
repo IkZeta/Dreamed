@@ -1131,6 +1131,6 @@ if __name__ == "__main__":
                     resample_themes.match_loudness(OUT / f"{name}.wav", resample_themes.MOTIF_LUFS[name])
         else:
             print("Falta tools/GeneralUser-GS.sf2 / missing")
-        for name in sfx_polish.ACT1:
+        for name in sfx_polish.all_effects():
             if not only or name in only:
                 sfx_polish.polish(OUT / f"{name}.wav", OUT / f"{name}.wav")

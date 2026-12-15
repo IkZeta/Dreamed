@@ -17,9 +17,18 @@ from scipy.io import wavfile
 
 AUDIO = Path(__file__).resolve().parent.parent / "assets" / "audio"
 
-# Los del acto 1 / The act 1 ones
+# Los más frecuentes (los primeros que se pulieron) / The most frequent ones (the first polished)
 ACT1 = ["hit", "hit_b", "hit_c", "swing", "swing_b", "pillow", "kick", "zap", "pickup", "chime",
         "hurt", "foox_die", "spawn", "puff", "land", "ricochet", "reality"]
+# Bucles: el acabado les metería una cola y rompería el empalme / Loops: the finish would add a tail and break the seam
+LOOPS = {"fire", "vacuum"}
+
+
+def all_effects() -> list:
+    """Todos los efectos: ni música, ni ambientes, ni leitmotivs, ni bucles
+    Every effect: no music, ambiences, leitmotifs or loops"""
+    return sorted(p.stem for p in AUDIO.glob("*.wav")
+                  if not p.stem.startswith(("amb_", "giver_", "music")) and p.stem not in LOOPS)
 
 
 def chain(sr: int) -> pb.Pedalboard:
@@ -67,7 +76,7 @@ def main() -> None:
     ap.add_argument("names", nargs="*")
     a = ap.parse_args()
     out = Path(a.out) if a.out else AUDIO
-    for n in a.names or ACT1:
+    for n in a.names or all_effects():
         src = AUDIO / f"{n}.wav"
         if src.exists():
             polish(src, out / f"{n}.wav")

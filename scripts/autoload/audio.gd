@@ -76,7 +76,7 @@ func play(sound: String, volume_db := 0.0, pitch_jitter := 0.0, pitch := 1.0) ->
 	var busy := _recent.size()
 	if (busy >= BUSY_SOFT and volume_db < -9.0) or (busy >= BUSY_HARD and volume_db < -3.0):
 		return
-	volume_db -= clampf(float(busy - 3), 0.0, 6.0)
+	volume_db -= clampf(float(busy - 2), 0.0, 8.0)
 	_recent.append(now)
 	_last_played[sound] = now
 	var p := _pool[_next]
@@ -162,7 +162,14 @@ const RESUME := ["music_dream1", "music_living", "music_school", "music_city", "
 var _fade_tw: Tween
 
 
-func play_music(song: String, fade := 1.5, volume_db := -6.0) -> void:
+## Volumen normal de la música. Es la protagonista: los efectos van por debajo (el bus de efectos
+## lleva -5 dB de ganancia en su compresor, ver Settings)
+## Normal music volume. It's the lead: effects sit under it (the effects bus has -5 dB of gain on
+## its compressor, see Settings)
+const MUSIC_DB := -4.0
+
+
+func play_music(song: String, fade := 1.5, volume_db := MUSIC_DB) -> void:
 	muffle(false, 0.6)
 	dream_warp(0)
 	if song == _music_name:
@@ -243,7 +250,7 @@ func cameo(who: String) -> void:
 
 var _duck_tw: Tween
 var _music_tw: Tween
-var _duck_back := -6.0
+var _duck_back := MUSIC_DB
 
 
 func fade_music(volume_db: float, time := 1.0) -> void:

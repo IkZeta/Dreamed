@@ -1467,7 +1467,7 @@ func _resume() -> void:
 		_overlay.close()
 		_overlay = null
 	get_tree().paused = false
-	Audio.fade_music(-6.0, 0.4)
+	Audio.fade_music(Audio.MUSIC_DB, 0.4)
 	Audio.muffle(false)
 
 

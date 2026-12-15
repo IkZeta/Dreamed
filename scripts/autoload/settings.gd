@@ -383,8 +383,17 @@ func _ensure_buses() -> void:
 		comp.ratio = 3.0
 		comp.attack_us = 4000.0
 		comp.release_ms = 160.0
-		comp.gain = 1.5
+		# Por debajo de la música: los efectos acompañan, no tapan / Under the music: effects accompany, they don't cover it
+		comp.gain = -5.0
 		AudioServer.add_bus_effect(si, comp)
+		# Hueco para la música: los efectos bajan un poco en los medios (1-3 kHz), que es donde
+		# viven las melodías, y así no se pisan aunque suenen a la vez
+		# Room for the music: effects dip a little in the mids (1-3 kHz), where melodies live, so
+		# they don't tread on each other even when they play together
+		var seq := AudioEffectEQ6.new()
+		seq.set_band_gain_db(3, -3.0)
+		seq.set_band_gain_db(4, -2.0)
+		AudioServer.add_bus_effect(si, seq)
 	var ma := AudioServer.get_bus_index("Master")
 	if AudioServer.get_bus_effect_count(ma) == 0:
 		var lim := AudioEffectHardLimiter.new()
@@ -407,3 +416,11 @@ func _ensure_buses() -> void:
 		ph.depth = 0.0
 		AudioServer.add_bus_effect(mi, ph)
 		AudioServer.set_bus_effect_enabled(mi, 2, false)
+		# Presencia: la música tocada con instrumentos de verdad es más oscura y los efectos la
+		# tapaban; un poco de brillo en 3 kHz y aire en 10 kHz la ponen delante
+		# Presence: music played on real instruments is darker and the effects covered it; a bit
+		# of brightness at 3 kHz and air at 10 kHz bring it forward
+		var meq := AudioEffectEQ6.new()
+		meq.set_band_gain_db(4, 2.5)
+		meq.set_band_gain_db(5, 1.5)
+		AudioServer.add_bus_effect(mi, meq)
