@@ -563,12 +563,16 @@ def ufo_boss_theme() -> tuple:
 
 
 def evil_ad_boss_theme() -> tuple:
-    """Evil Ad (jefe final): el jingle de anuncio retorcido y acelerado (bombo a negras, palmas,
-    bajo que salta, marimba en semicorcheas y la melodía que «vende») en la forma épica, con toda
-    la orquesta y el coro en los picos.
-    Evil Ad (final boss): the twisted, sped-up advert jingle (four-on-the-floor kick, claps,
-    bouncing bass, sixteenth-note marimba and the "salesy" tune) in the epic form, with the whole
-    orchestra and choir in the peaks."""
+    """Evil Ad (jefe final): el jingle de anuncio retorcido (bombo a negras, palmas, bajo que salta,
+    marimba en semicorcheas y la melodía que «vende», ahora desafinándose como un anuncio que se
+    rompe) sobre una base amenazante: pedal de órgano, contrabajos con un ostinato de semitono,
+    taikos y coro grave. En los picos, órgano a pleno, coro, campanas tubulares que tocan a muerto,
+    la melodía en metales graves con trompetas encima, gong y golpes de toda la orquesta.
+    Evil Ad (final boss): the twisted advert jingle (four-on-the-floor kick, claps, bouncing bass,
+    sixteenth-note marimba and the "salesy" tune, now going out of tune like a breaking advert) over
+    a menacing base: organ pedal, double basses with a semitone ostinato, taikos and a low choir. In
+    the peaks: full organ, choir, tolling tubular bells, the melody on low brass with trumpets on
+    top, gong and full-orchestra hits."""
     beat = 60.0 / 138
     bar_len = beat * 4
     chords = [[40, 52, 55, 59], [36, 52, 55, 60], [43, 55, 59, 62], [42, 54, 57, 61],
@@ -579,41 +583,97 @@ def evil_ad_boss_theme() -> tuple:
 
     def build():
         t = epic_tracks()
-        pad = Track(STRINGS_SLOW, pan=0.0, gain_db=-10.0, lp=5000, human=0.0)
-        brass_stab = Track(61, pan=-0.25, gain_db=-12.0, lp=5000, human=0.004)
-        bass = Track(38, pan=0.0, gain_db=-4.0, human=0.004)                # bajo de sinte / synth bass
-        mar = Track(MARIMBA, pan=-0.3, gain_db=-9.0, lp=9000, human=0.0)
-        kit = Track(0, pan=0.0, gain_db=-8.0, drums=True, human=0.003)
-        lead = Track(108, pan=0.1, gain_db=-2.0)                             # kalimba
-        lead2 = Track(81, pan=-0.1, gain_db=-12.0, lp=6000)                  # sinte afilado / sharp synth
-        chip = Track(SQUARE_LEAD, pan=0.0, gain_db=-18.0, lp=5000)
+        t["choir"].gain_db = -3.0
+        organ = Track(19, pan=0.0, gain_db=-11.0, lp=6000, human=0.0)       # órgano de iglesia / pipe organ
+        basses = Track(43, pan=-0.15, gain_db=-3.0, human=0.004)            # contrabajos / double basses
+        celli = Track(42, pan=0.15, gain_db=-5.0, human=0.004)
+        tuba = Track(58, pan=-0.1, gain_db=-5.0, lp=3000, human=0.004)
+        taiko = Track(116, pan=0.0, gain_db=-4.0, human=0.004)
+        bells = Track(14, pan=0.3, gain_db=-8.0, human=0.0)                 # campanas tubulares / tubular bells
+        rev = Track(119, pan=0.0, gain_db=-10.0, human=0.0)                 # platillo al revés / reverse cymbal
+        choir_low = Track(CHOIR, pan=-0.1, gain_db=-8.0, lp=4000, human=0.0)
+        bass = Track(38, pan=0.0, gain_db=-7.0, human=0.004)                # el bajo del jingle / the jingle's bass
+        mar = Track(MARIMBA, pan=-0.3, gain_db=-11.0, lp=9000, human=0.0)
+        kit = Track(0, pan=0.0, gain_db=-9.0, drums=True, human=0.003)
+        lead = Track(108, pan=0.1, gain_db=-3.0)                             # kalimba que se desafina / kalimba going out of tune
+        lead2 = Track(81, pan=-0.1, gain_db=-13.0, lp=5000)                  # sinte afilado / sharp synth
+        chip = Track(SQUARE_LEAD, pan=0.0, gain_db=-19.0, lp=5000)
         for i in range(EPIC_BARS):
             ch = chords[i % 8]
+            r = ch[0]
             s = i * bar_len
             breath = i in E_BREATH
-            for n in ch[1:]:
-                pad.note(s, bar_len + 0.3, n, 76 if i in E_PEAK else 50)
+            peak = i in E_PEAK
+            final = i >= 24
+            # Base amenazante / Menacing base
+            organ.note(s, bar_len + 0.2, r - 12 if r - 12 >= 24 else r, 70 if not peak else 92)   # pedal
+            if peak:
+                for n in ch[1:]:
+                    organ.note(s, bar_len + 0.2, n, 84)
+                    organ.note(s, bar_len + 0.2, n + 12, 72)
+            for k in range(8):
+                # Ostinato de semitono: la nota, la nota, medio tono arriba, la nota
+                # Semitone ostinato: the note, the note, a half step up, the note
+                n = r - 12 + [0, 0, 1, 0, 0, 0, 1, 0][k] + 12
+                if not breath or k % 4 == 0:
+                    basses.note(s + k * beat / 2, beat * 0.45, n, 92 if k % 4 == 0 else 74)
+                    if peak or i >= 18:
+                        celli.note(s + k * beat / 2, beat * 0.45, n + 12, 70)
+            choir_low.note(s, bar_len + 0.1, ch[1], 64 if not peak else 80)
+            choir_low.note(s, bar_len + 0.1, ch[1] + 3 if (ch[1] + 3) % 12 != ch[2] % 12 else ch[2], 56)
+            # Taikos: golpe en el 1 y el 3; en los picos, también en contratiempo
+            # Taikos: hit on 1 and 3; in the peaks, offbeats too
+            if not breath:
+                taiko.note(s, 0.5, 40, 104 if peak else 86)
+                taiko.note(s + beat * 2, 0.5, 40, 90 if peak else 72)
+                if peak:
+                    taiko.note(s + beat * 1.5, 0.3, 45, 70)
+                    taiko.note(s + beat * 3.5, 0.3, 45, 74)
+            else:
+                taiko.note(s, 0.6, 38, 80)
+            # El jingle (más bajo que antes, por debajo de la amenaza) / The jingle (lower than before, under the menace)
             if not breath:
                 for b in range(4):
-                    kit.note(s + b * beat, 0.2, 36, 92)
-                    bass.note(s + b * beat + beat * 0.5, beat * 0.45, ch[0] - 12 + (12 if b % 2 else 0) + 12, 84)
+                    kit.note(s + b * beat, 0.2, 36, 86)
+                    bass.note(s + b * beat + beat * 0.5, beat * 0.45, r + (12 if b % 2 else 0), 78)
                 for b in (1, 3):
-                    kit.note(s + b * beat, 0.2, 39, 70)
+                    kit.note(s + b * beat, 0.2, 39, 64)
                 for k in range(16):
-                    mar.note(s + k * beat / 4, beat * 0.22, ch[1 + (k * 2) % 3] + 12, 58)
-                if i % 2 == 0:
-                    for n in ch[1:]:
-                        brass_stab.note(s, beat * 0.4, n, 76)
-            else:
-                kit.note(s, 0.2, 36, 70)
-            epic_layers(i, s, beat, ch[0], [n + 12 for n in ch[1:]] + [ch[1] + 24], t)
+                    mar.note(s + k * beat / 4, beat * 0.22, ch[1 + (k * 2) % 3] + 12, 54)
+            # Campanas que tocan a muerto en los picos / Bells tolling in the peaks
+            if peak and i % 2 == 0:
+                bells.note(s, bar_len * 2, r + 24, 90)
+                if final:
+                    bells.note(s + beat * 2, bar_len, r + 31, 74)
+            if peak:
+                tuba.note(s, beat * 1.6, r - 12 if r - 12 >= 28 else r, 96)
+                tuba.note(s + beat * 2, beat * 1.6, r - 12 if r - 12 >= 28 else r, 88)
+            # Platillo al revés antes de cada pico / Reverse cymbal before each peak
+            if i in (7, 23, 31):
+                rev.note(s + beat * 2, beat * 2, 60, 100)
+            if i in (8, 24):
+                kit.note(s, 3.0, 52, 110)        # gong / tam-tam (platillo chino) / chinese cymbal as gong
+            # Coro grande y metales: lo común de los jefes / Big choir and brass: what all bosses share
+            epic_layers(i, s, beat, r, [n + 12 for n in ch[1:]] + [ch[1] + 24], t)
+        # La melodía: la kalimba se desafina un poco a cada nota (un anuncio que se rompe), en los
+        # picos la llevan los metales graves con trompetas encima
+        # The melody: the kalimba goes slightly out of tune on each note (a breaking advert), in the
+        # peaks the low brass carries it with trumpets on top
         epic_melody(melody, beat, lead, lead2, t)
-        for bi, b, n, d in melody:
-            for rep in range(4):
-                chip.note((rep * 8 + bi) * bar_len + b * beat, d * beat * 0.8, n, 56)
-        return [pad, brass_stab, bass, mar, kit, lead, lead2, chip, *t.values()]
+        for rep in range(4):
+            for bi, b, n, d in melody:
+                i = rep * 8 + bi
+                t0 = i * bar_len + b * beat
+                lead.bends.append((t0, 0.0))
+                lead.bends.append((t0 + d * beat * 0.5, -0.12 if (bi + int(b)) % 2 else 0.1))
+                if i in E_PEAK:
+                    t["trombones"].note(t0, d * beat, n - 24, 92)
+                    tuba.note(t0, d * beat, n - 36 if n - 36 >= 28 else n - 24, 80)
+                if i not in E_BREATH:
+                    chip.note(t0, d * beat * 0.8, n, 50)
+        return [organ, basses, celli, tuba, taiko, bells, rev, choir_low, bass, mar, kit, lead, lead2, chip, *t.values()]
 
-    return build, bar_len * EPIC_BARS, dict(room=0.55, wet=0.2)
+    return build, bar_len * EPIC_BARS, dict(room=0.75, wet=0.26)
 
 
 THEMES = {"music_dream1": dream_theme, "music_boss": boss_theme, "music_chef": chef_boss_theme,
