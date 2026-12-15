@@ -509,6 +509,9 @@ Todo el arte y el sonido se generan con los scripts de `tools/`:
 | `make_hub.py` | El terreno del plano astral píxel a píxel: islas de piedra astral con losas irregulares, canto, panza de roca con cristales y el suelo de cada personaje. Crea `assets/sprites/hub_isle_*.png` y `scripts/visual/hub_layout.gd` (posiciones y zonas por las que se anda). Los muebles del plano astral están en `hub_props.py` y los dibuja `make_sprites.py` | Python 3, numpy, Pillow |
 | `make_audio.py` | Música y efectos con síntesis por modelado físico, siempre suaves | Python 3, numpy, scipy, ffmpeg (para .ogg) |
 | `audio_themes.py` | Lo usa `make_audio.py`: instrumentos extra (piano eléctrico FM, onda cuadrada, acordeón, metales, silbido, glockenspiel, batería, 808...), el tema de cada personaje, sus leitmotivs y la versión mejorada de la música y los efectos principales | lo mismo |
+| `orchestra.py` | Lo usa `make_audio.py`: temas escritos nota a nota para instrumentos sampleados (cuarto y jefe del acto 1), mezcla con toque retro y bucles sin clic | `pip install tinysoundfont pedalboard` + `tools/GeneralUser-GS.sf2` |
+| `resample_themes.py` | Lo usa `make_audio.py`: vuelve a tocar con el banco las notas de los demás temas, los leitmotivs y las 7 versiones de la ciudad | lo mismo |
+| `sfx_polish.py` | Lo usa `make_audio.py`: acabado de los efectos más frecuentes (EQ, compresión suave, sala, toque retro) | `pip install pedalboard` |
 | `make_font.py` | La fuente pixel art Dreampix en formato BMFont | Python 3, Pillow |
 
 ```bash
@@ -541,7 +544,7 @@ Cada lugar y cada personaje tiene su tema (todos en bucle y suaves). Todos suena
 | Cuarto | Acto 1 | Lenta y un poco rara: arpa, marimba, celesta, cuerdas lentas, coro lejano, glockenspiel y escobillas (instrumentos sampleados, toque retro) |
 | Salón | Acto 2 | Vals de caja de música con el tic-tac del reloj |
 | Colegio | Acto 3 | Xilófono, flauta dulce de clase de música, palmas y el timbre... con acordes que se tuercen |
-| Metrópolis | Acto 4 | Paseo alegre por la ciudad con bajo que camina, batería suave y metales |
+| Metrópolis | Acto 4 | Paseo alegre por la ciudad con bajo que camina, batería suave y metales. **Cada estética tiene su versión** con las mismas notas: synthwave (sintes, bajo de sinte y caja de ritmos 808), steampunk (órgano, tuba, clavecín, xilófono de relojería y calíope), queso (fiesta alpina: acordeón, tuba, dulcémele, armónica y trompas), aero (piano FM, vibráfono, bajo sin trastes y flauta de pan), solarpunk (guitarra de nailon, marimba y flauta), dieselpunk (big band de los 40: piano, trompeta con sordina, saxo y batería de jazz) y brutalista (órgano, contrabajo, piano, pizzicato y trombón). Al pasar de un sueño a otro se funde de una a otra |
 | Noir / Evil Ad | Sueño 20 | Jazz de madrugada / jingle de anuncio retorcido |
 | Jefes | Muebles, El Chef, El Ovni | Timbales, pizzicato, trompas y arpa, con una subida y un pico épico de coro, platillos, trompetas y trémolo (sampleados) / cocina con prisa / ciencia ficción de los 50 con theremin |
 | Plano astral | Cruce de los sueños, museo, vestidor | Acordes que flotan, kalimba lejana y coro muy suave |

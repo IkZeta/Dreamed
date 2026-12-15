@@ -88,7 +88,7 @@ func _ready() -> void:
 	else:
 		# Se guarda al empezar cada sueño (para "Continuar") / Saved at the start of every dream (for "Continue")
 		GameState.save_run()
-		Audio.play_music(["", "music_dream1", "music_living", "music_school", "music_city"][act], 2.5)
+		Audio.play_music(act_music(act, depth), 2.5)
 		# Los sueños más hondos de cada acto suenan algo deformados (el jefe, limpio)
 		# Each act's deeper dreams sound a little warped (the boss, clean)
 		Audio.dream_warp(0 if _wave.get("boss", false) else mini((depth - 1) % 5, 3))
@@ -1163,6 +1163,21 @@ const AMBIENCE_DB := -13.0
 
 
 ## Qué fondo de ambiente suena en cada sitio / Which ambience bed plays where
+## Música de cada acto. En la Metrópolis, cada estética tiene su versión del tema de la ciudad
+## (mismas notas, otros instrumentos); el sueño 20 es noir / Each act's music. In the Metropolis,
+## every look has its own take on the city theme (same notes, other instruments); dream 20 is noir
+static func act_music(act: int, depth: int) -> String:
+	if act >= 4:
+		var style := GameState.city_style(depth)
+		if style == "noir":
+			return "music_noir"
+		var song := "music_city_" + style
+		if ResourceLoader.exists("res://assets/audio/%s.ogg" % song):
+			return song
+		return "music_city"
+	return ["", "music_dream1", "music_living", "music_school", "music_city"][clampi(act, 0, 4)]
+
+
 static func ambience_for(d: int, act_n: int) -> String:
 	if d >= 20:
 		return "amb_rain"

@@ -156,7 +156,9 @@ func stop_loops() -> void:
 var _positions := {}
 ## Canciones que siguen por donde iban (las de jefe empiezan siempre por el principio)
 ## Songs that carry on where they were (boss songs always start from the top)
-const RESUME := ["music_dream1", "music_living", "music_school", "music_city", "music_astral", "music_menu"]
+const RESUME := ["music_dream1", "music_living", "music_school", "music_city", "music_astral", "music_menu",
+	"music_city_synthwave", "music_city_steampunk", "music_city_cheese", "music_city_aero",
+	"music_city_solarpunk", "music_city_dieselpunk", "music_city_brutalist"]
 var _fade_tw: Tween
 
 

@@ -64,12 +64,50 @@ THEME_CFG = {
     "music_luna": dict(map={}, keep={"whistle"}, wet=0.35),  # el theremín, como estaba / the theremin stays
 }
 
+# La Metrópolis cambia de estética en cada sueño, y su música con ella: las mismas notas del tema
+# de la ciudad, con el reparto de cada estética / The Metropolis changes look every dream, and so
+# does its music: the city theme's same notes, with each look's instruments
+# Voces del tema: pad, pluck (bajo que camina por debajo de 52; acordes a contratiempo por
+# encima), marimba (arpegios), kalimba (melodía), brass (melodía en la 2.ª mitad), batería
+# Theme voices: pad, pluck (walking bass below 52; offbeat chords above), marimba (arpeggios),
+# kalimba (melody), brass (melody in the 2nd half), drums
+CITY_CFG = {
+    # Neón de los 80: sintes, bajo de sinte y caja de ritmos / 80s neon: synths, synth bass and drum machine
+    "synthwave": dict(map={"pad": 90, "pluck": 62, "bar:marimba": 80, "bar:kalimba": 81, "brass": 62},
+                      split={"pluck": (52, 38)}, kit=25, wet=0.3),
+    # Órgano de vapor, tuba, clavecín, xilófono de relojería y calíope / Steam organ, tuba, harpsichord, clockwork xylophone and calliope
+    "steampunk": dict(map={"pad": 16, "pluck": 6, "bar:marimba": 13, "bar:kalimba": 82, "brass": 61},
+                      split={"pluck": (52, 58)}, kit=48, wet=0.24),
+    # Fiesta alpina: acordeón, tuba, dulcémele, caja de música, armónica y trompas de alphorn
+    # Alpine party: accordion, tuba, dulcimer, music box, harmonica and alphorn-like horns
+    "cheese": dict(map={"pad": 21, "pluck": 15, "bar:marimba": 10, "bar:kalimba": 22, "brass": 60},
+                   split={"pluck": (52, 58)}, kit=0, wet=0.22),
+    # Aero: limpio y burbujeante, piano FM, vibráfono, bajo sin trastes y flauta de pan
+    # Aero: clean and bubbly, FM piano, vibraphone, fretless bass and pan flute
+    "aero": dict(map={"pad": 88, "pluck": 5, "bar:marimba": 11, "bar:kalimba": 75, "brass": 60},
+                 split={"pluck": (52, 35)}, kit=0, wet=0.32),
+    # Solarpunk: acústico y verde, guitarra de nailon, marimba, flauta y cuerdas
+    # Solarpunk: acoustic and green, nylon guitar, marimba, flute and strings
+    "solarpunk": dict(map={"pad": 49, "pluck": 24, "bar:marimba": 12, "bar:kalimba": 73, "brass": 60},
+                      split={"pluck": (52, 32)}, kit=0, wet=0.26),
+    # Dieselpunk: big band de los 40, piano, vibráfono, trompeta con sordina, saxo y batería de jazz
+    # Dieselpunk: 40s big band, piano, vibraphone, muted trumpet, sax and jazz kit
+    "dieselpunk": dict(map={"pad": 61, "pluck": 0, "bar:marimba": 11, "bar:kalimba": 59, "brass": 65},
+                       split={"pluck": (52, 32)}, kit=32, wet=0.26),
+    # Brutalista: frío y desnudo, órgano, contrabajo, piano, pizzicato y trombón
+    # Brutalist: cold and bare, organ, double bass, piano, pizzicato and trombone
+    "brutalist": dict(map={"pad": 19, "pluck": 0, "bar:marimba": 45, "bar:kalimba": 0, "brass": 57},
+                      split={"pluck": (52, 43)}, kit=48, wet=0.34),
+}
+THEME_CFG.update({f"music_city_{k}": v for k, v in CITY_CFG.items()})
+
 THEME_FN = {
     "music_menu": T.menu_theme, "music_astral": T.astral_theme, "music_school": T.school_theme,
     "music_ufo": T.ufo_theme, "music_city": T.city_theme, "music_credits": T.credits_theme,
     "music_living": A.living_theme, "music_chef": A.chef_theme, "music_noir": A.noir_theme,
     "music_evil_ad": A.evil_ad_theme,
     **{name: fn for name, (fn, _peak) in T.THEMES.items()},
+    **{f"music_city_{k}": T.city_theme for k in CITY_CFG},
 }
 
 
