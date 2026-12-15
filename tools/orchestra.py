@@ -456,6 +456,54 @@ def _with_durations(melody: list, bars: int, beats: float = 4.0) -> list:
     return out
 
 
+# --- Sonidos de cocina, sintetizados y tocados a ritmo / Kitchen sounds, synthesised and played in time
+_KRNG = np.random.default_rng(11)
+
+
+def _sizzle(dur: float, amp: float) -> np.ndarray:
+    """La carne apretada con la espátula contra la plancha: «tsssh» con crepitar
+    Meat pressed with the spatula on the griddle: a "tsssh" with crackles"""
+    A = make_audio
+    n = int(dur * SR)
+    hiss = A.bp(A.noise(dur), 2500, 9000) * A.env_ar(n, 0.02, dur * 0.7)
+    cr = np.zeros(n)
+    for _ in range(int(dur * 70)):
+        i = int(_KRNG.integers(0, n - 200))
+        cr[i: i + 120] += _KRNG.uniform(0.3, 1.0) * np.exp(-np.arange(120) / 18.0) * _KRNG.choice([-1, 1])
+    cr = A.hp(cr, 1500) * A.env_ar(n, 0.01, dur * 0.8)
+    return ((hiss * 0.5 + cr * 0.6) * amp).astype(np.float32)
+
+
+def _sharpen(amp: float) -> np.ndarray:
+    """Una pasada de cuchillo por la chaira: barrido metálico con un «shing» que resuena
+    One stroke of a knife on the honing steel: a metallic sweep with a ringing "shing" """
+    A = make_audio
+    dur = 0.32
+    n = int(dur * SR)
+    t = A.t_axis(dur)
+    sweep = np.zeros(n)
+    noise = A.noise(dur)
+    for k, (lo, hi) in enumerate(((3000, 4200), (4200, 6000), (6000, 8500))):
+        seg = slice(int(n * k / 3), int(n * (k + 1) / 3))
+        sweep[seg] = A.bp(noise, lo, hi)[seg]
+    sweep *= A.env_ar(n, 0.03, 0.12)
+    ring = (np.sin(2 * np.pi * 5200 * t) + 0.6 * np.sin(2 * np.pi * 7900 * t)) * np.exp(-t * 9) * 0.25
+    ring = np.concatenate([np.zeros(int(n * 0.6)), ring[: n - int(n * 0.6)]])
+    return ((sweep * 0.7 + ring) * amp).astype(np.float32)
+
+
+def _clink(key: int, amp: float) -> np.ndarray:
+    """Cacerola o cucharón afinado con el acorde / A pot or ladle tuned to the chord"""
+    A = make_audio
+    dur = 0.6
+    t = A.t_axis(dur)
+    f = A.midi(key)
+    out = np.zeros(len(t))
+    for r, g, d in ((1.0, 1.0, 7), (2.31, 0.6, 9), (3.67, 0.35, 12), (5.13, 0.2, 16)):
+        out += np.sin(2 * np.pi * f * r * t) * g * np.exp(-t * d)
+    return (out * A.env_ar(len(t), 0.001, 0.05) * amp / 2.2).astype(np.float32)
+
+
 def chef_boss_theme() -> tuple:
     """El Chef (jefe del acto 2): la cocina con prisa de siempre (ostinato de marimba, tabla de
     cortar, bajo pulsado, melodía juguetona de kalimba) en la forma épica de jefe.
@@ -477,11 +525,30 @@ def chef_boss_theme() -> tuple:
         lead = Track(108, pan=0.1, gain_db=-2.0)                             # kalimba
         lead2 = Track(13, pan=-0.1, gain_db=-5.0)                            # xilófono / xylophone
         chip = Track(SQUARE_LEAD, pan=0.0, gain_db=-19.0, lp=5000)
+        # Cocina / Kitchen
+        grill = Track(0, pan=0.35, gain_db=-23.0, hp=900.0, lp=12000, human=0.0)
+        knives = Track(0, pan=-0.45, gain_db=-20.0, hp=1500.0, lp=12000, human=0.0)
+        pots = Track(0, pan=0.25, gain_db=-21.0, lp=11000, human=0.0)
         for i in range(EPIC_BARS):
             r = roots[i % 8]
             s = i * bar_len
             chord = [r + 12, r + 15, r + 19, r + 24]
             breath = i in E_BREATH
+            peak = i in E_PEAK
+            # Plancha: «tsssh» en el 1 cada dos compases (cada compás en los picos)
+            # Griddle: a "tsssh" on beat 1 every two bars (every bar in the peaks)
+            if not breath and (i % 2 == 0 or peak):
+                grill.raw.append((s, _sizzle(beat * (2.5 if peak else 1.8), 1.0 if peak else 0.7)))
+            # Afilado: dos pasadas al final de cada frase y en las subidas
+            # Sharpening: two strokes at the end of each phrase and in the build-ups
+            if i % 4 == 3 or i in E_BUILD:
+                for k, at in enumerate((2.5, 3.0) if i % 4 == 3 else (1.0, 1.5, 2.5, 3.0)):
+                    knives.raw.append((s + at * beat, _sharpen(0.9 if k % 2 == 0 else 0.75)))
+            # Tintineo de cacerolas a contratiempo, afinado con el acorde
+            # Pot clinks on the offbeats, tuned to the chord
+            if not breath:
+                for k, b in enumerate((0.5, 1.5, 2.5, 3.5) if peak else (1.5, 3.5)):
+                    pots.raw.append((s + b * beat, _clink(chord[(i + k) % 4] + 24, 0.9 if b == 3.5 else 0.6)))
             for n in chord[:3]:
                 pad.note(s, bar_len + 0.3, n, 76 if i in E_PEAK else 52)
             for b in range(4):
@@ -496,7 +563,7 @@ def chef_boss_theme() -> tuple:
         for bi, b, n, d in melody:
             for rep in range(4):
                 chip.note((rep * 8 + bi) * bar_len + b * beat, d * beat * 0.8, n, 56)
-        return [pad, bass, mar, kit, lead, lead2, chip, *t.values()]
+        return [pad, bass, mar, kit, lead, lead2, chip, grill, knives, pots, *t.values()]
 
     return build, bar_len * EPIC_BARS, dict(room=0.55, wet=0.2)
 
