@@ -169,6 +169,29 @@ def seamless(x: np.ndarray, n: int, fade: float = 0.06) -> np.ndarray:
     k = int(SR * fade)
     w = np.linspace(0.0, 1.0, k)[:, None]
     y[-k:] = y[-k:] * (1.0 - w) + x[n - k: n] * w
+    return level_seam(y)
+
+
+def level_seam(y: np.ndarray, span: float = 4.0, window: float = 2.0) -> np.ndarray:
+    """Si el principio suena bastante más fuerte (o más flojo) que el final, se acercan los dos con
+    rampas suaves de 4 s a cada lado del empalme: al volver a empezar no hay un escalón de volumen.
+    If the start sounds noticeably louder (or quieter) than the end, both are brought closer with
+    soft 4 s ramps on each side of the seam: no volume step when it starts over."""
+    w = int(SR * window)
+    if len(y) < SR * (span * 2 + 2):
+        return y
+
+    def rms(a: np.ndarray) -> float:
+        return float(np.sqrt(np.mean(a.astype(np.float64) ** 2))) + 1e-9
+
+    db = 20 * np.log10(rms(y[:w]) / rms(y[-w:]))
+    if abs(db) < 1.5:
+        return y
+    half = 10 ** (-db / 2 / 20)   # el principio baja (o sube) la mitad, el final sube (o baja) la otra / half each side
+    m = int(SR * span)
+    y = y.copy()
+    y[:m] *= np.linspace(half, 1.0, m)[:, None]
+    y[-m:] *= np.linspace(1.0, 1.0 / half, m)[:, None]
     return y
 
 

@@ -278,15 +278,16 @@ def theme(name: str, sf2: str) -> np.ndarray:
 
 # --- Forma: temas cortos que se hacen largos / Form: short themes made long ------------------
 # Un bucle de 15-40 s repetido en una oleada cansa y el salto del final al principio se nota.
-# Con las mismas notas se monta una forma más larga: entrada ligera (sin batería ni melodía),
+# Con las mismas notas se monta una forma más larga: entrada ligera (melodía muy suave y sin
+# batería hasta el último cuarto, donde entra creciendo),
 # tema completo, variación (la melodía en otro instrumento) y clímax (la melodía doblada una
-# octava abajo), y al final del clímax la batería y la melodía bajan poco a poco para que la
-# vuelta a la entrada ligera suene a sección nueva y no a corte.
+# octava abajo), y al final del clímax la batería y la melodía bajan hasta casi nada: la vuelta
+# es gradual en los dos sentidos.
 # A 15-40 s loop repeated through a wave gets tiring and the jump from end to start shows. With
-# the same notes a longer form is built: light intro (no drums or melody), full theme, variation
+# the same notes a longer form is built: light intro (the melody very soft, drums only growing in at the end), full theme, variation
 # (the melody on another instrument) and climax (the melody doubled an octave below); at the end
-# of the climax the drums and melody ease off so going back to the light intro sounds like a new
-# section, not a cut.
+# of the climax the drums and melody ease off to almost nothing, the intro keeps the melody very
+# soft and brings the drums in growing in its last quarter, so the return is gradual both ways.
 LONG_ENOUGH = 45.0
 # Instrumento para la variación, según el que llevaba la melodía / Instrument for the variation, by the one that had the melody
 ALT = {46: 8, 12: 11, 108: 9, 9: 8, 8: 9, 10: 8, 11: 12, 24: 46, 21: 22, 0: 4, 4: 0, 13: 12, 74: 73,
@@ -336,13 +337,22 @@ def _arrange(buf: np.ndarray, events: list, length: float, cfg: dict, sf2: str, 
             variation = sections == 4 and sec == 2
             climax = sec == sections - 1
             for e in base:
-                if light and e["kind"] in ("drum", "bar:wood", top):
-                    continue
+                lead_or_drum = e["kind"] in ("drum", "bar:wood", top)
                 e2 = dict(e, at=e["at"] + off)
-                if climax and e["at"] > T * 0.8 and e["kind"] in ("drum", "bar:wood", top):
-                    # Aterrizaje: bajan poco a poco / Landing: they ease off
-                    k = (e["at"] - T * 0.8) / (T * 0.2)
-                    e2["scale"] = e["scale"] * (1.0 - 0.6 * k)
+                if light and lead_or_drum:
+                    if e["kind"] == top:
+                        # La melodía sigue, muy suave, para que la vuelta no sea un vacío
+                        # The melody carries on, very soft, so the return isn't a gap
+                        e2["scale"] = e["scale"] * 0.3
+                    elif e["at"] > T * 0.75:
+                        # La batería entra creciendo en el último cuarto / The drums come in growing in the last quarter
+                        e2["scale"] = e["scale"] * 0.7 * (e["at"] - T * 0.75) / (T * 0.25)
+                    else:
+                        continue
+                if climax and e["at"] > T * 0.7 and lead_or_drum:
+                    # Aterrizaje: bajan hasta casi nada / Landing: they ease off to almost nothing
+                    k = (e["at"] - T * 0.7) / (T * 0.3)
+                    e2["scale"] = e["scale"] * (1.0 - 0.75 * k)
                 if e["kind"] == top and variation:
                     e2.update(kind=top + ":alt", prog=alt_prog)
                 out.append(e2)
