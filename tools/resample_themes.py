@@ -1,0 +1,278 @@
+"""Pasa los temas sintetizados a instrumentos sampleados SIN reescribirlos: ejecuta el generador
+original de cada tema, apunta cada nota que toca (instrumento, notas, momento, fuerza, posición
+estéreo) y la vuelve a tocar con el banco GeneralUser GS. Así las notas son exactamente las
+mismas. Lo que no son notas (silbato, caja registradora, agujas de punto, el bajo saturado de
+Stolk, el 808, el theremín...) y las notas desafinadas a propósito se quedan sintetizadas y se
+mezclan con lo demás. Cada instrumento se iguala al volumen que tenía en la versión original, así
+que el equilibrio de la mezcla se conserva.
+Moves the synthesised themes to sampled instruments WITHOUT rewriting them: it runs each theme's
+original generator, notes down every note it plays (instrument, keys, time, strength, stereo
+position) and plays it again with the GeneralUser GS bank, so the notes are exactly the same.
+What isn't a note (whistle, cash register, knitting needles, Stolk's saturated bass, the 808, the
+theremin...) and purposely detuned notes stay synthesised and are mixed with the rest. Each
+instrument is matched to its level in the original version, so the mix balance is kept.
+"""
+import math
+from contextlib import contextmanager
+
+import numpy as np
+import tinysoundfont
+
+import audio_themes as T
+import make_audio as A
+import orchestra as O
+
+SR = A.SR
+
+# Instrumento por defecto para cada voz sintetizada. Los pulsos de 8 bits («pulse») se quedan
+# sintetizados siempre: ya son retro. / Default instrument for each synthesised voice. The 8-bit
+# pulses ("pulse") always stay synthesised: they're already retro.
+DEFAULT = {
+    "pluck": 46, "bar:kalimba": 108, "bar:marimba": 12, "bar:wood": 115, "pad": 49, "glock": 9,
+    "vibes": 11, "ep": 4, "reed": 21, "brass": 61, "whistle": 78, "timpani": 47, "twang": 27,
+}
+DRUM_KEYS = {"kick": 36, "snare": 38, "hat": 42, "hat_open": 46, "clap": 39, "shaker": 82, "rim": 37}
+BASS, NYLON, TUBA, MUSIC_BOX, PIANO, XYLO, RECORDER = 32, 24, 58, 10, 0, 13, 74
+
+# Cada tema: qué instrumento toca cada voz («split»: por debajo de esa nota, otro instrumento,
+# p. ej. el bajo), qué batería y qué se queda sintetizado («keep»)
+# Each theme: which instrument plays each voice ("split": below that note, another instrument,
+# e.g. the bass), which drum kit and what stays synthesised ("keep")
+THEME_CFG = {
+    "music_menu": dict(map={}, wet=0.3),
+    "music_credits": dict(map={}, wet=0.35),
+    "music_astral": dict(map={"pad": 89}, wet=0.4),
+    "music_living": dict(map={"bar:kalimba": MUSIC_BOX}, wet=0.3),  # vals de caja de música / music-box waltz
+    "music_school": dict(map={"pluck": BASS, "bar:marimba": XYLO, "whistle": RECORDER}, wet=0.22),
+    "music_ufo": dict(map={}, kit=48, wet=0.3),
+    "music_city": dict(map={}, split={"pluck": (52, BASS)}, wet=0.2),
+    "music_chef": dict(map={"pluck": BASS, "bar:kalimba": MUSIC_BOX}, wet=0.2),
+    "music_noir": dict(map={"pluck": BASS, "bar:kalimba": PIANO}, kit=40, wet=0.3),
+    "music_evil_ad": dict(map={"pluck": BASS, "bar:kalimba": MUSIC_BOX}, wet=0.2),
+    "music_svinho": dict(map={"pluck": NYLON}, wet=0.22),
+    "music_stolk": dict(map={}, wet=0.18),
+    "music_silly": dict(map={}, keep={"drum"}, wet=0.18),  # su chiptune es suyo / her chiptune is hers
+    "music_doc": dict(map={"pluck": BASS, "glock": MUSIC_BOX}, wet=0.25),
+    "music_ad": dict(map={"pluck": NYLON}, split={"pluck": (48, BASS)}, wet=0.2),
+    "music_pinche": dict(map={"pluck": NYLON}, wet=0.2),
+    "music_charo": dict(map={"pluck": NYLON, "glock": MUSIC_BOX}, split={"pluck": (48, BASS)},
+                        keep={"bar:wood"}, wet=0.25),  # las agujas de punto, como estaban / the knitting needles, as they were
+    "music_magnus": dict(map={"pluck": BASS, "brass": 59}, keep={"glock"}, kit=40, wet=0.25),  # trompeta con sordina
+    "music_superk": dict(map={"pad": 48}, kit=48, wet=0.28),
+    "music_lilkey": dict(map={"pad": 89}, keep={"drum"}, wet=0.15),  # el 808 y su dembow, sintetizados / 808 dembow stays
+    "music_lynx": dict(map={"pluck": BASS, "pad": 89}, kit=40, wet=0.35),
+    "music_luna": dict(map={}, keep={"whistle"}, wet=0.35),  # el theremín, como estaba / the theremin stays
+}
+
+THEME_FN = {
+    "music_menu": T.menu_theme, "music_astral": T.astral_theme, "music_school": T.school_theme,
+    "music_ufo": T.ufo_theme, "music_city": T.city_theme, "music_credits": T.credits_theme,
+    "music_living": A.living_theme, "music_chef": A.chef_theme, "music_noir": A.noir_theme,
+    "music_evil_ad": A.evil_ad_theme,
+    **{name: fn for name, (fn, _peak) in T.THEMES.items()},
+}
+
+
+class Note(np.ndarray):
+    """El audio sintetizado de una nota, con lo necesario para volver a tocarla
+    The synthesised audio of a note, carrying what's needed to play it again"""
+
+    def __array_finalize__(self, obj):
+        self.ev = getattr(obj, "ev", None)
+
+
+def _key(freq: float) -> tuple:
+    k = 69 + 12 * math.log2(max(freq, 1.0) / 440.0)
+    return int(round(k)), abs(k - round(k))
+
+
+def _tag(x: np.ndarray, kind: str, freqs, dur: float, keep=()) -> np.ndarray:
+    if kind in keep:
+        return x
+    keys = []
+    for f in freqs:
+        k, off = _key(f)
+        if off > 0.15:  # desafinada a propósito: se queda sintetizada / purposely detuned: stays synthesised
+            return x
+        keys.append(k)
+    n = x.view(Note)
+    n.ev = {"kind": kind, "keys": keys, "dur": float(dur), "rms": float(np.sqrt(np.mean(x ** 2)) or 1e-9)}
+    return n
+
+
+def _wrap_pitched(fn, kind, keep=()):
+    def w(*a, **k):
+        x = fn(*a, **k)
+        names = fn.__code__.co_varnames[: fn.__code__.co_argcount]
+        args = dict(zip(names, a)) | k
+        f = args.get("freq", args.get("freqs"))
+        freqs = f if isinstance(f, (list, tuple, np.ndarray)) else [f]
+        kd = kind
+        if kind == "bar":
+            kd = "bar:" + args.get("kind", "kalimba")
+        dur = args.get("dur", len(x) / SR)
+        return _tag(x, kd, freqs, dur, keep)
+    return w
+
+
+def _wrap_drum(fn, name):
+    def w(*a, **k):
+        x = fn(*a, **k)
+        key = name
+        if name == "hat" and (k.get("open_") or (len(a) > 1 and a[1])):
+            key = "hat_open"
+        n = x.view(Note)
+        n.ev = {"kind": "drum", "keys": [DRUM_KEYS[key]], "dur": 0.2, "rms": float(np.sqrt(np.mean(x ** 2)) or 1e-9)}
+        return n
+    return w
+
+
+@contextmanager
+def capturing(cfg: dict):
+    """Cambia los instrumentos y place() por versiones que apuntan las notas
+    Swaps the instruments and place() for versions that note the notes down"""
+    keep = set(cfg.get("keep", set())) | {"pulse"}
+    events = []
+    saved = []
+
+    def patch(mod, name, new):
+        if hasattr(mod, name):
+            saved.append((mod, name, getattr(mod, name)))
+            setattr(mod, name, new)
+
+    pitched = {"pluck": "pluck", "bar": "bar", "saw_pad": "pad", "glock": "glock", "vibes": "vibes",
+               "fm_ep": "ep", "reed": "reed", "brass": "brass", "whistle": "whistle", "timpani": "timpani",
+               "twang": "twang", "pulse": "pulse"}
+    for mod in (A, T):
+        for fname, kind in pitched.items():
+            if kind not in keep and hasattr(mod, fname):
+                patch(mod, fname, _wrap_pitched(getattr(mod, fname), kind, keep))
+        for d in ("kick", "snare", "hat", "clap", "shaker", "rim"):
+            if "drum" not in keep and hasattr(mod, d):
+                patch(mod, d, _wrap_drum(getattr(mod, d), d))
+    orig_place = A.place
+
+    def place(buf, sig, at, pan=0.0, human=True):
+        ev = getattr(sig, "ev", None)
+        if isinstance(sig, Note) and ev is not None:
+            scale = float(np.sqrt(np.mean(np.asarray(sig) ** 2))) / ev["rms"]
+            events.append({**ev, "at": at + (A.RNG.normal(0, 0.006) if human else 0.0), "pan": pan,
+                           "scale": scale, "audio": np.asarray(sig)})
+            return
+        orig_place(buf, np.asarray(sig), at, pan, human)
+
+    patch(A, "place", place)
+    patch(T, "place", place)
+    try:
+        yield events
+    finally:
+        for mod, name, old in reversed(saved):
+            setattr(mod, name, old)
+
+
+def _render_kind(evs: list, program: int, drums: bool, total: int, sf2: str) -> np.ndarray:
+    """Toca todas las notas de una voz; cada posición estéreo va en su propio canal
+    Plays every note of one voice; each stereo position goes on its own channel"""
+    synth = tinysoundfont.Synth(samplerate=SR, gain=-6.0)
+    sfid = synth.sfload(sf2)
+    pans = [-0.7, -0.35, 0.0, 0.35, 0.7]
+    chans = []
+    for ch, p in enumerate(pans):
+        c = ch
+        synth.program_select(c, sfid, 128 if drums else 0, program, is_drums=drums)
+        synth.control_change(c, 10, int(np.clip(64 + p * 63, 0, 127)))
+        synth.control_change(c, 91, 0)
+        synth.control_change(c, 93, 0)
+        chans.append(c)
+    amp_max = max(e["scale"] * e["rms"] for e in evs) or 1.0
+    seq = []
+    for e in evs:
+        ch = chans[int(np.argmin([abs(e["pan"] - p) for p in pans]))]
+        a = e["scale"] * e["rms"] / amp_max
+        vel = int(np.clip(34 + 93 * a ** 0.6, 1, 127))
+        for k in e["keys"]:
+            if 0 <= k <= 127:
+                seq.append((e["at"], 1, ch, k, vel))
+                seq.append((e["at"] + max(0.08, e["dur"]), 0, ch, k, 0))
+    seq.sort(key=lambda s: (s[0], s[1]))
+    out = np.zeros((total, 2), np.float32)
+    pos = 0
+    for t, kind, ch, k, v in seq:
+        at = min(total, max(0, int(t * SR)))
+        if at > pos:
+            out[pos:at] = np.frombuffer(synth.generate(at - pos), np.float32).reshape(-1, 2)
+            pos = at
+        if kind:
+            synth.noteon(ch, k, v)
+        else:
+            synth.noteoff(ch, k)
+    if pos < total:
+        out[pos:] = np.frombuffer(synth.generate(total - pos), np.float32).reshape(-1, 2)
+    return out
+
+
+def _rms(x: np.ndarray) -> float:
+    return float(np.sqrt(np.mean(x.astype(np.float64) ** 2))) or 1e-9
+
+
+def theme(name: str, sf2: str) -> np.ndarray:
+    cfg = THEME_CFG[name]
+    store = {}
+    orig_loop = A.loop_render
+
+    def loop_render(build, length, reverb_mix, size=1.4):
+        buf = np.zeros((int(length * 2 * SR) + SR * 6, 2))
+        with capturing(cfg) as events:
+            build(buf, 0.0)
+            build(buf, length)
+        store.update(buf=buf, events=events, length=length, mix=reverb_mix)
+        return np.zeros((10, 2))
+
+    A.loop_render = T.loop_render = loop_render
+    try:
+        THEME_FN[name]()
+    finally:
+        A.loop_render = T.loop_render = orig_loop
+    buf, events, length = store["buf"], store["events"], store["length"]
+    total = len(buf)
+    mix = buf.astype(np.float32).copy()
+    kinds = {}
+    for e in events:
+        kd = e["kind"]
+        sp = cfg.get("split", {}).get(kd)
+        if sp and max(e["keys"]) < sp[0]:
+            kd += ":low"
+        kinds.setdefault(kd, []).append(e)
+    for kind, evs in kinds.items():
+        drums = kind == "drum"
+        if drums:
+            program = cfg.get("kit", 0)
+        elif kind.endswith(":low"):
+            program = cfg["split"][kind[:-4]][1]
+        else:
+            program = cfg["map"].get(kind, DEFAULT.get(kind, 0))
+        y = _render_kind(evs, program, drums, total, sf2)
+        # Mismo volumen que tenía la voz sintetizada / Same level the synthesised voice had
+        ref = np.zeros((total, 2))
+        for e in evs:
+            _put(ref, e)
+        mix += y * min(6.0, _rms(ref) / _rms(y))
+    x = O.retro(mix)
+    wet = cfg.get("wet", store["mix"] * 0.7)
+    bus = O.pb.Pedalboard([
+        O.pb.Reverb(room_size=0.5, damping=0.6, wet_level=wet, dry_level=0.85, width=0.9),
+        O.pb.Compressor(threshold_db=-18, ratio=2.0, attack_ms=25, release_ms=250),
+        O.pb.HighShelfFilter(cutoff_frequency_hz=7000, gain_db=-3.0),
+        O.pb.LowShelfFilter(cutoff_frequency_hz=120, gain_db=1.0),
+    ])
+    x = bus(x.T.copy(), SR).T
+    return O.seamless(x, int(length * SR))
+
+
+def _put(buf: np.ndarray, e: dict) -> None:
+    sig = A.stereo(e["audio"], e["pan"])
+    i = max(0, int(e["at"] * SR))
+    if i >= len(buf):
+        return
+    end = min(len(buf), i + len(sig))
+    buf[i:end] += sig[: end - i]

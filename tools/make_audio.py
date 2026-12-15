@@ -270,8 +270,10 @@ def save(name: str, x: np.ndarray, peak: float = 0.6, room: float = 0.18, size: 
     m = np.max(np.abs(x)) or 1.0
     x = np.tanh(x / m * 1.2) / np.tanh(1.2)
     fade = min(len(x) // 4, int(SR * 0.006))
-    x[:fade] *= np.linspace(0, 1, fade)[:, None]
+    # Los bucles (música, ambientes) no llevan fundidos: harían un clic en cada vuelta
+    # Loops (music, ambiences) get no fades: they'd click on every lap
     if not name.startswith(("music", "amb_")) and name not in ("vacuum", "fire"):
+        x[:fade] *= np.linspace(0, 1, fade)[:, None]
         x[-fade:] *= np.linspace(1, 0, fade)[:, None]
     x = x / (np.max(np.abs(x)) or 1.0) * peak
     OUT.mkdir(parents=True, exist_ok=True)
@@ -1112,10 +1114,16 @@ if __name__ == "__main__":
     if orchestra is not None:
         sf2 = Path(__file__).resolve().parent / "GeneralUser-GS.sf2"
         if sf2.exists():
+            import resample_themes
             for name, theme in orchestra.THEMES.items():
                 if not only or name in only:
                     build, length, kw = theme()
                     save(name, orchestra.loop(build, length, str(sf2), **kw), 0.6, room=0)
+            # El resto de temas: mismas notas que los sintetizados, tocadas con el banco
+            # The other themes: same notes as the synthesised ones, played with the bank
+            for name in resample_themes.THEME_CFG:
+                if not only or name in only:
+                    save(name, resample_themes.theme(name, str(sf2)), 0.6, room=0)
         else:
             print("Falta tools/GeneralUser-GS.sf2 / missing")
         for name in sfx_polish.ACT1:

@@ -140,8 +140,21 @@ def loop(build, length: float, sf2: str, **kw) -> np.ndarray:
             t2.bends += [(s + off, b) for s, b in t.bends]
         doubled.append(t2)
     x = mixdown(doubled, length * 2 + 4.0, sf2, **kw)
-    n = int(length * SR)
-    return x[n: 2 * n].copy()
+    return seamless(x, int(length * SR))
+
+
+def seamless(x: np.ndarray, n: int, fade: float = 0.06) -> np.ndarray:
+    """Se queda con la segunda vuelta [n, 2n) y funde sus últimos milisegundos con lo que sonaba
+    justo antes de n (el final de la primera vuelta), que enlaza exactamente con el principio:
+    así el empalme del bucle no hace clic aunque haya notas largas sonando.
+    Keeps the second pass [n, 2n) and crossfades its last milliseconds into what was playing just
+    before n (the end of the first pass), which leads exactly into the start: the loop join
+    doesn't click even with long notes ringing."""
+    y = x[n: 2 * n].copy()
+    k = int(SR * fade)
+    w = np.linspace(0.0, 1.0, k)[:, None]
+    y[-k:] = y[-k:] * (1.0 - w) + x[n - k: n] * w
+    return y
 
 
 # --- Temas / Themes --------------------------------------------------------------------
