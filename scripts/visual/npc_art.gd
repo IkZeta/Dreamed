@@ -384,10 +384,16 @@ static func _luna(t: float, opts := {}) -> void:
 	# Brazo que saluda de vez en cuando / Arm waving now and then
 	var wp := fposmod(t, 8.0)
 	var wave_k := clampf(minf(wp - 5.0, 7.6 - wp) * 2.5, 0.0, 1.0) if not opts.has("wave") else float(opts["wave"])
-	var shoulder := Vector2(132, 106)
-	var arm := lerpf(0.08 + sin(t * 1.2) * 0.04, -2.5 + sin(t * 9.0) * 0.3, wave_k)
+	# Gira desde el hombro de verdad (lo alto del brazo) y sube hacia fuera, lejos del casco
+	# It turns from the actual shoulder (the top of the arm) and rises outwards, away from the helmet
+	var shoulder := Vector2(138, 99)
+	var arm := lerpf(0.08 + sin(t * 1.2) * 0.04, -2.05 + sin(t * 6.5) * 0.22, wave_k)
 	_ci.draw_set_transform_matrix(body * Transform2D(arm, shoulder) * Transform2D(0.0, -shoulder))
 	Sprites.draw(_ci, "npc_luna_arm")
+	_ci.draw_set_transform_matrix(body)
+	# Hombrera que tapa la juntura / Shoulder pad hiding the joint
+	_ci.draw_circle(shoulder + Vector2(0, 3), 7.0, Color("1e1f48"))
+	_ci.draw_circle(shoulder + Vector2(0, 3), 5.6, Color("c4c0d6"))
 	_ci.draw_set_transform_matrix(body)
 	# Casco de pecera: cristal, reflejos y burbujitas que suben / Fishbowl helmet: glass, glints and rising bubbles
 	var hc := Vector2(100, 55)
