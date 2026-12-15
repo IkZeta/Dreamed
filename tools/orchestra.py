@@ -701,22 +701,6 @@ def evil_ad_boss_theme() -> tuple:
         lead = Track(108, pan=0.1, gain_db=-3.0)                             # kalimba que se desafina / kalimba going out of tune
         lead2 = Track(81, pan=-0.1, gain_db=-13.0, lp=5000)                  # sinte afilado / sharp synth
         chip = Track(SQUARE_LEAD, pan=0.0, gain_db=-19.0, lp=5000)
-        # Voz de robot malvado con palabras sueltas, a ritmo (compás, tiempo, palabra, tono, velocidad)
-        # Evil robot voice with single words, in time (bar, beat, word, pitch, rate)
-        voice = Track(0, pan=0.0, gain_db=-20.0, hp=150.0, lp=9000, human=0.0)
-        try:
-            import robot_voice
-            # Afinada con el acorde del compás (raíz, quinta y octava) / Tuned to the bar's chord (root, fifth and octave)
-            for bi, b, word, rate in ((3, 2.0, "Compra", 120), (5, 2.5, "Kroker", 115),
-                                      (10, 2.0, "Dinero", 120), (13, 2.0, "Compra ya", 130),
-                                      (16, 1.0, "Kroker", 85), (20, 2.0, "Consume", 120),
-                                      (26, 2.0, "Obedece", 115), (28, 2.0, "Dinero", 120),
-                                      (31, 1.0, "Compra", 120)):
-                ch = chords[bi % 8]
-                keys = [ch[0] + 12, ch[0] + 19, ch[0] + 24] if bi != 16 else [ch[0], ch[0] + 7]
-                voice.raw.append((bi * bar_len + b * beat, robot_voice.robot(word, keys, rate).mean(axis=1)))
-        except ImportError:
-            print("Sin espeakng-loader: Evil Ad sin voz / no voice")
         for i in range(EPIC_BARS):
             ch = chords[i % 8]
             r = ch[0]
@@ -790,7 +774,7 @@ def evil_ad_boss_theme() -> tuple:
                     tuba.note(t0, d * beat, n - 36 if n - 36 >= 28 else n - 24, 80)
                 if i not in E_BREATH:
                     chip.note(t0, d * beat * 0.8, n, 50)
-        return [organ, basses, celli, tuba, taiko, bells, rev, choir_low, bass, mar, kit, lead, lead2, chip, voice, *t.values()]
+        return [organ, basses, celli, tuba, taiko, bells, rev, choir_low, bass, mar, kit, lead, lead2, chip, *t.values()]
 
     return build, bar_len * EPIC_BARS, dict(room=0.75, wet=0.26)
 
