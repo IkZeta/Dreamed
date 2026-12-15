@@ -289,7 +289,7 @@ class Actor extends Node2D:
 				phase = "sweep"
 				_dur = _from.distance_to(_to) / 900.0
 				Audio.play("dash", -8.0)
-				Audio.leitmotif("superk", -2.0, -14.0)
+				Audio.cameo("superk")
 			"throw":
 				var best: Enemy = null
 				var best_d := INF
@@ -319,7 +319,7 @@ class Actor extends Node2D:
 				run.fx.ring(position + Vector2(0, -60), 60.0, Color("b48cff"), 0.4, 2.0)
 				run.fx.text(kroker + Vector2(0, -150), tr("SUPERK_BLOCK"), Color("e0c8ff"), 24)
 				Audio.play("pillow", -4.0)
-				Audio.leitmotif("superk", -2.0, -14.0)
+				Audio.cameo("superk")
 				run.player.set("_invuln", 0.6)
 				if is_instance_valid(target) and target is Enemy and not (target as Enemy).is_boss():
 					(target as Enemy).hit(5.0, (target.global_position - kroker).normalized() * 700.0)
@@ -368,7 +368,7 @@ class Actor extends Node2D:
 				run.fx.ring(position + Vector2(0, -50), 60.0, Color("e0303a"), 0.5, 2.4)
 				run.fx.text(position + Vector2(0, -180), tr("LYNX_SHOUT"), Color("ffb0b0"), 24)
 				Audio.play("snap", -4.0, 0.05)
-				Audio.leitmotif("lynx", -2.0, -14.0)
+				Audio.cameo("lynx")
 			"commercial":
 				# Pausa publicitaria: los enemigos a la vista se paran a mirar el anuncio
 				# Commercial break: enemies in view stop to watch the advert
@@ -402,7 +402,7 @@ class Actor extends Node2D:
 				run.fx.text(position + Vector2(0, -200), tr("DUO_AD_SHOUT"), Color("ffd08a"), 26)
 				run.fx.ring(position + Vector2(0, -50), 80.0, Color("ffb04a"), 0.5, 2.4)
 				Audio.play("snap", -4.0, 0.05)
-				Audio.leitmotif("ad", -2.0, -14.0)
+				Audio.cameo("ad")
 		return true
 
 	func _appear() -> void:
@@ -410,8 +410,8 @@ class Actor extends Node2D:
 		_fade = 0.0
 		run.fx.ring(position + Vector2(0, -50), 50.0, Color("ff6a8a"), 0.5, 2.4)
 		run.fx.text(position + Vector2(0, -170), tr("LILKEY_SHOUT"), Color("ffb0c0"), 22)
-		# Su leitmotiv al aparecer (la música baja un poco) / His leitmotif when he shows up (the music dips a little)
-		Audio.leitmotif("lilkey", -2.0, -14.0)
+		# Su leitmotiv al aparecer, por debajo de la música / His leitmotif when he shows up, under the music
+		Audio.cameo("lilkey")
 
 	## Entra volando en diagonal desde arriba / Flies in diagonally from above
 	func _fly_in(at: Vector2) -> void:
@@ -426,7 +426,7 @@ class Actor extends Node2D:
 		_dur = maxf(0.35, _from.distance_to(_to) / FLY_SPEED)
 		run.fx.text(_to + Vector2(0, -160), tr("SUPERK_SHOUT"), Color("e0c8ff"), 22)
 		Audio.play("dash", -6.0)
-		Audio.leitmotif("superk", -2.0, -14.0)
+		Audio.cameo("superk")
 
 	func _fly_out() -> void:
 		phase = "out"

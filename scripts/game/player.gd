@@ -570,7 +570,7 @@ func _retake() -> bool:
 	run.fx.text(global_position + Vector2(0, -150), tr("LYNX_RETAKE"), Color("ffb0b0"), 30)
 	run.fx.ring(global_position + Vector2(0, -36), 220.0, Color("e0303a"), 0.6, 1.4)
 	Audio.play("snap", -2.0)
-	Audio.leitmotif("lynx", -2.0, -14.0)
+	Audio.cameo("lynx")
 	for e: Node in run.enemies.get_children():
 		if e is Enemy and (e as Enemy).is_targetable() and not (e as Enemy).is_boss():
 			var d: Vector2 = (e as Node2D).global_position - global_position

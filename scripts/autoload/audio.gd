@@ -214,6 +214,33 @@ func leitmotif(who: String, volume_db := 1.0, duck_db := -20.0) -> void:
 	_duck_tw.tween_property(player, "volume_db", _duck_back, 1.2)
 
 
+## Un personaje que aparece en pleno combate (SuperK, Lil Key, D. Lyps, Mr. Ad...): su leitmotiv
+## suena de fondo, por debajo de la música, que apenas baja; y no se repite cada pocos segundos
+## A character showing up mid-fight (SuperK, Lil Key, D. Lyps, Mr. Ad...): their leitmotif plays in
+## the background, under the music, which barely dips; and it doesn't repeat every few seconds
+const CAMEO_DB := -13.0
+const CAMEO_DUCK := 2.5
+const CAMEO_COOLDOWN := 25.0
+var _cameo_at := {}
+
+func cameo(who: String) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - float(_cameo_at.get(who, -999.0)) < CAMEO_COOLDOWN or now - float(_cameo_at.get("", -999.0)) < 6.0:
+		return
+	_cameo_at[who] = now
+	_cameo_at[""] = now
+	var player := _music[_music_idx]
+	if _duck_tw == null or not _duck_tw.is_valid():
+		_duck_back = player.volume_db
+	else:
+		_duck_tw.kill()
+	play("giver_" + who, CAMEO_DB)
+	_duck_tw = create_tween()
+	_duck_tw.tween_property(player, "volume_db", _duck_back - CAMEO_DUCK, 0.3)
+	_duck_tw.tween_interval(1.6)
+	_duck_tw.tween_property(player, "volume_db", _duck_back, 1.0)
+
+
 var _duck_tw: Tween
 var _music_tw: Tween
 var _duck_back := -6.0

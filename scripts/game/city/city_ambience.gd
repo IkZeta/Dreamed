@@ -48,6 +48,12 @@ func _draw() -> void:
 		"dieselpunk": vel = Vector2(14, -50)
 		"cheese", "solarpunk": vel = Vector2(16, 34)
 		"brutalist", "noir": vel = Vector2(-140, 620)
+	# Cada tipo de partícula va con una textura y todas seguidas: así es una sola llamada de dibujo
+	# por tipo en vez de una por partícula / Each particle kind uses a texture and they go in a row:
+	# a single draw call per kind instead of one per particle
+	var dot := CityLive.dot_tex()
+	var ring := CityLive.ring_tex()
+	var later: Array = []   # [textura, rect, color] que van encima / that go on top
 	for i in N:
 		var q := _p[i]
 		var pos := Vector2(q.x, q.y) + vel * _t * q.w + Vector2(sin(_t * 0.8 + q.z) * 30.0, 0)
@@ -58,22 +64,24 @@ func _draw() -> void:
 				var col := room.look("curb") if i % 2 else room.look("accent")
 				draw_rect(Rect2(pos, Vector2(7, 7) * q.w), Color(col, 0.35 + 0.4 * tw))
 			"steampunk":
-				draw_circle(pos, 18.0 * q.w, Color(0.9, 0.85, 0.78, 0.08 + 0.06 * tw))
+				var r := 18.0 * q.w
+				draw_texture_rect(dot, Rect2(pos - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(0.9, 0.85, 0.78, 0.08 + 0.06 * tw))
 				if i % 6 == 0:
-					draw_rect(Rect2(pos, Vector2(4, 4)), Color(1.0, 0.75, 0.3, 0.6 * tw))
+					later.append([null, Rect2(pos, Vector2(4, 4)), Color(1.0, 0.75, 0.3, 0.6 * tw)])
 			"cheese":
 				# Miguitas de galleta y algún confeti de pimentón / Cracker crumbs and the odd paprika fleck
 				var crumb := Color(1.0, 0.86, 0.45, 0.55) if i % 4 else Color(0.9, 0.3, 0.2, 0.45)
 				draw_rect(Rect2(pos, Vector2(6, 5) * q.w), crumb)
 			"aero":
 				var br := (10.0 + 10.0 * float(i % 3)) * q.w
-				draw_circle(pos, br, Color(0.75, 0.95, 1.0, 0.12))
-				draw_arc(pos, br, 0, TAU, 18, Color(1, 1, 1, 0.6), 2.0)
-				draw_arc(pos, br * 0.7, 3.6, 4.6, 8, Color(1, 1, 1, 0.8), 3.0)
+				draw_texture_rect(dot, Rect2(pos - Vector2(br, br), Vector2(br, br) * 2.0), false, Color(0.75, 0.95, 1.0, 0.12))
+				later.append([ring, Rect2(pos - Vector2(br, br), Vector2(br, br) * 2.0), Color(1, 1, 1, 0.6)])
+				later.append([dot, Rect2(pos + Vector2(-br * 0.55, -br * 0.55), Vector2(br, br) * 0.35), Color(1, 1, 1, 0.8)])
 			"solarpunk":
-				draw_set_transform(pos, _t * 1.5 + q.z, Vector2.ONE)
-				draw_colored_polygon(room._ellipse(Vector2.ZERO, Vector2(7, 4) * q.w), Color("ffb0c8") if i % 3 else Color("fff8e0"))
-				draw_set_transform(Vector2.ZERO)
+				# Pétalos que giran: el giro se finge estrechando el óvalo / Spinning petals: the spin is faked by narrowing the oval
+				var a := _t * 1.5 + q.z
+				var sz := Vector2(2.0 + 12.0 * absf(cos(a)), 8.0) * q.w
+				draw_texture_rect(dot, Rect2(pos - sz * 0.5, sz), false, Color("ffb0c8") if i % 3 else Color("fff8e0"))
 			"dieselpunk":
 				draw_rect(Rect2(pos, Vector2(5, 5) * q.w), Color(1.0, 0.55, 0.2, 0.3 + 0.5 * tw) if i % 3 else Color(0.5, 0.48, 0.5, 0.4))
 			"brutalist":
@@ -82,3 +90,11 @@ func _draw() -> void:
 				# Lluvia fuerte, con salpicones / Heavy rain, with splashes
 				draw_line(pos, pos + Vector2(-8, 46) * q.w, Color(0.8, 0.82, 0.9, 0.4), 2.0)
 				draw_line(pos + Vector2(140, 300), pos + Vector2(132, 346) * Vector2(1, 1), Color(0.8, 0.82, 0.9, 0.3), 2.0)
+	# Primero todos los aros, luego los brillos / First all the rings, then the glints
+	for pass_tex in [ring, dot, null]:
+		for it: Array in later:
+			if it[0] == pass_tex:
+				if it[0] == null:
+					draw_rect(it[1], it[2])
+				else:
+					draw_texture_rect(it[0], it[1], false, it[2])
