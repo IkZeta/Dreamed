@@ -272,8 +272,94 @@ def theme(name: str, sf2: str) -> np.ndarray:
     finally:
         A.loop_render = T.loop_render = orig_loop
     buf, events, length = store["buf"], store["events"], store["length"]
-    x = _assemble(buf, events, cfg, sf2, cfg.get("wet", store["mix"] * 0.7))
-    return O.seamless(x, int(length * SR))
+    wet = cfg.get("wet", store["mix"] * 0.7)
+    if length >= LONG_ENOUGH:
+        x = _assemble(buf, events, cfg, sf2, wet)
+        return O.seamless(x, int(length * SR))
+    return _arrange(buf, events, length, cfg, sf2, wet)
+
+
+# --- Forma: temas cortos que se hacen largos / Form: short themes made long ------------------
+# Un bucle de 15-40 s repetido en una oleada cansa y el salto del final al principio se nota.
+# Con las mismas notas se monta una forma más larga: entrada ligera (sin batería ni melodía),
+# tema completo, variación (la melodía en otro instrumento) y clímax (la melodía doblada una
+# octava abajo), y al final del clímax la batería y la melodía bajan poco a poco para que la
+# vuelta a la entrada ligera suene a sección nueva y no a corte.
+# A 15-40 s loop repeated through a wave gets tiring and the jump from end to start shows. With
+# the same notes a longer form is built: light intro (no drums or melody), full theme, variation
+# (the melody on another instrument) and climax (the melody doubled an octave below); at the end
+# of the climax the drums and melody ease off so going back to the light intro sounds like a new
+# section, not a cut.
+LONG_ENOUGH = 45.0
+# Instrumento para la variación, según el que llevaba la melodía / Instrument for the variation, by the one that had the melody
+ALT = {46: 8, 12: 11, 108: 9, 9: 8, 8: 9, 10: 8, 11: 12, 24: 46, 21: 22, 0: 4, 4: 0, 13: 12, 74: 73,
+       78: 73, 73: 72, 61: 56, 59: 65, 56: 60, 81: 80, 80: 81, 82: 21, 15: 46, 22: 21, 75: 73, 5: 11,
+       6: 46, 45: 46, 19: 0, 16: 21, 88: 89, 89: 49, 90: 81, 62: 81, 65: 66, 66: 65, 27: 24, 32: 33}
+DOUBLE = 48   # cuerdas que doblan la melodía en el clímax / strings doubling the melody in the climax
+
+
+def _program(kind: str, cfg: dict) -> int:
+    if kind.endswith(":low"):
+        return cfg["split"][kind[:-4]][1]
+    return cfg["map"].get(kind, DEFAULT.get(kind, 0))
+
+
+def _arrange(buf: np.ndarray, events: list, length: float, cfg: dict, sf2: str, wet: float) -> np.ndarray:
+    T = length
+    sections = 4 if T < 25.0 else 3
+    form = sections * T
+    # Las notas de una vuelta (la primera pasada) y el resto sintetizado de la segunda, que ya
+    # trae las colas de la anterior / The notes of one lap (the first pass) and the synthesised
+    # rest from the second, which already carries the previous one's tails
+    base = [e for e in events if e["at"] < T - 1e-3]
+    rest = buf[int(T * SR): int(2 * T * SR)]
+    # Papeles: la voz más aguda (que no sea batería ni pad) lleva la melodía
+    # Roles: the highest voice (not drums or pad) carries the melody
+    # (de las que suenan con fuerza: un adorno agudo y flojito no es la melodía)
+    # (among those that sound strong: a faint high ornament isn't the melody)
+    PERC = ("drum", "pad", "bar:wood")
+    med, lvl = {}, {}
+    for e in base:
+        if e["kind"] in PERC:
+            continue
+        med.setdefault(e["kind"], []).extend(e["keys"])
+        lvl[e["kind"]] = lvl.get(e["kind"], 0.0) + (e["scale"] * e["rms"]) ** 2 * len(e["audio"])
+    high = [k for k in med if np.median(med[k]) >= 60]
+    if high:
+        loud = max(lvl[k] for k in high)
+        high = [k for k in high if lvl[k] >= loud * 0.16]   # 0.4 de nivel, en energía / 0.4 in level, as energy
+    top = max(high or med, key=lambda k: float(np.median(med[k]))) if med else None
+    top_prog = _program(top, cfg) if top else 0
+    alt_prog = ALT.get(top_prog, 8)
+    out = []
+    for cycle in range(2):
+        for sec in range(sections):
+            off = cycle * form + sec * T
+            light = sec == 0
+            variation = sections == 4 and sec == 2
+            climax = sec == sections - 1
+            for e in base:
+                if light and e["kind"] in ("drum", "bar:wood", top):
+                    continue
+                e2 = dict(e, at=e["at"] + off)
+                if climax and e["at"] > T * 0.8 and e["kind"] in ("drum", "bar:wood", top):
+                    # Aterrizaje: bajan poco a poco / Landing: they ease off
+                    k = (e["at"] - T * 0.8) / (T * 0.2)
+                    e2["scale"] = e["scale"] * (1.0 - 0.6 * k)
+                if e["kind"] == top and variation:
+                    e2.update(kind=top + ":alt", prog=alt_prog)
+                out.append(e2)
+                if climax and e["kind"] == top:
+                    out.append(dict(e2, kind=top + ":dbl", prog=DOUBLE, gain=0.5,
+                                    keys=[k - 12 for k in e["keys"]]))
+    total = int(form * 2 * SR) + SR * 6
+    big = np.zeros((total, 2))
+    n = len(rest)
+    for i in range(sections * 2):
+        a = int(i * T * SR)
+        big[a: a + n] += rest[: max(0, min(n, total - a))]
+    x = _assemble(big, out, cfg, sf2, wet)
+    return O.seamless(x, int(form * SR))
 
 
 def _assemble(buf: np.ndarray, events: list, cfg: dict, sf2: str, wet: float) -> np.ndarray:
@@ -296,6 +382,8 @@ def _assemble(buf: np.ndarray, events: list, cfg: dict, sf2: str, wet: float) ->
             program = cfg.get("kit", 0)
         elif kind.endswith(":low"):
             program = cfg["split"][kind[:-4]][1]
+        elif "prog" in evs[0]:
+            program = evs[0]["prog"]
         else:
             program = cfg["map"].get(kind, DEFAULT.get(kind, 0))
         y = _render_kind(evs, program, drums, total, sf2)
@@ -370,7 +458,7 @@ def motif(name: str, sf2: str) -> np.ndarray:
 
 
 def _put(buf: np.ndarray, e: dict) -> None:
-    sig = A.stereo(e["audio"], e["pan"])
+    sig = A.stereo(e["audio"] * e.get("gain", 1.0), e["pan"])
     i = max(0, int(e["at"] * SR))
     if i >= len(buf):
         return

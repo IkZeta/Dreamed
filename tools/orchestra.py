@@ -221,23 +221,32 @@ def dream_theme() -> tuple:
 
 
 def boss_theme() -> tuple:
-    """Jefe del acto 1 (los muebles despiertan): mismas notas que la versión sintetizada, en
-    tres partes que suben y bajan dentro del bucle.
-    1-6: pulso de timbal, pizzicato, trompas que avisan, marimba inquieta y la melodía en arpa.
-    7-8: subida, con redoble de timbal y caja que crece y un platillo que se hincha.
-    9-14: pico épico, con golpe de platillos, coro, trompetas y trombones con la melodía y
-    cuerdas en trémolo (con un segundo golpe a mitad).
-    15-16: se recoge (pad, arpa y timbal suave) para que el bucle vuelva a empezar sin salto.
-    Act 1 boss (the furniture wakes): same notes as the synthesised version, in three parts that
-    rise and fall within the loop: pulse (1-6), build-up with timpani and snare rolls (7-8), epic
-    peak with cymbals, choir, brass on the melody and tremolo strings (9-14), and a calm close
-    (15-16) so the loop restarts without a jump."""
+    """Jefe del acto 1 (los muebles despiertan): mismas notas que la versión sintetizada, en una
+    forma de 32 compases con dos subidas, para que no canse ni se note el empalme:
+    1-6: pulso (timbal, pizzicato, trompas que avisan, marimba inquieta y la melodía en arpa).
+    7-8: subida (redobles que crecen y un platillo que se hincha).
+    9-14: pico épico (platillos, coro, trompetas y trombones con la melodía, trémolo).
+    15-16: respiro (cuerdas, arpa y un timbal suave).
+    17-22: segunda vuelta del pulso, con la melodía una octava arriba en marimba y trompas.
+    23-24: segunda subida, más larga.
+    25-30: pico final, más grande (coro arriba, trompetas una octava arriba).
+    31-32: redoble de timbal y caja que desemboca en el golpe de platillo del compás 1: el bucle
+    vuelve a empezar como una sección nueva, no como un corte.
+    Act 1 boss (the furniture wakes): same notes as the synthesised version, in a 32-bar form with
+    two climbs so it doesn't tire and the seam doesn't show: pulse, build-up, epic peak, a breath,
+    the pulse again with the melody an octave up, a longer build-up, a bigger final peak and a
+    timpani-and-snare roll that lands on the cymbal crash of bar 1, so the loop restarts like a new
+    section, not a cut."""
     beat = 60.0 / 100
     bar_len = beat * 4
     roots = [38, 38, 34, 36, 38, 41, 34, 33]
     melody = [62, 61, 58, 57, 62, 65, 64, 61, 62, 65, 69, 68, 65, 62, 61, 57]
-    bars = 16
-    BUILD, PEAK, CALM = (6, 7), range(8, 14), (14, 15)
+    bars = 32
+    BUILD = (6, 7, 22, 23)
+    PEAK = tuple(range(8, 14)) + tuple(range(24, 30))
+    BREATH = (14, 15)
+    FILL = (30, 31)
+    CRASH = (0, 8, 11, 24, 27)
 
     def build():
         pad = Track(STRINGS_SLOW, pan=0.0, gain_db=-9.0, lp=5000, human=0.0)
@@ -251,67 +260,80 @@ def boss_theme() -> tuple:
         choir = Track(CHOIR, pan=0.1, gain_db=-5.0, lp=6000, human=0.0)
         marimba = Track(MARIMBA, pan=0.0, gain_db=-8.0, lp=9000)
         lead = Track(HARP, pan=0.2, gain_db=-3.0)
+        lead2 = Track(MARIMBA, pan=-0.1, gain_db=-5.0, lp=9000)            # melodía de la 2.ª vuelta / 2nd lap melody
         chip = Track(SQUARE_LEAD, pan=0.0, gain_db=-18.0, lp=5000)
         for i in range(bars):
             r = roots[i % 8]
+            low = r if r >= 40 else r + 12
             s = i * bar_len
-            calm = i in CALM
             peak = i in PEAK
+            breath = i in BREATH
+            final = i >= 24
             for n in (r + 12, r + 15, r + 19):
-                pad.note(s, bar_len + 0.2, n, 78 if peak else 50)
+                pad.note(s, bar_len + 0.2, n, 78 if peak else (56 if breath else 50))
             # Pulso / Pulse
-            for b in range(4):
-                if not calm or b == 0:
-                    timp.note(s + b * beat, beat * 0.9, r if r >= 40 else r + 12, (84 if peak else 76) if b == 0 else 58)
-                if not calm:
+            if not breath:
+                for b in range(4):
+                    timp.note(s + b * beat, beat * 0.9, low, (86 if peak else 76) if b == 0 else 58)
                     stacc.note(s + b * beat, beat * 0.5, r + 12, 84 if peak else 62)
-            if not calm:
                 for b in (1, 3):
                     kit.note(s + b * beat, 0.2, 38, 56 if peak else 44)          # caja de concierto / concert snare
                 for k in range(8):
                     kit.note(s + k * beat / 2 + beat / 4, 0.1, 42, 22)
                 for b in (0.5, 1.5, 2.75, 3.5):
                     marimba.note(s + b * beat, beat * 0.8, r + 24 + (3 if (i + int(b)) % 2 else 0), 64)
-            if i % 4 == 0 and not peak:
+            else:
+                timp.note(s, beat * 2, low, 50)
+            if i % 4 == 0 and not peak and not breath:
                 for n in (r + 12, r + 15, r + 18):
                     horns.note(s, beat * 1.6, n, 70)
-            # Subida: redobles que crecen y platillo que se hincha / Build-up: growing rolls and a swelling cymbal
-            if i in BUILD:
-                k0 = (i - BUILD[0]) * 16
+            # Golpes de platillo y bombo de concierto / Cymbal crashes and concert bass drum
+            if i in CRASH:
+                kit.note(s, 1.5, 49, 104 if i else 96)
+                kit.note(s, 0.4, 35, 110)
+                timp.note(s, beat * 2, low, 112)
+            # Subidas: redobles que crecen / Build-ups: growing rolls
+            if i in BUILD or i in FILL:
+                first = BUILD[0] if i < 16 else (BUILD[2] if i < 30 else FILL[0])
+                k0 = (i - first) * 16
                 for k in range(16):
                     v = int(22 + (k0 + k) * 0.8)
-                    timp.note(s + k * beat / 4, beat / 4, (r if r >= 40 else r + 12), v)
-                    if i == BUILD[1]:
+                    timp.note(s + k * beat / 4, beat / 4, low, v)
+                    if i in (BUILD[1], BUILD[3], FILL[1]):
                         kit.note(s + k * beat / 4, 0.08, 38, min(72, v))
-                if i == BUILD[1]:
+                if i in (BUILD[1], BUILD[3], FILL[1]):
                     for k in range(8):
-                        kit.note(s + beat * 2 + k * beat / 4, 0.1, 51, 20 + k * 6)    # platillo en redoble / cymbal roll
+                        kit.note(s + beat * 2 + k * beat / 4, 0.1, 51, 20 + k * 6)   # platillo en redoble / cymbal roll
                     for n in (r + 12, r + 16, r + 19):
                         horns.note(s + beat * 2, beat * 2, n, 60)
-            # Pico: golpes de platillo, coro, metales con la melodía y trémolo
-            # Peak: cymbal crashes, choir, brass on the melody and tremolo
+            # Picos / Peaks
             if peak:
-                if i in (8, 11):
-                    kit.note(s, 1.5, 49, 100)          # platillo / crash
-                    kit.note(s, 0.4, 35, 110)          # bombo de concierto / concert bass drum
-                    timp.note(s, beat * 2, r if r >= 40 else r + 12, 112)
                 kit.note(s + beat * 2, 0.4, 35, 80)
                 for n in (r + 12, r + 15, r + 19, r + 24):
                     trem.note(s, bar_len, n, 72)
                 choir.note(s, bar_len + 0.1, r + 24, 82)
-                choir.note(s, bar_len + 0.1, r + 27, 74)
+                choir.note(s, bar_len + 0.1, r + 27 + (12 if final else 0), 74)
                 for n in (r, r + 7):
                     trombones.note(s, beat * 1.5, n, 88)
                     trombones.note(s + beat * 2, beat * 1.5, n, 80)
-        for k, n in enumerate(melody):
+        for k in range(bars):
+            n = melody[k % 16]
             t = k * bar_len + beat * 0.5
-            lead.note(t, bar_len * 0.9, n, 90 if k in PEAK else 76)
+            peak = k in PEAK
+            if k in BREATH:
+                lead.note(t, bar_len * 0.9, n, 60)
+                continue
+            if 16 <= k < 24:
+                lead2.note(t, bar_len * 0.8, n + 12, 82)
+                horns.note(t, beat * 3.0, n - 12, 64)
+            else:
+                lead.note(t, bar_len * 0.9, n, 90 if peak else 76)
             chip.note(t, beat * 2.5, n, 62)
-            if k in PEAK:
-                trumpets.note(t, beat * 3.0, n, 96)
+            if peak:
+                trumpets.note(t, beat * 3.0, n + (12 if k >= 24 else 0), 96)
                 trumpets.note(t, beat * 3.0, n - 12, 84)
                 horns.note(t, beat * 3.0, n - 12, 82)
-        return [pad, stacc, trem, timp, kit, horns, trumpets, trombones, choir, marimba, lead, chip]
+        return [pad, stacc, trem, timp, kit, horns, trumpets, trombones, choir, marimba, lead, lead2, chip]
 
     return build, bar_len * bars, dict(room=0.6, wet=0.22)
 

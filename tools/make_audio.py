@@ -265,14 +265,22 @@ def save(name: str, x: np.ndarray, peak: float = 0.6, room: float = 0.18, size: 
     if room > 0:
         x = reverb(x, room, size)
     x = stereo(x)
-    x = hp(x, 35)
+    looped = name.startswith(("music", "amb_")) or name in ("vacuum", "fire")
+    if looped:
+        # Un bucle se filtra como si ya estuviera sonando en bucle (dos vueltas y nos quedamos con la
+        # segunda): si no, el filtro arranca de cero y el empalme hace clic
+        # A loop is filtered as if it were already looping (two laps, keep the second): otherwise the
+        # filter starts from zero and the seam clicks
+        x = hp(np.concatenate([x, x]), 35)[len(x):]
+    else:
+        x = hp(x, 35)
     # Saturación muy suave para que el sonido "pegue" / Very gentle saturation to glue the sound
     m = np.max(np.abs(x)) or 1.0
     x = np.tanh(x / m * 1.2) / np.tanh(1.2)
     fade = min(len(x) // 4, int(SR * 0.006))
     # Los bucles (música, ambientes) no llevan fundidos: harían un clic en cada vuelta
     # Loops (music, ambiences) get no fades: they'd click on every lap
-    if not name.startswith(("music", "amb_")) and name not in ("vacuum", "fire"):
+    if not looped:
         x[:fade] *= np.linspace(0, 1, fade)[:, None]
         x[-fade:] *= np.linspace(1, 0, fade)[:, None]
     x = x / (np.max(np.abs(x)) or 1.0) * peak
