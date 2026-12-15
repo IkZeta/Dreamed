@@ -135,7 +135,8 @@ def mixdown(tracks: list, length: float, sf2: str, room: float = 0.75, wet: floa
         pb.Reverb(room_size=room * 0.6, damping=0.6, wet_level=wet * 0.6, dry_level=0.85, width=0.9),
         pb.Compressor(threshold_db=-18, ratio=2.0, attack_ms=25, release_ms=250),
         pb.HighShelfFilter(cutoff_frequency_hz=7000, gain_db=-3.0),
-        pb.LowShelfFilter(cutoff_frequency_hz=120, gain_db=1.5),
+        pb.LowShelfFilter(cutoff_frequency_hz=110, gain_db=-1.0),
+        pb.HighpassFilter(40),
     ])
     return bus(x.T.astype(np.float32).copy(), SR).T
 

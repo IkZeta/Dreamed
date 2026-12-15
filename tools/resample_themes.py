@@ -377,6 +377,7 @@ def _assemble(buf: np.ndarray, events: list, cfg: dict, sf2: str, wet: float) ->
     total = len(buf)
     mix = buf.astype(np.float32).copy()
     kinds = {}
+    rendered = []
     for e in events:
         kd = e["kind"]
         sp = cfg.get("split", {}).get(kd)
@@ -393,18 +394,32 @@ def _assemble(buf: np.ndarray, events: list, cfg: dict, sf2: str, wet: float) ->
             program = evs[0]["prog"]
         else:
             program = cfg["map"].get(kind, DEFAULT.get(kind, 0))
+        low = not drums and float(np.median([k for e in evs for k in e["keys"]])) < 48
+        if low:
+            # Bajos demasiado graves: una octava arriba, a su registro natural (por debajo retumban y saturan)
+            # Basses that are too low: up an octave, to their natural range (below it they boom and saturate)
+            while float(np.median([k for e in evs for k in e["keys"]])) < 40:
+                evs = [dict(e, keys=[k + 12 for k in e["keys"]]) for e in evs]
         y = _render_kind(evs, program, drums, total, sf2)
         # Mismo volumen que tenía la voz sintetizada / Same level the synthesised voice had
         ref = np.zeros((total, 2))
         for e in evs:
             _put(ref, e)
-        mix += y * min(6.0, _rms(ref) / _rms(y))
+        rendered.append((y * min(6.0, _rms(ref) / _rms(y)), low))
+    # Ningún bajo por encima del 85 % de la voz más fuerte: si no, retumba y satura la mezcla
+    # No bass above 85% of the loudest voice: otherwise it booms and saturates the mix
+    top_level = max([_rms(y) for y, low in rendered if not low] or [1e-9])
+    for y, low in rendered:
+        if low and _rms(y) > top_level * 0.85:
+            y = y * (top_level * 0.85 / _rms(y))
+        mix += y
     x = O.retro(mix)
     bus = O.pb.Pedalboard([
         O.pb.Reverb(room_size=0.5, damping=0.6, wet_level=wet, dry_level=0.85, width=0.9),
         O.pb.Compressor(threshold_db=-18, ratio=2.0, attack_ms=25, release_ms=250),
         O.pb.HighShelfFilter(cutoff_frequency_hz=7000, gain_db=-3.0),
-        O.pb.LowShelfFilter(cutoff_frequency_hz=120, gain_db=1.0),
+        O.pb.LowShelfFilter(cutoff_frequency_hz=110, gain_db=-1.5),
+        O.pb.HighpassFilter(40),
     ])
     return bus(x.T.copy(), SR).T
 
