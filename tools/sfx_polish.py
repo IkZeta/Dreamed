@@ -20,15 +20,19 @@ AUDIO = Path(__file__).resolve().parent.parent / "assets" / "audio"
 # Los más frecuentes (los primeros que se pulieron) / The most frequent ones (the first polished)
 ACT1 = ["hit", "hit_b", "hit_c", "swing", "swing_b", "pillow", "kick", "zap", "pickup", "chime",
         "hurt", "foox_die", "spawn", "puff", "land", "ricochet", "reality"]
-# Bucles: el acabado les metería una cola y rompería el empalme / Loops: the finish would add a tail and break the seam
+# Bucles: se pulen como si ya sonaran en bucle, sin cola ni recorte / Loops: polished as if already looping, no tail or trim
 LOOPS = {"fire", "vacuum"}
+# Sintonías: se tocan con instrumentos de verdad en resample_themes.jingle (ya llevan su acabado)
+# Jingles: played on real instruments in resample_themes.jingle (they already carry their finish)
+JINGLES = ["level_up", "dream_clear", "win", "lose", "act_clear", "streak", "mastery", "deal_won",
+           "deal_lost", "page_pickup", "sheep_count", "astral"]
 
 
 def all_effects() -> list:
-    """Todos los efectos: ni música, ni ambientes, ni leitmotivs, ni bucles
-    Every effect: no music, ambiences, leitmotifs or loops"""
+    """Todos los efectos: ni música, ni ambientes, ni leitmotivs, ni sintonías (los bucles sí)
+    Every effect: no music, ambiences, leitmotifs or jingles (loops yes)"""
     return sorted(p.stem for p in AUDIO.glob("*.wav")
-                  if not p.stem.startswith(("amb_", "giver_", "music")) and p.stem not in LOOPS)
+                  if not p.stem.startswith(("amb_", "giver_", "music")) and p.stem not in JINGLES)
 
 
 def chain(sr: int) -> pb.Pedalboard:
@@ -54,6 +58,17 @@ def polish(src: Path, dst: Path) -> None:
     if f.ndim == 1:
         f = f[:, None]
     peak_in = float(np.max(np.abs(f))) or 1.0
+    if src.stem in LOOPS:
+        # Tres vueltas seguidas y nos quedamos con la del medio: la sala y los filtros ya vienen
+        # «sonando» de la vuelta anterior y el empalme sigue limpio
+        # Three laps in a row, keep the middle one: the room and filters are already "ringing"
+        # from the previous lap and the seam stays clean
+        n = len(f)
+        y = chain(sr)(np.concatenate([f, f, f]).T.copy(), sr).T[n: 2 * n]
+        rms = lambda a: float(np.sqrt(np.mean(a ** 2))) or 1e-9
+        y = y * min(rms(f) / rms(y) * 1.1, peak_in / (float(np.max(np.abs(y))) or 1.0))
+        wavfile.write(dst, sr, (np.clip(y, -1, 1) * 32767).astype(np.int16))
+        return
     # Un poco de cola para la sala / A bit of tail for the room
     pad = np.zeros((int(sr * 0.25), f.shape[1]), np.float32)
     y = chain(sr)(np.concatenate([f, pad]).T.copy(), sr).T

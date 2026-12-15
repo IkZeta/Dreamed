@@ -416,6 +416,26 @@ MOTIF_LUFS = {"giver_ad": -15.4, "giver_cat": -16.5, "giver_charo": -15.1, "give
               "giver_silly": -16.1, "giver_stolk": -17.8, "giver_superk": -18.4, "giver_svinho": -14.8}
 
 
+# Sintonías (subir de nivel, superar un sueño o un acto, victoria, derrota...): sus mismas notas
+# con instrumentos de verdad, a juego con la música; los barridos y ruidos siguen sintetizados
+# Jingles (level up, dream or act cleared, win, lose...): their same notes on real instruments, to
+# match the music; sweeps and noises stay synthesised
+JINGLE_CFG = dict(map={"pad": 49, "bar:kalimba": 108, "bar:marimba": 12})
+JINGLE_LUFS = {"level_up": -17.1, "dream_clear": -18.5, "win": -16.0, "lose": -17.1, "act_clear": -16.5,
+               "streak": -18.6, "mastery": -20.0, "deal_won": -15.6, "deal_lost": -19.5, "page_pickup": -20.4,
+               "sheep_count": -18.4, "astral": -15.5}
+
+
+def jingle(name: str, sf2: str) -> np.ndarray:
+    fn = getattr(T, "sfx_" + name, None) or getattr(A, "sfx_" + name)
+    with capturing(JINGLE_CFG) as events:
+        x = fn()
+    y = _assemble(np.asarray(x, dtype=np.float64), events, JINGLE_CFG, sf2, 0.22)
+    k = int(SR * 0.08)
+    y[-k:] *= np.linspace(1, 0, k)[:, None]
+    return y
+
+
 def match_loudness(path, target_lufs: float) -> None:
     """Deja un .wav al volumen percibido indicado (sin pasar de -1 dBFS de pico)
     Brings a .wav to the given perceived loudness (peaking no higher than -1 dBFS)"""
