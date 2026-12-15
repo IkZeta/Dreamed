@@ -44,11 +44,8 @@ THEME_CFG = {
     "music_astral": dict(map={"pad": 89}, wet=0.4),
     "music_living": dict(map={"bar:kalimba": MUSIC_BOX}, wet=0.3),  # vals de caja de música / music-box waltz
     "music_school": dict(map={"pluck": BASS, "bar:marimba": XYLO, "whistle": RECORDER}, wet=0.22),
-    "music_ufo": dict(map={}, kit=48, wet=0.3),
     "music_city": dict(map={}, split={"pluck": (52, BASS)}, wet=0.2),
-    "music_chef": dict(map={"pluck": BASS, "bar:kalimba": MUSIC_BOX}, wet=0.2),
     "music_noir": dict(map={"pluck": BASS, "bar:kalimba": PIANO}, kit=40, wet=0.3),
-    "music_evil_ad": dict(map={"pluck": BASS, "bar:kalimba": MUSIC_BOX}, wet=0.2),
     "music_svinho": dict(map={"pluck": NYLON}, wet=0.22),
     "music_stolk": dict(map={}, wet=0.18),
     "music_silly": dict(map={}, keep={"drum"}, wet=0.18),  # su chiptune es suyo / her chiptune is hers

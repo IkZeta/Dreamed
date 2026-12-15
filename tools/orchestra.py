@@ -53,6 +53,8 @@ class Track:
     hp: float = 40.0
     lp: float = 16000.0
     human: float = 0.012  # desfase máximo de tiempo, en s / max timing jitter, in s
+    # Audio ya sintetizado (p. ej. el theremín del Ovni): (inicio s, audio mono) / Already-synthesised audio (e.g. the UFO theremin): (start s, mono audio)
+    raw: list = field(default_factory=list)
 
     def note(self, t: float, dur: float, key: int, vel: int) -> None:
         self.notes.append((t, dur, key, vel))
@@ -60,6 +62,18 @@ class Track:
 
 def render(track: Track, length: float, sf2: str) -> np.ndarray:
     """Toca una pista con el banco y devuelve audio estéreo / Plays one track with the bank, returns stereo audio."""
+    if track.raw:
+        total = int(length * SR)
+        out = np.zeros((total, 2), np.float32)
+        for t, a in track.raw:
+            i = int(t * SR)
+            if i < total:
+                n = min(len(a), total - i)
+                out[i:i + n] += np.stack([a[:n], a[:n]], axis=1)
+        board = pb.Pedalboard([pb.HighpassFilter(track.hp), pb.LowpassFilter(track.lp), pb.Gain(track.gain_db)])
+        out = board(out.T.copy(), SR).T
+        l, r = np.cos((track.pan + 1) * np.pi / 4), np.sin((track.pan + 1) * np.pi / 4)
+        return out * np.array([l * 1.41, r * 1.41], np.float32)
     synth = tinysoundfont.Synth(samplerate=SR, gain=-6.0)
     sfid = synth.sfload(sf2)
     synth.program_select(0, sfid, 128 if track.drums else 0, track.program, is_drums=track.drums)
@@ -138,6 +152,7 @@ def loop(build, length: float, sf2: str, **kw) -> np.ndarray:
         for off in (0.0, length):
             t2.notes += [(s + off, d, k, v) for s, d, k, v in t.notes]
             t2.bends += [(s + off, b) for s, b in t.bends]
+            t2.raw += [(s + off, a) for s, a in t.raw]
         doubled.append(t2)
     x = mixdown(doubled, length * 2 + 4.0, sf2, **kw)
     return seamless(x, int(length * SR))
@@ -338,7 +353,271 @@ def boss_theme() -> tuple:
     return build, bar_len * bars, dict(room=0.6, wet=0.22)
 
 
-THEMES = {"music_dream1": dream_theme, "music_boss": boss_theme}
+# --- Forma épica de jefe / Epic boss form ---------------------------------------------------
+# 32 compases sobre una armonía de 8: pulso (1-8, con subida en 7-8), pico (9-16), respiro
+# (17-18), pulso con la melodía una octava arriba en otro instrumento (19-24, subida en 23-24),
+# pico final más grande (25-30) y redoble (31-32) que cae en el platillo del compás 1.
+# 32 bars over an 8-bar harmony: pulse (1-8, build-up in 7-8), peak (9-16), a breath (17-18),
+# the pulse with the melody an octave up on another instrument (19-24, build-up in 23-24), a
+# bigger final peak (25-30) and a roll (31-32) landing on bar 1's cymbal crash.
+EPIC_BARS = 32
+E_BUILD = (6, 7, 22, 23)
+E_PEAK = tuple(range(8, 16)) + tuple(range(24, 30))
+E_BREATH = (16, 17)
+E_FILL = (30, 31)
+E_CRASH = (0, 8, 12, 24, 27)
+
+
+def epic_layers(i: int, s: float, beat: float, root: int, chord: list, t: dict) -> None:
+    """Lo común a los jefes: timbales, redobles, platillos, coro, metales y trémolo según la parte
+    del compás i. / What all bosses share: timpani, rolls, cymbals, choir, brass and tremolo by
+    the section bar i is in."""
+    bar_len = beat * 4
+    low = root if root >= 40 else root + 12
+    peak = i in E_PEAK
+    final = i >= 24
+    if i in E_CRASH:
+        t["kit"].note(s, 1.5, 49, 104 if i else 96)
+        t["kit"].note(s, 0.4, 35, 110)
+        t["timp"].note(s, beat * 2, low, 112)
+    if i in E_BUILD or i in E_FILL:
+        first = 6 if i < 16 else (22 if i < 30 else 30)
+        k0 = (i - first) * 16
+        for k in range(16):
+            v = int(22 + (k0 + k) * 0.8)
+            t["timp"].note(s + k * beat / 4, beat / 4, low, v)
+            if i in (7, 23, 31):
+                t["kit"].note(s + k * beat / 4, 0.08, 38, min(72, v))
+        if i in (7, 23, 31):
+            for k in range(8):
+                t["kit"].note(s + beat * 2 + k * beat / 4, 0.1, 51, 20 + k * 6)
+            for n in chord[:3]:
+                t["horns"].note(s + beat * 2, beat * 2, n, 60)
+    elif i not in E_BREATH:
+        t["timp"].note(s, beat * 0.9, low, 84 if peak else 70)
+        t["timp"].note(s + beat * 2, beat * 0.9, low, 60)
+    if peak:
+        t["kit"].note(s + beat * 2, 0.4, 35, 80)
+        for n in chord:
+            t["trem"].note(s, bar_len, n, 72)
+        t["choir"].note(s, bar_len + 0.1, chord[0] + 12, 82)
+        t["choir"].note(s, bar_len + 0.1, chord[1] + 12 + (12 if final else 0), 74)
+        for n in (root, root + 7):
+            t["trombones"].note(s, beat * 1.5, n, 88)
+            t["trombones"].note(s + beat * 2, beat * 1.5, n, 80)
+
+
+def epic_tracks() -> dict:
+    return {
+        "timp": Track(47, pan=0.0, gain_db=-8.0, human=0.004),
+        "kit": Track(48, pan=0.1, gain_db=-10.0, drums=True, human=0.004),
+        "trem": Track(44, pan=-0.3, gain_db=-4.0, lp=7000, human=0.0),
+        "choir": Track(CHOIR, pan=0.1, gain_db=-5.0, lp=6000, human=0.0),
+        "horns": Track(60, pan=-0.15, gain_db=-9.0, lp=4500, human=0.0),
+        "trumpets": Track(56, pan=0.25, gain_db=-6.0, lp=5500, human=0.004),
+        "trombones": Track(57, pan=-0.2, gain_db=-6.0, lp=4000, human=0.004),
+    }
+
+
+def epic_melody(melody: list, beat: float, lead: Track, lead2: Track, t: dict, raw_fn=None) -> None:
+    """La melodía de 8 compases a lo largo de la forma: suave en el respiro, una octava arriba en
+    otro instrumento en la segunda vuelta y doblada por trompetas en los picos.
+    The 8-bar melody across the form: soft in the breath, an octave up on another instrument in
+    the second lap and doubled by trumpets in the peaks."""
+    bar_len = beat * 4
+    for rep in range(4):
+        for bi, b, n, d in melody:
+            i = rep * 8 + bi
+            t0 = i * bar_len + b * beat
+            dur = d * beat
+            if i in E_BREATH:
+                lead.note(t0, dur, n, 56)
+                continue
+            if 18 <= i < 24:
+                lead2.note(t0, dur, n + 12, 84)
+            elif raw_fn is not None:
+                raw_fn(lead, t0, n, dur, i)
+            else:
+                lead.note(t0, dur, n, 92 if i in E_PEAK else 78)
+            if i in E_PEAK:
+                t["trumpets"].note(t0, dur, n + (12 if i >= 24 and n < 72 else 0), 96)
+                t["trumpets"].note(t0, dur, n - 12, 84)
+                t["horns"].note(t0, dur, n - 12, 80)
+
+
+def _with_durations(melody: list, bars: int, beats: float = 4.0) -> list:
+    """Melodía (compás, tiempo, nota) -> con duración hasta la nota siguiente (máx. 2 tiempos)
+    Melody (bar, beat, key) -> with a duration up to the next note (max 2 beats)"""
+    out = []
+    for k, (bi, b, n) in enumerate(melody):
+        t = bi * beats + b
+        nt = (melody[k + 1][0] * beats + melody[k + 1][1]) if k + 1 < len(melody) else bars * beats
+        out.append((bi, b, n, min(2.0, max(0.5, nt - t))))
+    return out
+
+
+def chef_boss_theme() -> tuple:
+    """El Chef (jefe del acto 2): la cocina con prisa de siempre (ostinato de marimba, tabla de
+    cortar, bajo pulsado, melodía juguetona de kalimba) en la forma épica de jefe.
+    The Chef (act 2 boss): the usual kitchen in a hurry (marimba ostinato, chopping board, plucked
+    bass, playful kalimba tune) in the epic boss form."""
+    beat = 60.0 / 112
+    bar_len = beat * 4
+    roots = [38, 38, 41, 36, 38, 38, 34, 33]
+    melody = _with_durations([(0, 0, 74), (0, 1.5, 72), (0, 2, 69), (1, 0, 70), (1, 2, 69), (1, 3, 65),
+              (2, 0, 72), (2, 1.5, 70), (2, 2, 69), (3, 0, 67), (3, 2, 64), (4, 0, 74), (4, 1.5, 77),
+              (4, 2, 76), (5, 0, 74), (5, 2, 72), (6, 0, 70), (6, 1.5, 69), (6, 2, 67), (7, 0, 69)], 8)
+
+    def build():
+        t = epic_tracks()
+        pad = Track(STRINGS_SLOW, pan=0.0, gain_db=-10.0, lp=5000, human=0.0)
+        bass = Track(ACOUSTIC_BASS, pan=-0.1, gain_db=-3.0, human=0.006)
+        mar = Track(MARIMBA, pan=-0.2, gain_db=-7.0, lp=9000)
+        kit = Track(0, pan=0.5, gain_db=-14.0, drums=True, human=0.0)        # tabla de cortar / chopping board
+        lead = Track(108, pan=0.1, gain_db=-2.0)                             # kalimba
+        lead2 = Track(13, pan=-0.1, gain_db=-5.0)                            # xilófono / xylophone
+        chip = Track(SQUARE_LEAD, pan=0.0, gain_db=-19.0, lp=5000)
+        for i in range(EPIC_BARS):
+            r = roots[i % 8]
+            s = i * bar_len
+            chord = [r + 12, r + 15, r + 19, r + 24]
+            breath = i in E_BREATH
+            for n in chord[:3]:
+                pad.note(s, bar_len + 0.3, n, 76 if i in E_PEAK else 52)
+            for b in range(4):
+                if not breath or b == 0:
+                    bass.note(s + b * beat, beat * 0.9, r - 12 + 12, 86 if b == 0 else 70)
+            if not breath:
+                for k in range(8):
+                    mar.note(s + k * beat / 2, beat * 0.45, r + 24 + [0, 7, 3, 7, 0, 7, 5, 7][k], 66)
+                    kit.note(s + k * beat / 2 + beat / 4, 0.05, 76 if k % 2 == 0 else 77, 60)
+            epic_layers(i, s, beat, r, chord, t)
+        epic_melody(melody, beat, lead, lead2, t)
+        for bi, b, n, d in melody:
+            for rep in range(4):
+                chip.note((rep * 8 + bi) * bar_len + b * beat, d * beat * 0.8, n, 56)
+        return [pad, bass, mar, kit, lead, lead2, chip, *t.values()]
+
+    return build, bar_len * EPIC_BARS, dict(room=0.55, wet=0.2)
+
+
+def ufo_boss_theme() -> tuple:
+    """El Ovni (jefe del acto 3): ciencia ficción de los 50 (arpegios burbujeantes, pulso de
+    bombo, acordes misteriosos, pitidos de radar y el theremín, que sigue sintetizado porque no hay
+    theremín de verdad en el banco) en la forma épica, con coro etéreo en los picos.
+    The UFO (act 3 boss): 1950s sci-fi (bubbly arpeggios, kick pulse, mysterious chords, radar
+    blips and the theremin, still synthesised as the bank has no real one) in the epic form, with
+    an ethereal choir in the peaks."""
+    beat = 60.0 / 112
+    bar_len = beat * 4
+    roots = [40, 40, 36, 38, 40, 43, 36, 35]
+    melody = [(0, 0, 76, 2), (0, 2, 79, 2), (1, 0, 78, 3), (1, 3, 75, 1), (2, 0, 72, 2), (2, 2, 76, 2), (3, 0, 74, 4),
+              (4, 0, 76, 1), (4, 1, 83, 3), (5, 0, 82, 2), (5, 2, 79, 2), (6, 0, 77, 2), (6, 2, 72, 2), (7, 0, 71, 4)]
+    state = {"prev": 76}
+
+    def theremin(n0: int, n1: int, dur: float, amp: float) -> np.ndarray:
+        t = make_audio.t_axis(dur)
+        k = np.clip(t / 0.18, 0, 1)
+        f = make_audio.midi(n0) * (2 ** ((n1 - n0) / 12 * k)) * (1 + 0.012 * np.sin(2 * np.pi * 6.0 * t))
+        return (np.sin(2 * np.pi * np.cumsum(f) / SR) * make_audio.env_ar(len(t), 0.06, 0.25) * amp).astype(np.float32)
+
+    def build():
+        t = epic_tracks()
+        t["choir"].program = 53   # voces «uuuh» / "ooh" voices
+        pad = Track(STRINGS_SLOW, pan=0.0, gain_db=-9.0, lp=5000, human=0.0)
+        arp = Track(VIBES, pan=-0.2, gain_db=-8.0, lp=9000, human=0.0)
+        sparkle = Track(CELESTA, pan=0.4, gain_db=-14.0, human=0.0)
+        kit = Track(48, pan=0.0, gain_db=-9.0, drums=True, human=0.004)
+        lead = Track(0, pan=0.1, gain_db=-23.0, human=0.0)                  # theremín (sintetizado) / theremin (synthesised)
+        lead2 = Track(STRINGS_SLOW, pan=-0.1, gain_db=-4.0, lp=7000, human=0.0)
+        radar = Track(0, pan=0.6, gain_db=-6.0, human=0.0)
+        for i in range(EPIC_BARS):
+            r = roots[i % 8]
+            s = i * bar_len
+            chord = [r + 12, r + 15, r + 19, r + 22]
+            breath = i in E_BREATH
+            for n in chord:
+                pad.note(s, bar_len + 0.3, n, 74 if i in E_PEAK else 52)
+            if not breath:
+                for b in range(4):
+                    kit.note(s + b * beat, 0.3, 35, 70)
+                for b in (1, 3):
+                    kit.note(s + b * beat, 0.2, 38, 46)
+                for k in range(16):
+                    arp.note(s + k * beat / 4, beat * 0.3, r + 24 + [0, 7, 12, 15, 19, 15, 12, 7][k % 8], 60)
+                if i % 2 == 1:
+                    sparkle.note(s + beat * 3, beat, r + 36, 60)
+            tt = make_audio.t_axis(0.06)
+            radar.raw.append((s + 2.5 * beat, (np.sin(2 * np.pi * 2200 * tt) * np.exp(-tt * 40) * 0.25).astype(np.float32)))
+            epic_layers(i, s, beat, r, chord, t)
+
+        def play_theremin(trk: Track, t0: float, n: int, dur: float, i: int) -> None:
+            up = 12 if 8 <= i < 16 or i >= 24 else 0
+            trk.raw.append((t0, theremin(state["prev"], n + up, dur, 0.5 if i in E_PEAK else 0.42)))
+            state["prev"] = n + up
+
+        epic_melody(melody, beat, lead, lead2, t, play_theremin)
+        return [pad, arp, sparkle, kit, lead, lead2, radar, *t.values()]
+
+    return build, bar_len * EPIC_BARS, dict(room=0.7, wet=0.28)
+
+
+def evil_ad_boss_theme() -> tuple:
+    """Evil Ad (jefe final): el jingle de anuncio retorcido y acelerado (bombo a negras, palmas,
+    bajo que salta, marimba en semicorcheas y la melodía que «vende») en la forma épica, con toda
+    la orquesta y el coro en los picos.
+    Evil Ad (final boss): the twisted, sped-up advert jingle (four-on-the-floor kick, claps,
+    bouncing bass, sixteenth-note marimba and the "salesy" tune) in the epic form, with the whole
+    orchestra and choir in the peaks."""
+    beat = 60.0 / 138
+    bar_len = beat * 4
+    chords = [[40, 52, 55, 59], [36, 52, 55, 60], [43, 55, 59, 62], [42, 54, 57, 61],
+              [40, 52, 55, 59], [36, 52, 55, 60], [38, 54, 57, 62], [35, 51, 54, 59]]
+    melody = _with_durations([(0, 0, 76), (0, 0.5, 79), (0, 1, 83), (0, 2, 81), (0, 3, 79), (1, 0, 76), (1, 1.5, 72), (1, 2, 76),
+              (2, 0, 79), (2, 0.5, 81), (2, 1, 83), (2, 2, 86), (3, 0, 85), (3, 2, 81), (4, 0, 76), (4, 0.5, 79),
+              (4, 1, 83), (4, 2, 88), (5, 0, 84), (5, 2, 81), (6, 0, 78), (6, 1, 81), (6, 2, 86), (7, 0, 83), (7, 2, 75)], 8)
+
+    def build():
+        t = epic_tracks()
+        pad = Track(STRINGS_SLOW, pan=0.0, gain_db=-10.0, lp=5000, human=0.0)
+        brass_stab = Track(61, pan=-0.25, gain_db=-12.0, lp=5000, human=0.004)
+        bass = Track(38, pan=0.0, gain_db=-4.0, human=0.004)                # bajo de sinte / synth bass
+        mar = Track(MARIMBA, pan=-0.3, gain_db=-9.0, lp=9000, human=0.0)
+        kit = Track(0, pan=0.0, gain_db=-8.0, drums=True, human=0.003)
+        lead = Track(108, pan=0.1, gain_db=-2.0)                             # kalimba
+        lead2 = Track(81, pan=-0.1, gain_db=-12.0, lp=6000)                  # sinte afilado / sharp synth
+        chip = Track(SQUARE_LEAD, pan=0.0, gain_db=-18.0, lp=5000)
+        for i in range(EPIC_BARS):
+            ch = chords[i % 8]
+            s = i * bar_len
+            breath = i in E_BREATH
+            for n in ch[1:]:
+                pad.note(s, bar_len + 0.3, n, 76 if i in E_PEAK else 50)
+            if not breath:
+                for b in range(4):
+                    kit.note(s + b * beat, 0.2, 36, 92)
+                    bass.note(s + b * beat + beat * 0.5, beat * 0.45, ch[0] - 12 + (12 if b % 2 else 0) + 12, 84)
+                for b in (1, 3):
+                    kit.note(s + b * beat, 0.2, 39, 70)
+                for k in range(16):
+                    mar.note(s + k * beat / 4, beat * 0.22, ch[1 + (k * 2) % 3] + 12, 58)
+                if i % 2 == 0:
+                    for n in ch[1:]:
+                        brass_stab.note(s, beat * 0.4, n, 76)
+            else:
+                kit.note(s, 0.2, 36, 70)
+            epic_layers(i, s, beat, ch[0], [n + 12 for n in ch[1:]] + [ch[1] + 24], t)
+        epic_melody(melody, beat, lead, lead2, t)
+        for bi, b, n, d in melody:
+            for rep in range(4):
+                chip.note((rep * 8 + bi) * bar_len + b * beat, d * beat * 0.8, n, 56)
+        return [pad, brass_stab, bass, mar, kit, lead, lead2, chip, *t.values()]
+
+    return build, bar_len * EPIC_BARS, dict(room=0.55, wet=0.2)
+
+
+THEMES = {"music_dream1": dream_theme, "music_boss": boss_theme, "music_chef": chef_boss_theme,
+          "music_ufo": ufo_boss_theme, "music_evil_ad": evil_ad_boss_theme}
 
 
 def main() -> None:
