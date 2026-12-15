@@ -45,7 +45,7 @@ THEME_CFG = {
     "music_living": dict(map={"bar:kalimba": MUSIC_BOX}, wet=0.3),  # vals de caja de música / music-box waltz
     "music_school": dict(map={"pluck": BASS, "bar:marimba": XYLO, "whistle": RECORDER}, wet=0.22),
     "music_city": dict(map={}, split={"pluck": (52, BASS)}, wet=0.2),
-    "music_noir": dict(map={"pluck": BASS, "bar:kalimba": PIANO}, kit=40, wet=0.3),
+    "music_noir": dict(brushes=38, map={"pluck": BASS, "bar:kalimba": PIANO}, kit=40, wet=0.3),
     "music_svinho": dict(map={"pluck": NYLON}, wet=0.22),
     "music_stolk": dict(map={}, wet=0.18),
     "music_silly": dict(map={}, keep={"drum"}, wet=0.18),  # su chiptune es suyo / her chiptune is hers
@@ -54,10 +54,10 @@ THEME_CFG = {
     "music_pinche": dict(map={"pluck": NYLON}, wet=0.2),
     "music_charo": dict(map={"pluck": NYLON, "glock": MUSIC_BOX}, split={"pluck": (48, BASS)},
                         keep={"bar:wood"}, wet=0.25),  # las agujas de punto, como estaban / the knitting needles, as they were
-    "music_magnus": dict(map={"pluck": BASS, "brass": 59}, keep={"glock"}, kit=40, wet=0.25),  # trompeta con sordina
+    "music_magnus": dict(brushes=38, map={"pluck": BASS, "brass": 59}, keep={"glock"}, kit=40, wet=0.25),  # trompeta con sordina
     "music_superk": dict(map={"pad": 48}, kit=48, wet=0.28),
     "music_lilkey": dict(map={"pad": 89}, keep={"drum"}, wet=0.15),  # el 808 y su dembow, sintetizados / 808 dembow stays
-    "music_lynx": dict(map={"pluck": BASS, "pad": 89}, kit=40, wet=0.35),
+    "music_lynx": dict(brushes=38, map={"pluck": BASS, "pad": 89}, kit=40, wet=0.35),
     "music_luna": dict(map={}, keep={"whistle"}, wet=0.35),  # el theremín, como estaba / the theremin stays
 }
 
@@ -185,10 +185,40 @@ def capturing(cfg: dict):
         for d in ("kick", "snare", "hat", "clap", "shaker", "rim"):
             if "drum" not in keep and hasattr(mod, d):
                 patch(mod, d, _wrap_drum(getattr(mod, d), d))
+    # Escobillas: el ruido sintetizado («pfff» en cada tiempo) pasa a ser la escobilla de verdad
+    # de la batería; el filtro que se le aplica después conserva la marca
+    # Brushes: the synthesised noise (a "pfff" on every beat) becomes the drum kit's real brush; the
+    # filter applied afterwards keeps the tag
+    brush = cfg.get("brushes")
+    if brush:
+        def _breath(dur, *a, **k):
+            x = np.zeros(max(1, int(SR * dur)))
+            n = x.view(Note)
+            n.ev = {"kind": "brush", "keys": [brush], "dur": 0.15, "rms": 1.0, "brush": True}
+            return n
+
+        def _lp_keep(fn):
+            def w(x, *a, **k):
+                y = fn(np.asarray(x), *a, **k)
+                if isinstance(x, Note) and x.ev is not None:
+                    y = np.asarray(y).view(Note)
+                    y.ev = x.ev
+                return y
+            return w
+
+        for mod in (A, T):
+            if hasattr(mod, "breath"):
+                patch(mod, "breath", _breath)
+            for f in ("lp", "hp"):
+                if hasattr(mod, f):
+                    patch(mod, f, _lp_keep(getattr(mod, f)))
     orig_place = A.place
 
     def place(buf, sig, at, pan=0.0, human=True):
         ev = getattr(sig, "ev", None)
+        if isinstance(sig, Note) and ev is not None and ev.get("brush"):
+            events.append({**ev, "at": at, "pan": pan, "scale": 0.6, "rms": 1.0, "audio": np.zeros(10)})
+            return
         if isinstance(sig, Note) and ev is not None:
             scale = float(np.sqrt(np.mean(np.asarray(sig) ** 2))) / ev["rms"]
             events.append({**ev, "at": at + (A.RNG.normal(0, 0.006) if human else 0.0), "pan": pan,
@@ -385,7 +415,7 @@ def _assemble(buf: np.ndarray, events: list, cfg: dict, sf2: str, wet: float) ->
             kd += ":low"
         kinds.setdefault(kd, []).append(e)
     for kind, evs in kinds.items():
-        drums = kind == "drum"
+        drums = kind in ("drum", "brush")
         if drums:
             program = cfg.get("kit", 0)
         elif kind.endswith(":low"):
@@ -405,12 +435,18 @@ def _assemble(buf: np.ndarray, events: list, cfg: dict, sf2: str, wet: float) ->
         ref = np.zeros((total, 2))
         for e in evs:
             _put(ref, e)
+        if kind == "brush":
+            rendered.append((y, "brush"))
+            continue
         rendered.append((y * min(6.0, _rms(ref) / _rms(y)), low))
     # Ningún bajo por encima del 85 % de la voz más fuerte: si no, retumba y satura la mezcla
     # No bass above 85% of the loudest voice: otherwise it booms and saturates the mix
-    top_level = max([_rms(y) for y, low in rendered if not low] or [1e-9])
+    top_level = max([_rms(y) for y, low in rendered if low is False] or [1e-9])
     for y, low in rendered:
-        if low and _rms(y) > top_level * 0.85:
+        if low == "brush":
+            # Escobillas suaves, de fondo / Soft brushes, in the background
+            y = y * (top_level * 0.3 / _rms(y))
+        elif low and _rms(y) > top_level * 0.85:
             y = y * (top_level * 0.85 / _rms(y))
         mix += y
     x = O.retro(mix)
