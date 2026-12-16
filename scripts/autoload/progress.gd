@@ -400,7 +400,7 @@ func unlock_everything() -> void:
 	for id in BESTIARY:
 		if not kills.has(id):
 			kills[id] = 0
-	for g in ["svinho", "stolk", "silly", "doc", "ad", "pinche", "superk", "lilkey", "lynx", "luna"]:
+	for g in ["svinho", "stolk", "silly", "doc", "ad", "pinche", "magnus", "superk", "lilkey", "lynx", "luna"]:
 		stats["met_" + g] = 1
 	stats["charo_met"] = 1
 	stats["unlock_all"] = 1

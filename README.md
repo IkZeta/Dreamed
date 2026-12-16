@@ -152,6 +152,8 @@ Desde el sueño 7 puede salir el **Atrapasueños**, una araña de mimbre que tej
 
 ### Acto 4: la Metrópolis (sueños 16–20)
 
+![La plaza de la Metrópolis en versión solarpunk](docs/screenshots/ciudad.jpg)
+
 Una **ciudad abierta** que se recorre en todas direcciones: avenidas en cruz, plaza con fuente, la torre de los sueños, tiendas, casas, bloques, un parque con estanque y un bosque alrededor. Si Kroker pasa por detrás de un edificio, el edificio se vuelve transparente. Los edificios y escombros **paran los proyectiles**, los de los enemigos y los de Kroker (las armas solo apuntan a lo que ven).
 
 Cada sueño la ciudad tiene una **estética distinta**, sin repetir: **synthwave** (neón), **steampunk** (ladrillo, latón y engranajes, con tranvía), **de queso** (una ciudad de merienda con calles de chocolate), **Aero** (cristal, burbujas y verde), **solarpunk** (estuco, madera y jardines), **dieselpunk** (art déco oscuro y dorado, con zepelines) y **brutalista** (hormigón). Cada una tiene sus calles, tejados, azoteas, coches aparcados, policías y música propios.
@@ -167,6 +169,8 @@ Cada sueño la ciudad tiene una **estética distinta**, sin repetir: **synthwave
 | 20 | **El último sueño**, noir retrofuturista, y el jefe final, **Evil Ad** |
 
 #### Sueño 20: Evil Ad
+
+![Evil Ad sobre la ciudad noir](docs/screenshots/evil-ad.jpg)
 
 El último sueño siempre es **noir retrofuturista**: blanco y negro con grano de película, lluvia y solo el rojo en color. Empieza con una cinemática: Kroker piensa en su viaje como un detective de cine negro, los edificios estallan, las vallas y pantallas de la ciudad se arrancan y se juntan en el cielo y forman a **Evil Ad**, la suscripción premium de Mr. Ad, que patrocinaba todos los sueños.
 
