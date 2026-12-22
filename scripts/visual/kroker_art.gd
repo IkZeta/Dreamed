@@ -52,6 +52,15 @@ const ACCENT := {
 static var _ci: CanvasItem
 static var _xf: Transform2D
 static var _local := Transform2D.IDENTITY
+## Kroker achatado: cuerpo (piernas, torso y brazos) más bajo y un pelín más ancho, cabeza intacta
+## que baja lo que ha encogido el cuerpo. Las armas no se deforman: van a la mano ya colocada.
+## Squatter Kroker: body (legs, torso and arms) shorter and a touch wider, the head untouched and
+## lowered by what the body shrank. Weapons aren't deformed: they go to the already placed hand.
+const SQUASH_Y := 0.82
+const SQUASH_X := 1.06
+const BODY_SQ := Transform2D(0.0, Vector2(SQUASH_X, SQUASH_Y), 0.0, Vector2(100.0 * (1.0 - SQUASH_X), 288.0 * (1.0 - SQUASH_Y)))
+const HEAD_SQ := Transform2D(0.0, Vector2(1.02, 1.0), 0.0, Vector2(-2.0, (288.0 - 184.0) * (1.0 - SQUASH_Y)))
+static var _sq := Transform2D.IDENTITY
 ## Intro con la pistola de dedos: la levanta junto a la cara, hace girar el dedo, "recarga" y
 ## sopla el humo (1 → 0) / Finger-gun intro: raises it by his face, twirls the finger, "reloads"
 ## and blows the smoke away (1 → 0)
@@ -87,6 +96,7 @@ const HIP := Vector2(100, 227)
 
 static func draw(ci: CanvasItem, xf: Transform2D, outfit: String, t: float, opts := {}) -> void:
 	_ci = ci
+	_sq = Transform2D.IDENTITY
 	# "hires": piezas con el doble de resolución, para cuando se ve en grande junto a otros personajes
 	# "hires": parts at twice the resolution, for when he's shown large next to other characters
 	hires = opts.get("hires", false)
@@ -124,7 +134,9 @@ static func draw(ci: CanvasItem, xf: Transform2D, outfit: String, t: float, opts
 	var anim2: float = opts.get("anim2", 0.0)
 	var show2: bool = second != "" and not opts.get("hide2", false)
 	if (outfit == "vacuum" and armed) or (second == "vacuum" and show2):
+		_sq = BODY_SQ
 		_vacuum_tank(t, mod)
+		_sq = Transform2D.IDENTITY
 
 	# Rebote al andar, inclinación hacia delante y un leve aplastamiento al apoyar cada pie
 	# Walking bounce, a forward lean and a slight squash as each foot lands
@@ -184,6 +196,11 @@ static func draw(ci: CanvasItem, xf: Transform2D, outfit: String, t: float, opts
 	const SH_R := Vector2(125, 184)
 	var hand_l := SH_L + Vector2(-5, 53.3).rotated(arm_l)
 	var hand_r := SH_R + Vector2(5, 53.3).rotated(arm_r)
+	# Las manos, ya en el cuerpo achatado (ahí se dibujan las armas, sin deformar)
+	# The hands, already on the squashed body (weapons are drawn there, undeformed)
+	var whand_l := BODY_SQ * hand_l
+	var whand_r := BODY_SQ * hand_r
+	_sq = BODY_SQ
 
 	# Piernas (con las botas steampunk, patadas y llamas de los motores)
 	# Legs (with the steampunk boots, kicks and engine flames)
@@ -218,9 +235,11 @@ static func draw(ci: CanvasItem, xf: Transform2D, outfit: String, t: float, opts
 	var suck_2: bool = opts.get("sucking2", false)
 	var l_behind := w_l != "" and not w_l in ["shield", "teddy", "boots"]
 	if l_behind:
-		_weapon(ci, w_l, t, hand_l, arm_l, Vector2(-5, 53.3).rotated(arm_l).normalized(), a_l,
+		_sq = Transform2D.IDENTITY
+		_weapon(ci, w_l, t, whand_l, arm_l, Vector2(-5, 53.3).rotated(arm_l).normalized(), a_l,
 			aim_2 * Vector2(facing, 1), suck_2, mod, true)
 		# Cada arma deja puesta su transformación: el torso va sin ella / Each weapon leaves its transform set: the torso goes without it
+		_sq = BODY_SQ
 		_use(Transform2D.IDENTITY)
 
 	# Pijama / Pajamas
@@ -234,6 +253,7 @@ static func draw(ci: CanvasItem, xf: Transform2D, outfit: String, t: float, opts
 	# Cabeza (se inclina un poco al estirarse) / Head (tilts back when stretching)
 	# La cabeza rebota con un poco de retraso al andar / The head bounces with a slight lag when walking
 	var nod := sin(walk * 2.0 - 0.9) * 1.6 * moving
+	_sq = HEAD_SQ
 	# (gateando levanta la cabeza para mirar adelante / crawling, he lifts his head to look ahead)
 	_use(Transform2D(-0.12 * stretch - 0.04 * moving * sin(walk * 2.0 - 0.6) - 0.5 * crawl, Vector2(100, 170 + nod)) * Transform2D(0.0, Vector2(-100, -170)))
 	_head(t, opts.get("glasses", true), opts.get("yawn", stretch), mod, opts.get("asleep", false))
@@ -241,16 +261,17 @@ static func draw(ci: CanvasItem, xf: Transform2D, outfit: String, t: float, opts
 		_shades(t)
 	if opts.get("fedora", false):
 		_fedora()
+	_sq = Transform2D.IDENTITY
 	_use(Transform2D.IDENTITY)
 
 	# Armas en las manos / Weapons in the hands
 	if w_l != "" and not l_behind:
 		var mine := w_l == outfit and main_hand == "l"
-		_weapon(ci, w_l, t, hand_l, arm_l, Vector2(-5, 53.3).rotated(arm_l).normalized(), a_l,
+		_weapon(ci, w_l, t, whand_l, arm_l, Vector2(-5, 53.3).rotated(arm_l).normalized(), a_l,
 			(aim_main if mine else aim_2) * Vector2(facing, 1), suck_main if mine else suck_2, mod)
 	if w_r != "":
 		var mine := w_r == outfit and main_hand == "r"
-		_weapon(ci, w_r, t, hand_r, arm_r, Vector2(5, 53.3).rotated(arm_r).normalized(), a_r,
+		_weapon(ci, w_r, t, whand_r, arm_r, Vector2(5, 53.3).rotated(arm_r).normalized(), a_r,
 			(aim_main if mine else aim_2) * Vector2(facing, 1), suck_main if mine else suck_2, mod)
 
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
@@ -639,7 +660,7 @@ static func _vacuum_nozzle(t: float, aim: Vector2, sucking: bool, hand: Vector2,
 
 static func _use(local: Transform2D) -> void:
 	_local = local
-	_ci.draw_set_transform_matrix(_xf * local)
+	_ci.draw_set_transform_matrix(_xf * _sq * local)
 
 
 static func _ellipse(c: Vector2, r: Vector2, n := 28) -> PackedVector2Array:
