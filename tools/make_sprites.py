@@ -382,10 +382,12 @@ def kroker_arm(outfit, side):
     Pajama arm in flat pixel art (printed sleeve, cuff and hand)."""
     pj = PAJAMAS[outfit]
     base = dark(pj["base"], 0.0 if side == 0 else 0.1)
-    sleeve = "M68,104 Q77,100 82,110 L79,178 Q71,182 63,180 L64,140 Q65,118 68,104 Z"
-    cuff = "M63.4,170 L79.4,170 L79,180 Q71,182.5 63,180 Z"
-    hand = "M62,188 C62,181 66,179 70,179 C75,179 78,182 78,188 C78,195 74,197 70,197 C65,197 62,194 62,188 Z"
-    shade = "M75,100 L90,100 L90,190 L75,190 Z"
+    # Manga recta con el hombro redondo: va por delante de la camiseta y se une a ella en el hombro
+    # Straight sleeve with a round shoulder: it goes in front of the shirt and joins it at the shoulder
+    sleeve = "M68,112 Q68,99 77,99 Q85,100 85,112 L83,178 Q75,182 67,180 Z"
+    cuff = "M67,170 L83.4,170 L83,180 Q75,182.5 67,180 Z"
+    hand = "M66,188 C66,181 70,179 74,179 C79,179 82,182 82,188 C82,195 78,197 74,197 C69,197 66,194 66,188 Z"
+    shade = "M79,100 L94,100 L94,190 L79,190 Z"
     skin = SKIN if side == 0 else mix(SKIN, SKIN_SHADE, 0.4)
     if side == 1:
         sleeve, cuff, hand, shade = mirror_x(sleeve), mirror_x(cuff), mirror_x(hand), mirror_x(shade)
@@ -403,16 +405,18 @@ def kroker_torso(outfit):
     base = pj["base"]
     pip = pj["piping"]
     body = flat("M92,84 L108,84 L108,102 L92,102 Z", mix(SKIN, SKIN_SHADE, 0.45))
-    shirt = "M84,98 Q100,101 116,98 Q129,101 132,108 L134,176 Q100,181 66,176 L68,108 Q71,101 84,98 Z"
+    # Estrecha: el ancho de los hombros lo ponen las mangas, que van aparte
+    # Narrow: the shoulder width comes from the sleeves, which are separate parts
+    shirt = "M86,98 Q100,101 114,98 Q121,100 122,107 L123,176 Q100,181 77,176 L78,107 Q79,100 86,98 Z"
     body += flat(shirt, base) + pattern_fill(pj, shirt)
-    body += clipped(shirt, flat("M120,90 L140,90 L140,190 L120,190 Z", dark(base, 0.3)) + flat("M60,90 L74,90 L74,190 L60,190 Z", light(base, 0.12)))
+    body += clipped(shirt, flat("M113,90 L140,90 L140,190 L113,190 Z", dark(base, 0.3)))
     # Solapas con ribete / Piped lapels
     body += clipped(shirt, flat("M93,96 L107,96 L107,182 L93,182 Z", base))
     body += flat("M86,96 L100,99 L100,122 L90,110 Z", light(base, 0.15)) + flat("M114,96 L100,99 L100,122 L110,110 Z", dark(base, 0.15))
     body += "<path d='M85,96 L90,110 L100,123 L110,110 L115,96' fill='none' stroke='%s' stroke-width='4' stroke-linejoin='round'/>" % pip
     for y in (140, 160):
         body += flat(ellipse_d(100, y, 2.6, 4), pip)
-    body += flat("M66,172 Q100,177 134,172 L134,180 Q100,185 66,180 Z", pip)
+    body += flat("M77,172 Q100,177 123,172 L123,180 Q100,185 77,180 Z", pip)
     add("kroker_torso_%s" % outfit, 60, 80, 80, 104, body, XF_TORSO, PX_KROKER, flat=True)
 
 

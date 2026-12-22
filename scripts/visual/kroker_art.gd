@@ -72,6 +72,9 @@ const SHIRT_X := 0.9
 ## and the weapons follow LEG_CUT by themselves
 const BODY_UP := (29.0 - LEG_CUT) * SQUASH_Y * 0.5
 const UPPER_SQ := Transform2D(0.0, Vector2(SHIRT_X, SQUASH_Y), 0.0, Vector2(100.0 * (1.0 - SHIRT_X), 288.0 * (1.0 - SQUASH_Y) + LEG_CUT * SQUASH_Y))
+## Piernas más juntas, a juego con la camiseta estrecha / Legs closer together, to match the narrow shirt
+const LEG_X := 0.88
+const LEG_SQ := Transform2D(0.0, Vector2(LEG_X, SQUASH_Y), 0.0, Vector2(100.0 * (1.0 - LEG_X), 288.0 * (1.0 - SQUASH_Y)))
 const HEAD_SQ := Transform2D(0.0, Vector2(1.02, 1.0), 0.0, Vector2(-2.0, (288.0 - 184.0) * (1.0 - SQUASH_Y) + LEG_CUT * SQUASH_Y))
 static var _sq := Transform2D.IDENTITY
 ## Intro con la pistola de dedos: la levanta junto a la cara, hace girar el dedo, "recarga" y
@@ -194,14 +197,18 @@ static func draw(ci: CanvasItem, xf: Transform2D, outfit: String, t: float, opts
 	# La pierna que va hacia delante se levanta / The leg moving forward lifts
 	var lift_l := maxf(0.0, -sin(walk + 0.4)) * 9.0 * moving
 	var lift_r := maxf(0.0, sin(walk + 0.4)) * 9.0 * moving
-	var arm_l := _arm_pose(w_l, -swing * 0.8 + 2.7 * stretch, a_l, swing)
+	# Los brazos se abren hacia fuera al andar y apenas cruzan por delante del pecho
+	# The arms open outwards when walking and barely cross in front of the chest
+	var sw_l := -swing * (0.7 if swing < 0.0 else 0.2)
+	var sw_r := swing * (0.7 if swing < 0.0 else 0.2)
+	var arm_l := _arm_pose(w_l, sw_l + 2.7 * stretch, a_l, swing)
 	# Lo que se lleva por delante con la derecha (libro, dedo, portátil, mando), en la izquierda va en
 	# espejo: el brazo se abre hacia fuera en vez de cruzar por detrás del cuerpo y quedar tapado
 	# Things held forward in the right hand (book, finger, laptop, remote) go mirrored in the left: the
 	# arm opens outwards instead of crossing behind the body and being hidden
 	if w_l in MIRROR_LEFT:
-		arm_l = -_arm_pose(w_l, swing * 0.8 - 2.7 * stretch, a_l, -swing)
-	var arm_r := _arm_pose(w_r, swing * 0.8 - 2.7 * stretch, a_r, swing)
+		arm_l = -_arm_pose(w_l, -sw_l - 2.7 * stretch, a_l, -swing)
+	var arm_r := _arm_pose(w_r, sw_r - 2.7 * stretch, a_r, swing)
 	# Gateando, los brazos van rectos al suelo (contra la inclinación del cuerpo) y se turnan
 	# Crawling, the arms go straight to the floor (against the body's tilt) and take turns
 	if crawl > 0.0:
@@ -209,15 +216,15 @@ static func draw(ci: CanvasItem, xf: Transform2D, outfit: String, t: float, opts
 		arm_r = lerpf(arm_r, -CRAWL_TILT - CRAWL_REACH - sin(cph) * 0.35, crawl)
 	# Kroker es bajito: hombros y caderas más abajo, brazos y piernas cortos
 	# Kroker is short: shoulders and hips sit lower, arms and legs are short
-	const SH_L := Vector2(75, 184)
-	const SH_R := Vector2(125, 184)
+	const SH_L := Vector2(79, 184)
+	const SH_R := Vector2(121, 184)
 	var hand_l := SH_L + Vector2(-5, 53.3).rotated(arm_l)
 	var hand_r := SH_R + Vector2(5, 53.3).rotated(arm_r)
 	# Las manos, ya en el cuerpo achatado (ahí se dibujan las armas, sin deformar)
 	# The hands, already on the squashed body (weapons are drawn there, undeformed)
 	var whand_l := UPPER_SQ * hand_l
 	var whand_r := UPPER_SQ * hand_r
-	_sq = BODY_SQ
+	_sq = LEG_SQ
 
 	# Piernas (con las botas steampunk, patadas y llamas de los motores)
 	# Legs (with the steampunk boots, kicks and engine flames)
@@ -238,11 +245,6 @@ static func draw(ci: CanvasItem, xf: Transform2D, outfit: String, t: float, opts
 	# Gateando, de cintura para arriba se inclina hacia delante / Crawling, from the waist up he tilts forward
 	if crawl > 0.0:
 		_xf = _xf * Transform2D(CRAWL_TILT * crawl, HIP) * Transform2D(0.0, -HIP)
-	# Brazos (detrás del torso) / Arms (behind the torso)
-	_limb(arm_l, SH_L)
-	Sprites.draw(ci, _sp("kroker_arm_l_" + o + _skin), mod)
-	_limb(arm_r, SH_R)
-	Sprites.draw(ci, _sp("kroker_arm_r_" + o + _skin), mod)
 	_use(Transform2D.IDENTITY)
 
 	# En la mano izquierda, todo menos la almohada y el oso va por detrás del cuerpo
@@ -262,6 +264,12 @@ static func draw(ci: CanvasItem, xf: Transform2D, outfit: String, t: float, opts
 
 	# Pijama / Pajamas
 	Sprites.draw(ci, _sp("kroker_torso_" + o + _skin), mod)
+	# Mangas por delante de la camiseta, unidas a ella en el hombro / Sleeves in front of the shirt, joined to it at the shoulder
+	_limb(arm_l, SH_L)
+	Sprites.draw(ci, _sp("kroker_arm_l_" + o + _skin), mod)
+	_limb(arm_r, SH_R)
+	Sprites.draw(ci, _sp("kroker_arm_r_" + o + _skin), mod)
+	_use(Transform2D.IDENTITY)
 	# Collar de druida al cuello (el colgante brilla del color de la forma)
 	# Druid collar around the neck (the pendant glows in the form's colour)
 	var druid_col: Color = opts.get("druid", Color(0, 0, 0, 0))

@@ -169,7 +169,7 @@ func _hung_suit(ci: CanvasItem, xf: Transform2D, o: String, mod: Color) -> void:
 	for part in ["kroker_leg_l_", "kroker_leg_r_"]:
 		Sprites.draw_below(ci, part + o, KrokerArt.LEG_TOP, mod)
 	ci.draw_set_transform_matrix(xf)
-	for part in ["kroker_arm_l_", "kroker_arm_r_", "kroker_torso_"]:
+	for part in ["kroker_torso_", "kroker_arm_l_", "kroker_arm_r_"]:
 		Sprites.draw(ci, part + o, mod)
 
 
