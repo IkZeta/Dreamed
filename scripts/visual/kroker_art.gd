@@ -63,7 +63,7 @@ const BODY_SQ := Transform2D(0.0, Vector2(SQUASH_X, SQUASH_Y), 0.0, Vector2(100.
 ## que va encima baja lo mismo. Las zapatillas no se tocan.
 ## Legs at half length: this much is taken off the top of the trouser leg (the pajama top hides the
 ## cut) and everything above moves down by the same amount. The slippers are untouched.
-const LEG_CUT := 29.0
+const LEG_CUT := 15.0
 const UPPER_SQ := Transform2D(0.0, Vector2(SQUASH_X, SQUASH_Y), 0.0, Vector2(100.0 * (1.0 - SQUASH_X), 288.0 * (1.0 - SQUASH_Y) + LEG_CUT * SQUASH_Y))
 const HEAD_SQ := Transform2D(0.0, Vector2(1.02, 1.0), 0.0, Vector2(-2.0, (288.0 - 184.0) * (1.0 - SQUASH_Y) + LEG_CUT * SQUASH_Y))
 static var _sq := Transform2D.IDENTITY
