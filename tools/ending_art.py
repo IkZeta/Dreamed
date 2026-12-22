@@ -123,7 +123,7 @@ FACE = ("M-0.55,0.75 C-0.95,0.45 -1.0,-0.4 -0.7,-0.75 C-0.35,-1.1 0.4,-1.08 0.72
 HEADS = {
     "kidpj": dict(r=36, sy=1.0, hair="#17151f", style="kid", blush=1, bed=1),
     "kid": dict(r=36, sy=1.0, hair="#17151f", style="kid", blush=1),
-    "kidwet": dict(r=36, sy=1.0, hair="#121019", style="wet", blush=1),
+    "kidwet": dict(r=36, sy=1.0, hair="#121019", style="wet", blush=1, nog=1),
     "teen": dict(r=32, sy=1.03, hair="#191722", style="teen", acne=1),
     "suit": dict(r=28, sy=1.08, hair="#1c1a26", style="neat", bags=1),
     "forty": dict(r=28, sy=1.08, hair="#34323e", style="neat", bags=1, stubble=1, lines=1, temple="#7c7a86"),
@@ -198,7 +198,8 @@ def hairdo(r, ry, hair, style, k):
             o += L((-0.16, -1.04), c, t, w, sh)
         for t, c, w, sh in (((1.06, 0.12), (1.16, -0.86), 0.34, 0), ((0.88, 0.2), (1.02, -0.9), 0.4, 0.35), ((0.66, 0.02), (0.82, -0.92), 0.4, 0.5), ((0.42, 0.14), (0.58, -0.9), 0.4, 0.6), ((0.22, 0.04), (0.26, -0.82), 0.36, 0.55)):
             o += L((-0.12, -1.06), c, t, w, sh, None, (0.36, 0.56))
-        o += L((-0.2, -1.04), (-0.4, -1.3), (-0.62, -1.24), 0.2) + L((0.0, -1.06), (0.0, -1.32), (0.34, -1.3), 0.2)
+        if not k.get("hat"):
+            o += L((-0.2, -1.04), (-0.4, -1.3), (-0.62, -1.24), 0.2) + L((0.0, -1.06), (0.0, -1.32), (0.34, -1.3), 0.2)
     elif style == "wet":      # pegado a la cabeza, en puntas que gotean / stuck to his head, in dripping points
         for t, c, w in (((-0.46, 0.86), (-0.98, 0.0), 0.3), ((-0.68, 0.9), (-1.04, 0.0), 0.32), ((-0.88, 0.7), (-1.06, -0.1), 0.34), ((-0.98, 0.4), (-1.04, -0.4), 0.34)):
             o += L((-0.4, -0.86), c, t, w, 0.4, None, (0.4, 0.75))
@@ -222,6 +223,39 @@ def hairdo(r, ry, hair, style, k):
         o += L((-0.1, -0.44), (0.04, -0.2), (-0.03, 0.2), 0.17, 0, gray or hair)      # patilla / sideburn
         if style == "neat":       # el tupé / the quiff
             o += L((0.1, -0.86), (0.7, -1.34), (1.0, -0.62), 0.42, 0.5, None, (0.25, 0.55)) + L((0.0, -0.8), (0.5, -1.06), (0.86, -0.56), 0.3, 0.3, None, (0.3, 0.6))
+    elif style == "none":
+        pass
+    elif style == "buzz":         # rapado / shaved
+        hd = q("M-0.6,0.36 C-0.98,0.1 -1.0,-0.42 -0.74,-0.78 C-0.4,-1.1 0.36,-1.12 0.76,-0.76 C0.88,-0.64 0.9,-0.52 0.86,-0.42 C0.6,-0.56 0.3,-0.5 0.12,-0.4 L0.06,-0.04 L-0.04,0.12 L-0.1,0.0 L-0.26,-0.02 L-0.34,0.24 Z")
+        rng = random.Random(3)
+        o += P(hd, hair) + clip(hd, "".join(F(rng.uniform(-1, 0.95) * r, rng.uniform(-1.1, 0.4) * ry, 0.9, 0.9, rng.choice([lt(hair, 0.2), dk(hair, 0.35)])) for _ in range(420)) + S(q("M-0.62,-0.6 Q-0.2,-0.98 0.3,-0.92"), lt(hair, 0.16), 3))
+    elif style == "afro":
+        rng = random.Random(6)
+        for i in range(74):
+            a, d = rng.uniform(-3.7, 0.12), rng.uniform(0.55, 1.12)
+            x, y, z = math.cos(a) * d * 1.14 - 0.08, math.sin(a) * d * 1.12 - 0.36, rng.uniform(0.17, 0.27)
+            if y > -0.34 and x > 0.1:
+                continue
+            o += E(x * r, y * ry, z * r, z * r, dk(hair, 0.4)) + E(x * r - 0.8, y * ry - 1.0, z * r * 0.86, z * r * 0.82, hair) + (S("M%.1f,%.1f q2,-3 4,-1" % (x * r - 2, y * ry - 1), mix(hair, "#8a7cc8", 0.4), 1) if rng.random() < 0.4 else "")
+    elif style == "short":        # corto con flequillo levantado / short with a raised fringe
+        o += P(q(SKULL), dk(hair, 0.3))
+        for t, c, bs, w in (((-0.5, 0.42), (-0.86, -0.1), (-0.3, -0.7), 0.4), ((-0.86, 0.3), (-1.0, -0.2), (-0.4, -0.8), 0.4), ((-1.06, -0.04), (-0.96, -0.5), (-0.4, -0.9), 0.38), ((-0.3, 0.26), (-0.6, -0.4), (-0.1, -0.9), 0.4), ((-0.02, 0.1), (-0.3, -0.4), (0.1, -0.9), 0.34)):
+            o += L(bs, c, t, w, 0.3)
+        for t, c, w in (((1.06, -0.66), (0.8, -1.3), 0.4), ((1.0, -0.94), (0.6, -1.36), 0.4), ((0.76, -1.24), (0.4, -1.3), 0.36), ((0.8, -0.46), (0.6, -0.9), 0.32)):
+            o += L((-0.2, -0.86), c, t, w, 0.45)
+    elif style == "long":         # greñas de no salir de casa / the mop of someone who never goes out
+        o += P(q(SKULL), dk(hair, 0.3))
+        for t, c, w in (((-0.34, 1.3), (-1.0, 0.2), 0.36), ((-0.62, 1.36), (-1.12, 0.2), 0.38), ((-0.92, 1.2), (-1.2, 0.1), 0.38), ((-1.14, 0.86), (-1.18, -0.1), 0.38), ((-1.26, 0.4), (-1.06, -0.5), 0.36)):
+            o += L((-0.4, -0.92), c, t, w)
+        for t, c, w, sh in (((-0.48, 1.06), (-1.0, -0.2), 0.44, 0), ((-0.26, 0.86), (-0.86, -0.3), 0.44, 0.35), ((-0.06, 0.6), (-0.62, -0.4), 0.42, 0.4), ((0.1, 0.34), (-0.3, -0.5), 0.36, 0.3)):
+            o += L((-0.1, -1.04), c, t, w, sh)
+        for t, c, w, sh in (((0.98, -0.1), (1.0, -0.96), 0.32, 0), ((0.74, -0.2), (0.86, -0.96), 0.36, 0.3), ((0.4, -0.1), (0.56, -0.92), 0.38, 0.4)):
+            o += L((-0.06, -1.06), c, t, w, sh)
+    elif style == "tail":         # coleta / ponytail
+        hd = q(HAIRS["neat"])
+        o += L((-0.8, -0.3), (-1.5, -0.2), (-1.3, 0.9), 0.4, 0.3) + L((-0.8, -0.3), (-1.3, 0.0), (-1.06, 0.86), 0.34, 0.2) + P(hd, dk(hair, 0.35))
+        o += clip(hd, "".join(L(b_, c, t, 0.36, 0.3) for t, c, b_ in (((-0.98, -0.2), (-0.7, 0.1), (0.06, -0.24)), ((-0.98, -0.26), (-0.6, -0.4), (0.2, -0.46)), ((-0.98, -0.32), (-0.6, -0.8), (0.5, -0.64)), ((-0.96, -0.4), (-0.4, -1.16), (0.8, -0.76)))))
+        o += E(-0.94 * r, -0.28 * ry, 0.13 * r, 0.17 * r, "#3a2a34")
     else:                         # calva con pelo a los lados / bald, with hair on the sides
         for t, c, bs, w in (((-0.5, 0.66), (-0.8, 0.3), (-0.62, -0.3), 0.32), ((-0.76, 0.6), (-1.0, 0.2), (-0.74, -0.36), 0.32), ((-1.04, 0.36), (-1.06, 0.0), (-0.8, -0.42), 0.3), ((-1.16, 0.06), (-1.06, -0.24), (-0.78, -0.48), 0.26),
                             ((-0.38, 0.42), (-0.68, 0.1), (-0.5, -0.32), 0.32), ((-0.24, 0.24), (-0.5, 0.0), (-0.36, -0.3), 0.28), ((-0.02, 0.14), (-0.22, -0.1), (-0.2, -0.28), 0.22)):
@@ -234,9 +268,12 @@ NECK = {"kidpj": 4, "kid": 4, "kidwet": 4, "teen": 6, "suit": 7, "forty": 6, "mi
 
 
 def head(name, r, sy, hair, style, blink, bare=False, **k):
+    nk = k.get("neck", NECK.get(name, 5))
+    nog = k.get("nog")          # nunca lleva gafas / never wears glasses
+    bare = bare or nog
     ry = r * sy
     q = lambda d: scale(d, r, ry)
-    sk = mix(SKIN, "#c8b0a8", 0.35 * k.get("lines", 0) / 3)
+    sk = mix(k.get("skin", SKIN), "#c8b0a8", 0.35 * k.get("lines", 0) / 3)
     b = V(q(FACE), sk, 4, 3, 0.2, 0.25)
     if k.get("blush"):
         b += E(0.46 * r, 0.44 * ry, 0.17 * r, 0.1 * ry, "#dd9a98", 0.75)
@@ -275,21 +312,29 @@ def head(name, r, sy, hair, style, blink, bare=False, **k):
     if k.get("moustache"):
         b += V(q("M0.96,0.3 C0.84,0.28 0.62,0.36 0.5,0.62 C0.66,0.62 0.86,0.6 0.95,0.5 Z"), hair, 1, 2)
         b += S(q("M0.86,0.64 Q0.78,0.62 0.7,0.68"), "#7a4650", 1)
+    elif k.get("smile"):
+        b += S(q("M0.9,0.5 Q0.8,0.68 0.58,0.57"), "#85485a", 1.6) + S(q("M0.55,0.52 L0.58,0.6"), dk(sk, 0.3), 1)
     else:
         b += S(q("M0.88,0.55 Q0.76,0.53 0.65,0.65"), "#85485a", 1.4)
+    if k.get("beard"):
+        b += k["beard"](r, ry, hair)
+    if k.get("scar"):
+        b += S(q("M0.3,0.34 L0.52,0.62"), dk(sk, 0.42), 1.6) + "".join(S(q("M%g,%g l0.1,-0.06" % (0.3 + i * 0.06, 0.44 + i * 0.07)), dk(sk, 0.42), 1) for i in range(3))
     b += hairdo(r, ry, hair, style, k)
+    if k.get("hat"):
+        b += k["hat"](r, ry)
     # Gafas redondas / Round glasses
     fr = "#2b2945"
     if bare:      # durmiendo o en la ducha, sin gafas / asleep or in the shower, without his glasses
-        nx, ny = -0.16 * r, 1.0 * ry + NECK[name]
-        part("head_" + name + ("_sleep" if blink else "" if name == "kidwet" else "_bare"), -1.5 * r - nx, -1.7 * ry - ny, 2.85 * r, 2.8 * ry, "<g transform='translate(%.2f,%.2f)'>%s</g>" % (-nx, -ny, b))
+        nx, ny = -0.16 * r, 1.0 * ry + nk
+        part("head_" + name + ("_sleep" if blink else "" if nog else "_bare"), -1.75 * r - nx, -2.3 * ry - ny, 3.6 * r, 3.5 * ry, "<g transform='translate(%.2f,%.2f)'>%s</g>" % (-nx, -ny, b))
         return
     b += S(q("M0.36,0.03 L-0.06,0.05"), fr, 1.6)
-    b += "<ellipse cx='%.1f' cy='%.1f' rx='%.1f' ry='%.1f' fill='#cfe0f0' fill-opacity='0.2' stroke='%s' stroke-width='2'/>" % (0.65 * r, 0.08 * ry, 0.28 * r, 0.28 * r, fr)
+    b += "<ellipse cx='%.1f' cy='%.1f' rx='%.1f' ry='%.1f' fill='%s' fill-opacity='%g' stroke='%s' stroke-width='2'/>" % (0.65 * r, 0.08 * ry, 0.28 * r, 0.28 * r, "#14121e" if k.get("shades") else "#cfe0f0", 1 if k.get("shades") else 0.2, fr)
     b += S(q("M0.93,0.02 Q1.0,-0.02 1.04,0.0"), fr, 1.4) + S("M%.1f,%.1f q3,-4 0,-9" % (1.06 * r, 0.24 * ry), fr, 1.4)
     b += S("M%.1f,%.1f l%.1f,%.1f" % (0.52 * r, 0.16 * ry, 0.13 * r, -0.16 * r), "#ffffff", 1.2, 0.8)
-    nx, ny = -0.16 * r, 1.0 * ry + NECK[name]
-    part("head_" + name + ("_blink" if blink else ""), -1.5 * r - nx, -1.7 * ry - ny, 2.85 * r, 2.8 * ry, "<g transform='translate(%.2f,%.2f)'>%s</g>" % (-nx, -ny, b))
+    nx, ny = -0.16 * r, 1.0 * ry + nk
+    part("head_" + name + ("_blink" if blink else ""), -1.75 * r - nx, -2.3 * ry - ny, 3.6 * r, 3.5 * ry, "<g transform='translate(%.2f,%.2f)'>%s</g>" % (-nx, -ny, b))
 
 
 # --- Cuerpos / Bodies ---
@@ -306,7 +351,7 @@ BODY = {
 }
 
 
-def body(name, T, w, A, L, aw, lw, top, bot, kind, shoe):
+def body(name, T, w, A, L, aw, lw, top, bot, kind, shoe, **opt):
     aw *= 1.22
     if T > 50:
         w *= 1.1
@@ -327,7 +372,9 @@ def body(name, T, w, A, L, aw, lw, top, bot, kind, shoe):
         band = "M%g,%g Q%g,%g %g,%g L%g,%g Q%g,%g %g,%g Z" % (a, ny - up, (a + z) / 2, ny - up + 5, z, ny - up + 4, z + 1.5, ny + 4, (a + z) / 2, ny + 7, a - 2, ny + 3)
         fold = "M%g,%g Q%g,%g %g,%g L%g,%g L%g,%g Q%g,%g %g,%g Z" % (a, ny - up, (a + z) / 2, ny - up + 5, z, ny - up + 4, z + 3, ny - up + 4 + tip, z - 6, ny + 3, (a + z) / 2 - 2, ny + 4, a - 2.5, ny + 1)
         return P(band, dk(c, 0.3)) + V(fold, c, 1.6, 1.4, 0.2, 0.3) + S(fold, dk(c, 0.45), 0.7)
-    if kind == "pj":
+    if opt.get("wear"):
+        b, y1 = opt["wear"](dict(name=name, T=T, w=w, tx=tx, shape=shape, folds=folds, collar=collar, n0=n0, n1=n1, ny=ny, top=top, r=r, y1=y1))
+    elif kind == "pj":
         st = "".join(F(x, -T * 1.1, 3, T * 1.3, "#e6e0ee") for x in np.arange(-w * 0.55, w * 0.6, 8.5))
         b += V(shape, top, 3, 2, 0.3, 0.15, st + folds)
         b += F(-w * 0.44, 1, w * 0.88, 3, "#e6e0ee") + S(tx("M0.2,-0.98 Q0.4,-0.7 0.39,0.0"), "#e6e0ee", 2)
@@ -391,10 +438,10 @@ def body(name, T, w, A, L, aw, lw, top, bot, kind, shoe):
         wrap = "M%g,%g Q%g,%g %g,%g C%g,%g %g,%g %g,%g Q%g,%g %g,%g C%g,%g %g,%g %g,%g Z" % (n0 - 3, ny - 9, 0, ny - 3, n1 + 3, ny - 6, n1 + 9, ny - 4, n1 + 9, ny + 6, n1 + 4, ny + 7, 0, ny + 12, n0 - 4, ny + 6, n0 - 11, ny + 4, n0 - 9, ny - 8, n0 - 3, ny - 9)
         b += V(wrap, "#7a5048", 2, 2.4, 0.35, 0.25, "".join(S("M%g,%g q3,8 -1,16" % (x, ny - 10), "#9a7264", 1.6) for x in range(-26, 22, 6)) + S("M%g,%g Q0,%g %g,%g" % (n0 - 8, ny - 1, ny + 6, n1 + 7, ny), dk("#7a5048", 0.4), 1.2)) + S(wrap, dk("#7a5048", 0.55), 0.8)
         y1 = T * 0.72
-    part("torso_" + name, -w * 1.4, y0, w * 2.2, y1 - y0, b)
+    part("torso_" + name, -w * 1.75, y0, w * 2.75, y1 - y0, b)
     # La garganta: va por detrás del torso, así el cuello de la ropa la tapa / The throat: it goes behind the torso, so the collar covers it
-    sk = mix(SKIN, "#c8b0a8", 0.35 * HEADS[name].get("lines", 0) / 3)
-    nk = NECK[name]
+    sk = mix(HEADS[name].get("skin", SKIN), "#c8b0a8", 0.35 * HEADS[name].get("lines", 0) / 3)
+    nk = HEADS[name].get("neck", NECK.get(name, 5))
     th = "M%g,12 C%g,4 %g,%g %g,%g L%g,%g C%g,%g %g,4 %g,12 Z" % (n0 + 2, n0 + 3.5, n0 + 3.5, -nk, n0 + 1, -nk - 0.45 * r, n1, -nk - 0.3 * r, n1 - 3, -nk, n1 - 2.5, n1 - 1)
     b = V(th, dk(sk, 0.12), 2.5, 2, 0.24, 0.1, E(n1 * 0.5, -nk - 1, 0.6 * r, 5, dk(sk, 0.34)) + ("".join(S("M%g,%g Q%g,%g %g,%g" % (n1 - 9 + q * 4, -nk + 2, n1 - 8 + q * 4, 2, n1 - 7 + q * 3, 8), dk(sk, 0.32), 1) for q in range(2)) if HEADS[name].get("lines", 0) > 1 else ""))
     part("neck_" + name, n0 - 2, -nk - 0.5 * r, n1 - n0 + 6, nk + 0.5 * r + 14, b)
@@ -409,14 +456,16 @@ def body(name, T, w, A, L, aw, lw, top, bot, kind, shoe):
     part("arm_" + name, -aw, -aw, aw * 2, a1 + aw + 6, V(up, top, 2.4, 1, 0.3, 0.2, ins))
     cuff = a2 * 0.66
     fo = "M%g,-3 Q%g,%g %g,%g L%g,%g Q%g,%g %g,-3 Z" % (-aw * 0.42, -aw * 0.5, cuff * 0.5, -aw * 0.36, cuff, aw * 0.36, cuff, aw * 0.46, cuff * 0.5, aw * 0.42)
-    sk = SKIN if name != "old" else "#d8bcae"
+    sk = opt.get("hand", HEADS[name].get("skin", SKIN) if name != "old" else "#d8bcae")
+    if opt.get("short"):         # manga corta: el antebrazo, al aire / short sleeves: bare forearm
+        top = sk
     hand = "M%g,%g C%g,%g %g,%g %g,%g L%g,%g C%g,%g %g,%g %g,%g Z" % (-aw * 0.3, cuff - 1, -aw * 0.44, cuff + 5, -aw * 0.36, a2 + 1, -aw * 0.06, a2 + 3, aw * 0.16, a2 + 2, aw * 0.4, a2 - 2, aw * 0.36, cuff + 4, aw * 0.3, cuff - 1)
     b = V(hand, sk, 1.6, 1, 0.24, 0.2, S("M%g,%g L%g,%g" % (-aw * 0.08, a2 - 4, -aw * 0.06, a2 + 2), dk(sk, 0.3), 1) + S("M%g,%g L%g,%g" % (aw * 0.12, a2 - 4, aw * 0.12, a2 + 1), dk(sk, 0.3), 1))
     b += V("M%g,%g Q%g,%g %g,%g L%g,%g Z" % (aw * 0.2, cuff + 2, aw * 0.58, cuff + 6, aw * 0.42, cuff + 10, aw * 0.14, cuff + 7), sk, 1, 1)
     if kind == "suit":
         b += F(-aw * 0.36, cuff - 1, aw * 0.72, 3, "#dcd8da")
     b += V(fo, top, 2.4, 1, 0.3, 0.2, F(-1.5, -10, 3, a2, "#e6e0ee") if kind == "pj" else S("M%g,%g Q0,%g %g,%g" % (-aw * 0.4, cuff * 0.4, cuff * 0.5, aw * 0.4, cuff * 0.36), dk(top, 0.28), 1))
-    b += F(-aw * 0.38, cuff - 3, aw * 0.76, 3, {"pj": "#e6e0ee", "robe": "#a8b4d0"}.get(kind, dk(top, 0.25)))
+    b += F(-aw * 0.38, cuff - 3, aw * 0.76, 3, opt.get("cuff", {"pj": "#e6e0ee", "robe": "#a8b4d0"}.get(kind, dk(top, 0.0 if opt.get("short") else 0.25))))
     part("fore_" + name, -aw, -6, aw * 2, a2 + 14, b)
 
     # Piernas / Legs
@@ -442,13 +491,14 @@ def body(name, T, w, A, L, aw, lw, top, bot, kind, shoe):
 
 def hero():
     for n, h in HEADS.items():
-        head(n, blink=False, bare=n == "kidwet", **h)
-        if n != "kidwet":
-            head(n, blink=True, **h)
-        if n in ("kidpj", "kidwet", "teen", "suit"):
+        if h.get("own"):          # se dibuja aparte / drawn on its own
+            h["own"](n, h["r"])
+            continue
+        head(n, blink=False, **h)
+        head(n, blink=True, **h)
+        if n in ("kidpj", "teen", "suit"):
             head(n, blink=True, bare=True, **h)
-            if n != "kidwet":
-                head(n, blink=False, bare=True, **h)
+            head(n, blink=False, bare=True, **h)
     for n, b in BODY.items():
         body(n, **b)
     # Maletín y bastón / Briefcase and cane
@@ -529,6 +579,11 @@ def render(names=None):
             elif kind == "clear":     # transparente, sin contorno / transparent, no outline
                 a[..., 3] = np.where(a[..., 3] > 110, 255, 0)
                 a = dither(a)
+            elif kind == "key":       # opaco, y lo magenta es cristal / opaque, and the magenta is glass
+                glass = (a[..., 0] > 240) & (a[..., 1] < 20) & (a[..., 2] > 240)
+                a[..., 3] = 255
+                a = dither(a)
+                a[glass, 3] = 0
             elif kind.startswith("hole:"):   # opaco con un hueco (la ventana) / opaque with a hole (the window)
                 a[..., 3] = 255
                 a = dither(a)
@@ -536,8 +591,9 @@ def render(names=None):
                 a[hy + m:hy + hh - m, hx + m:hx + hw - m, 3] = 0
                 cx, cy = hx + hw // 2, hy + hh // 2
                 fr = rgb("#8a8696") + (255,)
-                a[hy + m:hy + hh - m, cx - 5:cx + 5] = fr
-                a[cy - 5:cy + 5, hx + m:hx + hw - m] = fr
+                if m:         # con margen, lleva cruceta / with a margin, it gets a crossbar
+                    a[hy + m:hy + hh - m, cx - 5:cx + 5] = fr
+                    a[cy - 5:cy + 5, hx + m:hx + hw - m] = fr
             Image.fromarray(a).save(os.path.join(OUT, n + ".png"))
         br.close()
     with open(os.path.join(ROOT, "scripts", "endings", "ending_parts.gd"), "w") as f:
@@ -548,14 +604,20 @@ def render(names=None):
         f.write("}\n\n## Medidas del esqueleto de cada edad: torso, brazo, antebrazo, muslo, espinilla\n## Skeleton measurements for each age: torso, arm, forearm, thigh, shin\nconst BONES := {\n")
         for n, b in BODY.items():
             f.write('\t"%s": [%g, %g, %g, %g, %g],\n' % (n, b["T"], b["A"][0], b["A"][1], b["L"][0], b["L"][1]))
+        f.write("}\n\n## Radio de la cabeza de cada edad / Each age's head radius\nconst HEAD_R := {\n")
+        for n, h in HEADS.items():
+            f.write('\t"%s": %g,\n' % (n, h["r"]))
         f.write("}\n")
 
 
+import ending_cast
+ending_cast.cast(sys.modules[__name__])
 hero()
 if __name__ == "__main__":
     try:
         import ending_sets
-        ending_sets.build(sys.modules[__name__])
-    except ImportError:
-        pass
+        import ending_places
+        ending_places.build(sys.modules[__name__], ending_sets.build(sys.modules[__name__]))
+    except ImportError as e:
+        print(e)
     render(sys.argv[1:] or None)

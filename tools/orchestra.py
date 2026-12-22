@@ -944,10 +944,264 @@ def ending_alone_theme() -> tuple:
     return build, end, dict(room=0.85, wet=0.36)
 
 
-# Los que suenan una vez, sin bucle / The ones that play once, with no loop
-ONCE = {"music_ending_alone"}
+def friend_ending(bar: float, beats: int, H: list, M: list, plan: list, end: float, extra=None) -> tuple:
+    """Los finales de cada amigo (scripts/endings/*_stage.gd): una sola melodía de ocho compases, sacada
+    de su tema, que se repite con otra ropa en cada época de la vida y llega a lo más alto cuando la
+    cámara se aleja. "plan" dice qué toca cada tramo: (primer compás, último, vueltas, capas); cada capa
+    es (qué hace, instrumento, fuerza, octava).
+    Each friend's ending: a single eight-bar melody, taken from their theme, repeated in different
+    clothes in each stage of life and reaching its peak when the camera pulls away. "plan" says what
+    each stretch plays: (first bar, last bar, bar order, layers); each layer is (what it does,
+    instrument, strength, octave)."""
+    bt = bar / beats
+    at = lambda b, q=0.0: b * bar + q * bt
+    BANK = {   # programa, posición, ganancia, agudos / program, pan, gain, highs
+        "gtr": (NYLON, -0.1, -1.0, 8000), "steel": (25, 0.15, -3.0, 7500), "pno": (0, -0.05, -2.5, 8500), "box": (MUSIC_BOX, 0.1, -4.0, 9500), "cel": (CELESTA, 0.3, -7.0, 10000),
+        "vln": (48, -0.35, -1.0, 8500), "vln2": (48, -0.15, -5.0, 9000), "sv": (40, -0.2, -9.0, 7000), "vc": (42, 0.28, -10.5, 5200), "vcs": (48, 0.35, -6.0, 3600),
+        "pad": (STRINGS_SLOW, 0.1, -7.0, 5200), "cb": (43, 0.15, -8.0, 2400), "cho": (CHOIR, 0.0, -6.0, 6000), "hrn": (60, -0.4, -8.0, 3600), "tpt": (56, 0.2, -11.0, 5000), "tbn": (57, 0.4, -13.0, 3200),
+        "harp": (HARP, 0.4, -7.0, 10000), "piz": (45, 0.3, -7.0, 8000), "mar": (MARIMBA, -0.3, -6.0, 8000), "flu": (FLUTE, 0.25, -8.0, 8000), "cla": (71, -0.2, -7.0, 6500), "ob": (68, 0.2, -10.0, 6500),
+        "acc": (21, 0.1, -9.0, 6000), "syn": (SQUARE_LEAD, -0.15, -19.0, 4200), "ep": (4, 0.2, -5.0, 7000), "bass": (ACOUSTIC_BASS, 0.0, -5.0, 3000), "sub": (38, 0.0, -9.0, 1400), "tmp": (47, 0.05, -7.0, 5000), "wood": (115, 0.45, -19.0, 9000)}
 
-THEMES = {"music_ending_alone": ending_alone_theme, "music_dream1": dream_theme, "music_boss": boss_theme, "music_chef": chef_boss_theme,
+    def build():
+        T = {}
+
+        def tr(n):
+            if n not in T:
+                if n == "kit":
+                    T[n] = Track(48, pan=0.0, gain_db=-9.0, lp=6500, human=0.004, drums=True, hp=30.0)
+                elif n == "pop":
+                    T[n] = Track(BRUSH_KIT if beats == 4 else 0, pan=0.05, gain_db=-9.0, lp=8500, human=0.004, drums=True, hp=30.0)
+                else:
+                    p, pan, g, lp = BANK[n]
+                    T[n] = Track(p, pan=pan, gain_db=g, lp=lp, human=0.0 if n in ("vln", "vln2", "pad", "cho", "vcs", "cb", "hrn", "tbn") else 0.01, hp=30.0 if n in ("sub", "tmp", "cb") else 40.0)
+            return T[n]
+        root = lambda i, lo=36: H[i][0] + (12 if H[i][0] < lo else 0)
+
+        def play(what, n, b, i, v, o):
+            t = tr(n)
+            if what == "mel":
+                for q, k, d in M[i]:
+                    t.note(at(b, q), d * bt * (1.5 if n in ("box", "cel", "gtr", "steel", "pno", "mar", "piz", "ep") else 1.05), k + o, v)
+            elif what == "chord":
+                for z in (1, 2, 3):
+                    t.note(at(b), bar * 1.04, H[i][z] + o, v)
+            elif what == "bass":
+                t.note(at(b), bar, H[i][0] + o, v)
+            elif what == "arp":
+                r, x, y, z = H[i]
+                pat = [root(i), x, y, z, x + 12, z, y, x][:beats * 2] if beats == 4 else [root(i), y, z, x + 12, z, y]
+                for q, k in enumerate(pat):
+                    t.note(at(b, q * 0.5), bt * 1.6, k + o, v + (7 if q == 0 else 0))
+            elif what == "waltz":
+                t.note(at(b), bt * 1.1, root(i) + o, v + 8)
+                for q in (1, 2):
+                    for z in (1, 2, 3):
+                        t.note(at(b, q), bt * 0.5, H[i][z] + o, v - 8)
+            elif what == "bossa":
+                t.note(at(b), bt * 1.6, root(i) + o, v + 4), t.note(at(b, 2), bt * 1.6, root(i) + 7 + o, v)
+                for q in (0, 1, 1.5, 2.5, 3.5):
+                    for z in (1, 2, 3):
+                        t.note(at(b, q), bt * 0.45, H[i][z] + o, v - 10)
+            elif what == "tres":          # tres, tres, dos
+                for q, z in ((0, 0), (1.5, 1), (3, 2)):
+                    t.note(at(b, q), bt * 1.3, (root(i, 40) if z == 0 else H[i][z]) + o, v + (6 if z == 0 else 0))
+            elif what == "clock":         # semicorcheas de reloj / clockwork semiquavers
+                for q in range(16):
+                    t.note(at(b, q * 0.25), bt * 0.2, [H[i][1], H[i][3], H[i][2], H[i][3]][q % 4] + o + (12 if q % 8 == 4 else 0), v if q % 4 == 0 else v - 16)
+            elif what == "tick":
+                for q in range(beats * 2):
+                    t.note(at(b, q * 0.5), 0.05, 77 if q % 2 == 0 else 72, v if q % 2 == 0 else v - 12)
+            elif what == "run":           # corcheas que empujan / driving quavers
+                for q in range(beats * 2):
+                    t.note(at(b, q * 0.5), bt * 0.52, H[i][(1, 2, 3, 2)[q % 4]] + o, v if q % 2 == 0 else v - 12)
+            elif what == "march":
+                for q, w in ((0, 0), (1.5, -26), (2, -10), (3, -20), (3.5, -26)) if beats == 4 else ((0, 0), (2, -20)):
+                    t.note(at(b, q), bt * 0.9, root(i, 36) + o, v + w)
+            elif what == "dembow":
+                for q in range(4):
+                    t.note(at(b, q), 0.2, 36, v)
+                for q in (0.75, 1.5, 2.75, 3.5):
+                    t.note(at(b, q), 0.15, 38 if n == "pop" else 40, v - 18)
+                for q in range(8):
+                    t.note(at(b, q * 0.5), 0.1, 42, v - 38)
+            elif what == "samba":
+                for q in (0, 1.5, 2, 3.5):
+                    t.note(at(b, q), 0.2, 36, v - (0 if q in (0, 2) else 12))
+                for q in range(16):
+                    t.note(at(b, q * 0.25), 0.08, 70, v - (26 if q % 4 in (0, 3) else 38))
+                for q in (1, 2.5, 3):
+                    t.note(at(b, q), 0.1, 37, v - 20)
+            elif what == "boom":
+                t.note(at(b), 1.2, 36, v), t.note(at(b), 3.0, 49, v - 6) if (b - o) % 4 == 0 else None
+        for b0, b1, order, layers in plan:
+            for k, b in enumerate(range(b0, b1)):
+                for lay in layers:
+                    what, n, v = lay[:3]
+                    o = lay[3] if len(lay) > 3 else 0
+                    grow = lay[4] if len(lay) > 4 else 0
+                    play(what, n, b, order[k % len(order)], v + int(grow * k / max(1, b1 - b0 - 1)), o)
+        if extra:
+            extra(tr, at, bt)
+        return list(T.values())
+
+    return build, end, dict(room=0.85, wet=0.34)
+
+
+R8 = list(range(8))
+PEAK = [0, 1, 2, 3, 4, 7]      # el clímax abrevia: sube, y se rinde / the climax cuts to the chase: it climbs, and gives up
+
+
+def full(v: int = 0, low: str = "vc") -> list:
+    """Toda la orquesta, para el clímax / The whole orchestra, for the climax"""
+    return [("mel", "vln", 110 + v), ("mel", "vln2", 104 + v, 12), ("mel", "sv", 98 + v, 12), ("mel", low, 94 + v, -12), ("mel", "hrn", 90 + v, -12), ("mel", "cho", 72 + v), ("chord", "cho", 82 + v), ("chord", "pad", 82 + v), ("chord", "tbn", 72 + v, -12),
+            ("arp", "pno", 74 + v), ("bass", "pno", 96 + v), ("bass", "cb", 96 + v), ("run", "vcs", 82 + v, -12), ("march", "tmp", 100 + v), ("boom", "kit", 84 + v)]
+
+
+def coda(notes: list, t0: float, inst: str, chord: tuple, vel: int = 54):
+    """La melodía, sola, se va quedando sin fuerzas / The melody, alone, runs out of strength"""
+    def go(tr, at, bt):
+        for n in chord[1:]:
+            tr("pad").note(t0, 6.5, n, 40)
+        tr("cb").note(t0, 5.5, chord[0], 48)
+        t = t0
+        for k, (n, d) in enumerate(notes):
+            tr(inst).note(t, d * 1.7, n, vel - k * 4)
+            t += d
+    return go
+
+
+def ending_stolk_theme() -> tuple:
+    """Guitarra acústica y contrabajo, con un paso de matón / Steel guitar and double bass, with a bully's swagger"""
+    Em, C, G, D, Am, B7 = (40, 55, 59, 64), (36, 55, 60, 64), (43, 55, 59, 62), (38, 54, 57, 62), (33, 57, 60, 64), (35, 54, 57, 63)
+    M = [[(0, 64, 1), (1, 64, .5), (1.5, 67, 1), (2.5, 69, 1.5)], [(0, 71, 2.5), (2.5, 69, .5), (3, 67, 1)], [(0, 67, 1), (1, 67, .5), (1.5, 71, 1), (2.5, 74, 1.5)], [(0, 69, 3), (3, 66, 1)],
+         [(0, 72, 1.5), (1.5, 71, .5), (2, 69, 1), (3, 67, 1)], [(0, 71, 2.5), (2.5, 67, .5), (3, 64, 1)], [(0, 67, 1), (1, 66, 1), (2, 64, 1), (3, 62, 1)], [(0, 63, 3), (3, 66, 1)]]
+    b = 2.6375
+    def extra(tr, at, bt):
+        coda([(64, .8), (64, .5), (67, .9), (69, 1.3), (67, 1.1), (64, 3.0)], 84.4 + b * 6, "steel", Em)(tr, at, bt)
+        for q in range(12):
+            tr("tmp").note(82.9 + q * 0.12, 0.2, 40, 30 + q * 6)
+        tr("kit").note(55.8, 0.6, 36, 70), tr("kit").note(58.4, 0.6, 36, 70)
+    plan = [(1, 5, R8, [("mel", "steel", 66), ("tres", "gtr", 46), ("chord", "pad", 34)]),
+            (5, 9, [4, 5, 6, 7], [("mel", "steel", 74), ("tres", "gtr", 54), ("bass", "bass", 66), ("chord", "pad", 40), ("tick", "wood", 40)]),
+            (9, 16, R8, [("mel", "steel", 80), ("mel", "cla", 50), ("tres", "gtr", 60), ("bass", "bass", 78), ("march", "tmp", 50), ("chord", "pad", 46), ("tick", "wood", 52)]),
+            (16, 20, R8, [("mel", "vcs", 92, -12), ("mel", "steel", 72), ("tres", "gtr", 64), ("bass", "cb", 82), ("march", "tmp", 78, 0, 14), ("run", "vln", 62, 0, 14), ("chord", "hrn", 58, 0, 14)]),
+            (20, 23, [4, 5, 7], [("bass", "cb", 62), ("chord", "pad", 44), ("mel", "steel", 48)]),
+            (23, 27, R8, [("mel", "vc", 78, -12), ("arp", "gtr", 48), ("chord", "pad", 48), ("bass", "cb", 60)]),
+            (27, 31, [4, 5, 6, 7], [("mel", "vln", 74, 0, 12), ("mel", "vc", 74, -12), ("arp", "gtr", 54), ("chord", "pad", 54, 0, 10), ("chord", "cho", 44, 0, 18), ("bass", "cb", 66)]),
+            (31, 32, [7], [("mel", "steel", 46), ("chord", "pad", 34)]),
+            (32, 38, PEAK, full())]
+    return friend_ending(b, 4, [Em, C, G, D, Am, Em, C, B7], M, plan, 116.0, extra)
+
+
+def ending_ad_theme() -> tuple:
+    """El sonsonete de un anuncio, en vals de caja de música, que se va torciendo / An advert's jingle, as a music-box waltz, slowly going wrong"""
+    C, Am, F, Dm, G, E7 = (36, 60, 64, 67), (33, 57, 60, 64), (41, 57, 60, 65), (38, 57, 62, 65), (43, 55, 59, 62), (40, 56, 59, 62)
+    M = [[(0, 79, 1), (1, 76, 1), (2, 79, 1)], [(0, 84, 2), (2, 83, 1)], [(0, 81, 1), (1, 76, 1), (2, 81, 1)], [(0, 81, 2), (2, 77, 1)], [(0, 77, 1), (1, 81, 1), (2, 86, 1)], [(0, 83, 2), (2, 79, 1)], [(0, 80, 1), (1, 83, 1), (2, 88, 1)], [(0, 84, 1), (1, 83, 1), (2, 81, 1)]]
+    b = 2.05
+    def extra(tr, at, bt):
+        t, gap = 82 + b * 8, 0.62       # sin cuerda / running down
+        for k, n in enumerate((79, 76, 79, 84, 83, 81, 76, 80, 81)):
+            tr("box").note(t, 2.4, n, 60 - k * 4)
+            t += gap
+            gap *= 1.16
+        for n in (45, 57, 60, 64):
+            tr("pad").note(82 + b * 8, 7.0, n, 36)
+        for t0 in (47.0, 62.4, 70.4):   # se le va la nota / it slips out of tune
+            tr("box").note(t0, 1.6, 85, 40), tr("cel").note(t0 + 0.2, 1.6, 78, 34)
+    plan = [(0, 8, R8, [("mel", "box", 58), ("chord", "pad", 32)]),
+            (8, 14, R8, [("mel", "box", 72), ("mel", "flu", 46), ("waltz", "piz", 58), ("chord", "pad", 40), ("tick", "wood", 36)]),
+            (14, 20, [6, 7, 0, 1, 2, 3], [("mel", "cel", 66), ("mel", "ep", 54, -12), ("waltz", "piz", 58), ("bass", "bass", 62), ("chord", "pad", 44)]),
+            (20, 27, [4, 5, 6, 7, 2, 3, 4], [("mel", "cla", 66, -12), ("mel", "box", 40), ("waltz", "acc", 46), ("bass", "bass", 66), ("chord", "pad", 48)]),
+            (27, 34, [2, 7, 4, 6, 2, 3, 6], [("mel", "vc", 78, -24), ("waltz", "pno", 44, -12), ("chord", "pad", 50, -12), ("bass", "cb", 66)]),
+            (34, 39, [2, 3, 4, 6, 7], [("mel", "vln", 74, -12, 14), ("mel", "box", 46), ("waltz", "pno", 50, 0), ("chord", "pad", 56, 0, 10), ("chord", "cho", 46, 0, 18), ("bass", "cb", 70)]),
+            (39, 40, [6], [("mel", "box", 44), ("chord", "pad", 34)]),
+            (40, 48, [0, 1, 2, 3, 4, 5, 6, 7], [(w, n, v, (o[0] if o else 0) - (12 if w == "mel" else 0)) for w, n, v, *o in full(-2)] + [("mel", "box", 70), ("waltz", "piz", 80)])]
+    return friend_ending(b, 3, [C, C, Am, F, Dm, G, E7, Am], M, plan, 118.0, extra)
+
+
+def ending_lilkey_theme() -> tuple:
+    """Un dembow que se lo lleva todo por delante y acaba en balada / A dembow that sweeps everything along and ends up a ballad"""
+    Am, F, C, G, Dm, E7 = (33, 57, 60, 64), (41, 57, 60, 65), (36, 55, 60, 64), (43, 55, 59, 62), (38, 57, 62, 65), (40, 56, 59, 62)
+    M = [[(0, 76, 1), (1, 76, .5), (1.5, 74, 1), (2.5, 72, 1.5)], [(0, 72, 1), (1, 74, .5), (1.5, 76, 2.5)], [(0, 79, 1), (1, 79, .5), (1.5, 76, 1), (2.5, 74, 1.5)], [(0, 74, 3), (3, 71, 1)],
+         [(0, 77, 1), (1, 77, .5), (1.5, 76, 1), (2.5, 74, 1.5)], [(0, 76, 2.5), (2.5, 74, .5), (3, 72, 1)], [(0, 72, 1), (1, 71, 1), (2, 69, 1), (3, 72, 1)], [(0, 71, 3), (3, 68, 1)]]
+    b = 60.0 / 90 * 4
+    beat = lambda v: [("dembow", "kit", v), ("tres", "sub", v - 14, -12)]
+    plan = [(1, 5, R8, [("mel", "ep", 62), ("chord", "pad", 34)]),
+            (5, 11, [4, 5, 6, 7, 0, 1], [("mel", "ep", 74), ("mel", "syn", 60), ("chord", "pad", 40)] + beat(80)),
+            (11, 16, [2, 3, 4, 5, 6], [("mel", "syn", 76), ("mel", "gtr", 66), ("arp", "ep", 54), ("chord", "pad", 48)] + beat(88)),
+            (16, 22, [0, 1, 2, 3, 4, 7], [("mel", "vln", 86), ("mel", "syn", 84), ("mel", "tpt", 74), ("run", "vcs", 72, -12), ("chord", "cho", 64), ("chord", "pad", 60), ("arp", "ep", 60)] + beat(100)),
+            (22, 27, [0, 1, 4, 5, 7], [("mel", "syn", 82), ("mel", "syn", 60, 12), ("chord", "cho", 50, -12), ("arp", "ep", 64, 12)] + beat(98)),
+            (27, 31, [4, 5, 6, 7], [("mel", "pno", 58), ("chord", "pad", 44), ("bass", "cb", 52)]),
+            (31, 34, [4, 6, 7], [("mel", "pno", 62, 0, 6), ("arp", "pno", 40), ("mel", "vc", 66, -12), ("chord", "pad", 48, 0, 10), ("bass", "cb", 56)]),
+            (34, 40, PEAK, [x for x in full(-3) if x[1] not in ("tmp", "kit")] + [("bass", "tmp", 84)])]
+    return friend_ending(b, 4, [Am, F, C, G, Dm, Am, F, E7], M, plan, 124.0, coda([(76, .7), (76, .4), (74, .8), (72, 1.6), (71, 1.2), (69, 3.2)], b * 40, "pno", (33, 57, 60, 64)))
+
+
+def ending_svinho_theme() -> tuple:
+    """Bossa de guitarra y flauta; un silbido del árbitro, y no vuelve el ritmo / A guitar and flute bossa; the referee's whistle, and the rhythm never returns"""
+    F, Dm, Gm, C7, Am, Bb = (41, 57, 60, 64), (38, 57, 60, 65), (43, 58, 62, 65), (36, 58, 60, 64), (45, 55, 60, 64), (34, 58, 62, 65)
+    M = [[(0, 72, 1), (1, 74, .5), (1.5, 76, 1), (2.5, 77, 1), (3.5, 76, .5)], [(0, 74, 2.5), (2.5, 72, .5), (3, 69, 1)], [(0, 70, 1), (1, 72, .5), (1.5, 74, 1), (2.5, 77, 1.5)], [(0, 76, 3), (3, 72, 1)],
+         [(0, 76, 1), (1, 77, .5), (1.5, 79, 1), (2.5, 81, 1.5)], [(0, 77, 2.5), (2.5, 76, .5), (3, 74, 1)], [(0, 74, 1), (1, 72, 1), (2, 70, 1), (3, 69, 1)], [(0, 67, 3), (3, 70, 1)]]
+    b = 90.5 / 36
+    def extra(tr, at, bt):
+        tr("cb").note(54.0, 4.0, 26, 90), tr("kit").note(54.0, 2.0, 36, 100)
+        for n in (38, 57, 60, 65):
+            tr("pad").note(55.6, 4.6, n, 34)
+        coda([(72, .8), (74, .5), (76, .9), (77, 1.2), (76, 1.4), (74, 3.2)], 90.5 + b * 6, "gtr", (38, 57, 60, 65), 58)(tr, at, bt)
+    plan = [(1, 5, R8, [("mel", "gtr", 66), ("chord", "pad", 32)]),
+            (5, 11, [4, 5, 6, 7, 0, 1], [("mel", "flu", 72), ("bossa", "gtr", 64), ("bass", "bass", 66), ("samba", "pop", 74), ("chord", "pad", 38)]),
+            (11, 17, [2, 3, 4, 5, 6, 7], [("mel", "flu", 78, 0, 6), ("mel", "gtr", 66), ("bossa", "steel", 60), ("bass", "bass", 74), ("samba", "pop", 84), ("run", "vcs", 50, -12), ("chord", "pad", 48)]),
+            (17, 21, [0, 1, 2, 3], [("mel", "vln", 94, 0, 8), ("mel", "tpt", 80), ("mel", "flu", 74, 12), ("bossa", "gtr", 66), ("bass", "bass", 86), ("samba", "pop", 98), ("march", "tmp", 78), ("run", "vcs", 74, -12), ("chord", "hrn", 66), ("chord", "pad", 62)]),
+            (21, 22, [4], []),
+            (24, 28, [1, 2, 6, 7], [("mel", "gtr", 58), ("chord", "pad", 42), ("bass", "cb", 48)]),
+            (28, 33, [0, 1, 4, 5, 6], [("mel", "vc", 78, -12), ("arp", "gtr", 48), ("chord", "pad", 48, 0, 10), ("bass", "cb", 58)]),
+            (33, 36, [2, 6, 7], [("mel", "gtr", 60), ("mel", "vln", 56, 0, 10), ("chord", "pad", 50), ("bass", "cb", 56)]),
+            (36, 42, [0, 1, 2, 3, 4, 7], full(-1))]
+    return friend_ending(b, 4, [F, Dm, Gm, C7, Am, Dm, Bb, C7], M, plan, 124.0, extra)
+
+
+def ending_superk_theme() -> tuple:
+    """Una fanfarria de héroe, que en casa se toca bajito / A hero's fanfare, played softly once he's home"""
+    Bb, F, Gm, Eb, Cm = (34, 58, 62, 65), (41, 57, 60, 65), (43, 58, 62, 67), (39, 58, 63, 67), (36, 55, 60, 63)
+    M = [[(0, 65, .5), (.5, 70, 1), (1.5, 72, .5), (2, 74, 1), (3, 77, 1)], [(0, 77, 2), (2, 75, 1), (3, 74, 1)], [(0, 70, .5), (.5, 74, 1), (1.5, 75, .5), (2, 77, 1), (3, 82, 1)], [(0, 79, 3), (3, 77, 1)],
+         [(0, 75, 1), (1, 74, .5), (1.5, 72, .5), (2, 75, 1), (3, 79, 1)], [(0, 77, 2), (2, 74, 1), (3, 70, 1)], [(0, 72, 1), (1, 74, 1), (2, 75, 1), (3, 74, 1)], [(0, 72, 3), (3, 69, 1)]]
+    b = 2.675
+    plan = [(1, 5, R8, [("mel", "cel", 60), ("arp", "harp", 44), ("chord", "pad", 32)]),
+            (5, 10, [4, 5, 6, 7, 0], [("mel", "flu", 72), ("mel", "gtr", 58), ("run", "piz", 60), ("chord", "pad", 42), ("bass", "bass", 62), ("march", "tmp", 46)]),
+            (10, 16, [2, 3, 4, 5, 6, 7], [("mel", "vc", 80, -12), ("mel", "hrn", 58, -12), ("arp", "harp", 54), ("chord", "pad", 50, 0, 8), ("chord", "cho", 40, 0, 12), ("bass", "cb", 62)]),
+            (16, 21, [0, 1, 2, 3, 4], [("mel", "hrn", 96, 0), ("mel", "tpt", 84), ("run", "vln", 84), ("run", "vcs", 84, -12), ("chord", "tbn", 76, -12), ("march", "tmp", 98), ("bass", "cb", 88), ("chord", "pad", 58)]),
+            (21, 26, [0, 1, 2, 3, 7], [("mel", "vln", 100, 0), ("mel", "tpt", 88), ("mel", "hrn", 84, -12), ("run", "vcs", 76, -12), ("chord", "cho", 70), ("chord", "tbn", 70, -12), ("march", "tmp", 90), ("bass", "cb", 86), ("arp", "harp", 66, 12)]),
+            (26, 32, [2, 5, 4, 5, 6, 7], [("mel", "pno", 56), ("chord", "pad", 40), ("bass", "cb", 46), ("arp", "pno", 34)]),
+            (32, 38, [5, 1, 2, 3, 4, 7], full(-1))]
+    return friend_ending(b, 4, [Bb, F, Gm, Eb, Cm, Gm, Eb, F], M, plan, 122.0, coda([(65, .5), (70, .8), (72, .6), (74, 1.4), (72, 1.2), (70, 3.2)], b * 38, "cel", (31, 58, 62, 67), 58))
+
+
+def ending_pinche_theme() -> tuple:
+    """Un reloj de cocina: el mismo compás una y otra vez, con el cuchillo dando los pulsos / A kitchen clock: the same bar over and over, with the knife keeping the beat"""
+    Dm, Gm, A7, F, C, Bb = (38, 57, 62, 65), (43, 58, 62, 67), (33, 57, 61, 64), (41, 57, 60, 65), (36, 55, 60, 64), (34, 58, 62, 65)
+    M = [[(0, 69, .5), (.5, 70, .5), (1, 69, .5), (1.5, 67, .5), (2, 65, 1), (3, 64, 1)], [(0, 65, 2), (2, 69, 2)], [(0, 70, .5), (.5, 72, .5), (1, 70, .5), (1.5, 69, .5), (2, 67, 1), (3, 65, 1)], [(0, 64, 3), (3, 61, 1)],
+         [(0, 72, .5), (.5, 74, .5), (1, 72, .5), (1.5, 70, .5), (2, 69, 1), (3, 67, 1)], [(0, 67, 2), (2, 72, 2)], [(0, 74, 1), (1, 72, .5), (1.5, 70, .5), (2, 69, 1), (3, 67, 1)], [(0, 69, 2), (2, 64, 1), (3, 61, 1)]]
+    work = [("clock", "mar", 60), ("tick", "wood", 56), ("bass", "piz", 70)]
+    ride = [("chord", "pad", 48), ("bass", "cb", 54)]
+    plan = [(1, 6, R8, [("mel", "acc", 50), ("chord", "pad", 32)]),
+            (6, 14, R8, [("mel", "acc", 72), ("mel", "cla", 54), ("run", "piz", 60), ("bass", "bass", 66), ("samba", "pop", 62), ("chord", "pad", 38)]),
+            (14, 19, [0, 1, 2, 3, 7], [("mel", "cla", 68), ("run", "piz", 62), ("bass", "bass", 68), ("tick", "wood", 48), ("chord", "pad", 42)]),
+            (19, 24, [0, 1, 2, 3, 0], [("mel", "acc", 62)] + work),
+            (24, 27, [4, 6, 7], [("mel", "pno", 58)] + ride),
+            (27, 30, [0, 2, 3], [("mel", "acc", 62), ("mel", "vc", 70, -12), ("chord", "pad", 44)] + work),
+            (30, 33, [4, 6, 7], [("mel", "pno", 60), ("mel", "vln", 48)] + ride),
+            (33, 36, [0, 2, 3], [("mel", "vln", 72), ("mel", "vc", 74, -12), ("chord", "pad", 52), ("march", "tmp", 58)] + work),
+            (36, 39, [4, 6, 7], [("mel", "pno", 62), ("mel", "vln", 60), ("chord", "cho", 42)] + ride),
+            (39, 43, [0, 1, 2, 3], [("mel", "vln", 78, 0, 14), ("mel", "vc", 78, -12), ("chord", "pad", 58, 0, 12), ("chord", "cho", 48, 0, 20), ("march", "tmp", 64, 0, 24)] + work),
+            (43, 51, R8, full(-2) + [("clock", "mar", 92), ("clock", "piz", 84, 12), ("tick", "wood", 84)])]
+    return friend_ending(2.0, 4, [Dm, Dm, Gm, A7, F, C, Bb, A7], M, plan, 126.0, coda([(69, .7), (70, .7), (69, .8), (67, 1.0), (65, 1.5), (64, 1.8), (62, 3.4)], 104.4, "acc", (38, 57, 62, 65), 58))
+
+
+# Los que suenan una vez, sin bucle / The ones that play once, with no loop
+ONCE = {"music_ending_" + n for n in ("alone", "stolk", "ad", "lilkey", "svinho", "superk", "pinche")}
+
+THEMES = {"music_ending_alone": ending_alone_theme, "music_ending_stolk": ending_stolk_theme, "music_ending_ad": ending_ad_theme, "music_ending_lilkey": ending_lilkey_theme,
+          "music_ending_svinho": ending_svinho_theme, "music_ending_superk": ending_superk_theme, "music_ending_pinche": ending_pinche_theme, "music_dream1": dream_theme, "music_boss": boss_theme, "music_chef": chef_boss_theme,
           "music_ufo": ufo_boss_theme, "music_evil_ad": evil_ad_boss_theme}
 
 

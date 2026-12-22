@@ -2783,6 +2783,78 @@
 		"es": "Quizá habría sido distinto si alguien te hubiera conocido de verdad.",
 		"en": "Maybe it would have been different if someone had truly known you."
 	},
+	"ENDING_STOLK_TITLE": {
+		"es": "Final: Mala vida",
+		"en": "Ending: A bad life"
+	},
+	"ENDING_STOLK_LINE": {
+		"es": "«No quería que te convirtieras en otro como yo.»",
+		"en": "“I didn't want you turning into another one like me.”"
+	},
+	"ENDING_STOLK_HINT": {
+		"es": "Tu único amigo era Stolk. Quizá te habrían venido bien otras compañías.",
+		"en": "Stolk was your only friend. Other company might have done you good."
+	},
+	"ENDING_AD_TITLE": {
+		"es": "Final: Siga viendo",
+		"en": "Ending: Keep watching"
+	},
+	"ENDING_AD_LINE": {
+		"es": "¿Sigues ahí?",
+		"en": "Are you still there?"
+	},
+	"ENDING_AD_HINT": {
+		"es": "Tu único amigo era Mr. Ad. Ahí fuera seguían llamándote.",
+		"en": "Mr. Ad was your only friend. They kept calling you from outside."
+	},
+	"ENDING_LILKEY_TITLE": {
+		"es": "Final: El último bis",
+		"en": "Ending: The last encore"
+	},
+	"ENDING_LILKEY_LINE": {
+		"es": "«No te fíes de un cantante de baladas.»",
+		"en": "“Never trust a ballad singer.”"
+	},
+	"ENDING_LILKEY_HINT": {
+		"es": "Tu único amigo era Lil Key. Cuando paró la música, no quedaba nadie más.",
+		"en": "Lil Key was your only friend. When the music stopped, there was nobody else."
+	},
+	"ENDING_SVINHO_TITLE": {
+		"es": "Final: A un palmo de la línea",
+		"en": "Ending: Just short of the line"
+	},
+	"ENDING_SVINHO_LINE": {
+		"es": "«Y si caes, rebota.»",
+		"en": "“And if you fall, bounce back.”"
+	},
+	"ENDING_SVINHO_HINT": {
+		"es": "Tu único amigo era Svinho. Todo tu mundo cabía en un balón.",
+		"en": "Svinho was your only friend. Your whole world fit inside a ball."
+	},
+	"ENDING_SUPERK_TITLE": {
+		"es": "Final: El héroe de todos",
+		"en": "Ending: Everyone's hero"
+	},
+	"ENDING_SUPERK_LINE": {
+		"es": "«Alguien tendrá que sustituirme y pasar por todo esto.»",
+		"en": "“Someone will have to replace me and go through all this.”"
+	},
+	"ENDING_SUPERK_HINT": {
+		"es": "Tu único amigo era SuperK. Los salvaste a todos, y nadie te preguntó cómo estabas.",
+		"en": "SuperK was your only friend. You saved them all, and nobody asked how you were."
+	},
+	"ENDING_PINCHE_TITLE": {
+		"es": "Final: Mañana, a las siete",
+		"en": "Ending: Tomorrow at seven"
+	},
+	"ENDING_PINCHE_LINE": {
+		"es": "«Cocina por gusto, no por obligación.»",
+		"en": "“Cook because you love it, not because you have to.”"
+	},
+	"ENDING_PINCHE_HINT": {
+		"es": "Tu único amigo era el pinche. Un día cocinasteis por gusto; los demás, no.",
+		"en": "The kitchen boy was your only friend. One day you cooked for the love of it; not the rest."
+	},
 	"ACCESS_FLASHES": {
 		"es": "Reducir destellos y parpadeos",
 		"en": "Reduce flashes and flicker"

@@ -163,7 +163,7 @@ static func draw(ci: CanvasItem, who: String, at: Vector2, o: Dictionary) -> voi
 		var up_l: float = bn[1]
 		var fo_l: float = bn[2]
 		var from := sho + Vector2(0, up_l).rotated(arm[0][0]) + Vector2(0, fo_l).rotated(arm[0][1])
-		var to: Vector2 = from.lerp(neck + (o["eye"] as Vector2).rotated(nod), reach) + side * 9.0 * sin(reach * PI) - sho
+		var to: Vector2 = from.lerp((sho + (o["reach_to"] as Vector2)) if o.has("reach_to") else neck + (o["eye"] as Vector2).rotated(nod), reach) + side * 9.0 * sin(reach * PI) - sho
 		var d := clampf(to.length(), absf(up_l - fo_l) + 1.0, up_l + fo_l - 0.5)
 		var dir := atan2(-to.x, to.y)
 		var th := dir + acos(clampf((up_l * up_l + d * d - fo_l * fo_l) / (2.0 * up_l * d), -1.0, 1.0))
@@ -180,6 +180,9 @@ static func draw(ci: CanvasItem, who: String, at: Vector2, o: Dictionary) -> voi
 	put(ci, "torso_" + who, base * Transform2D(lean, Vector2(kx, kx), 0.0, hip), tint)
 	put(ci, o.get("head", "head_" + who) + String(o.get("eyes", "")), base * Transform2D(nod, Vector2(hs, hs), 0.0, neck), tint)
 	var hand := _arm(ci, who, base, sho, arm[0], bn, own, kx, tint)
+	if o.has("item"):        # lo que lleva en la mano / what he's holding
+		put(ci, o["item"], base * Transform2D(float(o["item_fix"]) if o.has("item_fix") else arm[0][1] + float(o.get("item_turn", 0.0)), Vector2(kx, kx), 0.0, hand + Vector2(0, 2).rotated(arm[0][1])), tint)
+		_hand_over(ci, who, base, sho, arm[0], bn, own, kx, tint)
 	if o.get("specs", false):
 		put(ci, "glasses", base * Transform2D(nod, Vector2(hs, hs), 0.0, hand + Vector2(0, 7).rotated(arm[0][1])), tint)
 		_hand_over(ci, who, base, sho, arm[0], bn, own, kx, tint)

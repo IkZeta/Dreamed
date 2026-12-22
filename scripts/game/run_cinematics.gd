@@ -541,7 +541,7 @@ func wake_scene(won: bool) -> void:
 
 ## Funde a negro, pasa la cinemática del final, luego los créditos y el resumen
 ## Fades to black, plays the ending's cutscene, then the credits and the summary
-func _play_ending(id: String, scene: LonelyEnding) -> void:
+func _play_ending(id: String, scene: LifeEnding) -> void:
 	run.ending = id
 	Progress.stats["ending_" + id] = int(Progress.stats.get("ending_" + id, 0)) + 1
 	Progress.save_progress()

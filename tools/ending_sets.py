@@ -539,3 +539,4 @@ def build(A):
     # Primer término desenfocado: siluetas de ramas y verja / Blurred foreground: silhouettes of branches and railings
     b = tree(120, 372, 420, "#0e0c12", random.Random(91), None, 30, 1.1) + tree(980, 372, 400, "#0e0c12", random.Random(92), None, 26, 1.0)
     A.layer("near_trees", 1400, b, "clear", 0, 360)
+    return dict(B=B, boards=boards, skirting=skirting, paper=paper, window=window, curtain=curtain, door=door, frame=frame, portrait=portrait, books=books, lamp=lamp, shaft=shaft, tree=tree, prop=prop)

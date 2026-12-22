@@ -193,7 +193,16 @@ Al vencer a Evil Ad, el final depende de cómo hayas jugado (`Endings.pick()`, e
 - **Solo:** ninguna amistad al máximo. Un primer plano, de medio torso para arriba, sigue a Kroker, que anda cabizbajo mientras el mundo y su edad se funden a su alrededor: su cuarto, la ducha, el colegio, la pista, la ciudad, la oficina, su cumpleaños, el parque... Al final solo queda niebla, el suelo se acaba y, por primera vez, la cámara se aleja: era su velatorio, y no ha venido nadie. Dura unos dos minutos y cuarenta segundos, con una sola melodía que crece de principio a fin, y se puede saltar pulsando dos veces.
 
   El arte lo pinta `tools/ending_art.py` (Kroker de perfil por piezas) con `tools/ending_sets.py` (decorados por capas); el esqueleto que anda es `scripts/endings/life_rig.gd`.
-- **Con alguna amistad al máximo:** de momento, el despertar tranquilo de siempre.
+- **Una sola amistad al máximo:** cada amigo tiene el suyo, de algo menos de dos minutos. Kroker empieza el día feliz a su lado y acaba pareciéndosele demasiado. Todos se cierran con una frase suya.
+  - **Stolk, «Mala vida»:** pintadas, un escaparate roto, la ficha policial y los años en una celda. Al alejarse la cámara se ve la de al lado: Stolk está sentado contra el mismo muro, y ninguno de los dos lo sabe.
+  - **Mr. Ad, «Siga viendo»:** baja la persiana a los que le llaman desde la calle. El mismo pasillo de su casa, cada vez más oscuro y lleno de paquetes, hasta un sillón ante un muro de pantallas que se apagan una a una.
+  - **Lil Key, «El último bis»:** el barrio, el estudio, el gran concierto y las fiestas que no acaban. En el espejo del camerino todavía sale el chaval de la gorra. Termina cantando para una sala vacía.
+  - **Svinho, «A un palmo de la línea»:** de la plaza al estadio, hasta la entrada que le rompe la rodilla. Acaba cuidando el césped, y su último chut se para justo antes de la línea.
+  - **SuperK, «El héroe de todos»:** reparte sopa, saca a un crío de un incendio, la plaza le aplaude... y cena solo. En las demás ventanas del edificio hay familias.
+  - **El pinche, «Mañana, a las siete»:** un bizcocho de niño, y luego la misma tabla, el mismo cuchillo y el autobús de noche, cada vez más viejo, en una fila sin fin de cocineros idénticos.
+- **Cualquier otro caso:** el despertar tranquilo de siempre.
+
+  Todos comparten motor, `scripts/endings/life_stage.gd` (escenas y edades que se funden, cámara, gente, música), y cada uno es un guion aparte (`*_stage.gd`). Los trajes y los amigos de perfil están en `tools/ending_cast.py`, sus decorados en `tools/ending_places.py` y los temas en `tools/orchestra.py`.
 
 ### Jefes
 
