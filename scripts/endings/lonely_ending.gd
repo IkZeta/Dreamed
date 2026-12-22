@@ -1,19 +1,21 @@
 class_name LonelyEnding
 extends CanvasLayer
-## Final solitario (ninguna amistad al máximo): Kroker se levanta cabizbajo y un travelling le sigue
-## por toda su vida — la ducha, clase, el recreo, el trabajo, un cumpleaños sin nadie, dormir y
-## volver a levantarse — mientras crece y envejece, siempre solo. Acaba en un cementerio, donde el
-## suelo se termina en una fosa: es su propio velatorio, y no ha venido nadie.
-## Toda la escena es una función del tiempo (Stage.t), así que se puede saltar a cualquier punto.
-## Lonely ending (no friendship at its maximum): Kroker gets up downcast and a tracking shot follows
-## him through his whole life — the shower, class, break time, work, a birthday with nobody, sleeping
-## and getting up again — as he grows and ages, always alone. It ends in a cemetery, where the ground
-## runs out into a grave: it's his own wake, and nobody has come.
-## The whole scene is a function of time (Stage.t), so it can jump to any point.
+## Final solitario (ninguna amistad al máximo). Un plano cerrado que no se separa de Kroker: se
+## levanta cabizbajo y echa a andar, y ya no para. El mundo se funde a su alrededor —la ducha, el
+## colegio, la pista, su cama, la calle bajo la lluvia, la oficina, su cumpleaños, el parque en otoño
+## y en invierno— y él se funde de una edad a la siguiente sin dejar de andar, siempre solo entre
+## gente que va acompañada. Acaba en su propio velatorio, donde el suelo se termina y no hay nadie.
+## Todo es función del tiempo (Stage.t): se puede saltar a cualquier punto.
+## Lonely ending (no friendship at its maximum). A close shot that never leaves Kroker: he gets up
+## downcast and starts walking, and never stops. The world dissolves around him —the shower, school,
+## the track, his bed, the street in the rain, the office, his birthday, the park in autumn and in
+## winter— and he dissolves from one age into the next without breaking step, always alone among
+## people who have company. It ends at his own wake, where the ground runs out and nobody is there.
+## Everything is a function of time (Stage.t): it can jump to any point.
 
 signal finished
 
-const SHRINK := 4
+const SHRINK := 3
 const BAR := 84.0
 
 var stage: Stage
@@ -56,7 +58,11 @@ func _ready() -> void:
 	_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 28)
 	_hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	Audio.play_music("music_ending_alone", 0.6)
+	Audio.play_music("music_ending_alone", 0.4)
+
+
+func _exit_tree() -> void:
+	Audio.stop_loops()
 
 
 func _process(delta: float) -> void:
@@ -64,12 +70,16 @@ func _process(delta: float) -> void:
 	if _closing:
 		return
 	stage.advance(delta)
-	# Los colores se apagan con la vida / Colours fade with life
-	_mat.set_shader_parameter("sat", lerpf(0.9, 0.18, stage.life()))
-	_mat.set_shader_parameter("fade", stage.fade())
+	look()
 	_hint.modulate.a = move_toward(_hint.modulate.a, 1.0 if _t - _asked < 2.5 else 0.0, delta * 4.0)
-	if stage.t >= stage.length:
+	if stage.t >= Stage.END:
 		_close()
+
+
+## Los colores se apagan con los años / Colours fade with the years
+func look() -> void:
+	_mat.set_shader_parameter("sat", lerpf(1.0, 0.42, clampf(stage.t / Stage.FALL, 0.0, 1.0)))
+	_mat.set_shader_parameter("fade", stage.fade())
 
 
 ## Se pide dos veces, para no perdérselo por un botón pulsado sin querer
@@ -87,6 +97,7 @@ func _unhandled_input(event: InputEvent) -> void:
 ## "No vino nadie." y se acaba / "Nobody came." and it's over
 func _close() -> void:
 	_closing = true
+	Audio.stop_loops()
 	_hint.modulate.a = 0.0
 	var l := UITheme.label("ENDING_ALONE_NOBODY", 36, UITheme.BONE, "italic")
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -104,500 +115,671 @@ func _close() -> void:
 	tw.tween_callback(func() -> void: finished.emit())
 
 
-## El decorado y la vida entera, a baja resolución / The set and a whole life, at low resolution
+## Un nodo que pinta lo que le digan / A node that paints whatever it's told
+class Painter extends Node2D:
+	var paint: Callable
+
+	func _init(p: Callable) -> void:
+		paint = p
+
+	func _draw() -> void:
+		paint.call(self)
+
+
+## La vida entera, a baja resolución / A whole life, at low resolution
 class Stage extends Control:
-	const H := 360.0
-	const GAP := 64.0       # ancho del tabique entre decorados / width of the partition between sets
-	const FEET := 308.0
-	const S := 0.5
+	const GY := 304.0          # línea de los pies / the feet line
+	const XF := 2.6            # segundos de cada fundido / seconds each dissolve takes
+	const FALL := 132.5
+	const END := 145.0
 
-	const SETS := [["bed_a", 440], ["bath", 330], ["class", 460], ["yard", 480], ["bed_b", 440], ["bus", 420], ["office", 480],
-		["kitchen", 420], ["bed_c", 440], ["park", 460], ["cemetery", 900]]
-
-	## Cada edad: cara, ropa, piernas recortadas, alto y ancho del cuerpo, tamaño de la cabeza y encorvamiento
-	## Each age: face, clothes, trimmed legs, body height and width, head size and stoop
-	const AGES := [
-		{"head": "kid", "wear": "pj", "cut": 15.0, "sy": 0.82, "sx": 0.9, "hs": 1.0, "stoop": 0.03},
-		{"head": "kid", "wear": "life_kid", "cut": 15.0, "sy": 0.82, "sx": 0.9, "hs": 1.0, "stoop": 0.03, "bag": true},
-		{"head": "teen", "wear": "life_teen", "cut": 7.0, "sy": 0.92, "sx": 0.94, "hs": 0.96, "stoop": 0.06},
-		{"head": "adult", "wear": "life_suit", "cut": 0.0, "sy": 1.04, "sx": 1.0, "hs": 0.9, "stoop": 0.05, "tie": true},
-		{"head": "mid", "wear": "life_home", "cut": 0.0, "sy": 1.02, "sx": 1.08, "hs": 0.92, "stoop": 0.07},
-		{"head": "old", "wear": "life_old", "cut": 6.0, "sy": 0.94, "sx": 1.0, "hs": 0.94, "stoop": 0.16, "cane": true},
+	## Escenas: nombre, cuándo acaba, y en qué momento Kroker está en qué punto del decorado
+	## Scenes: name, when it ends, and at what moment Kroker stands at which point of the set
+	const SCENES := [
+		["s0", 19.0, 8.0, 300.0, Color(0.92, 0.88, 1.0)],
+		["s1", 29.5, 24.5, 640.0, Color(0.9, 1.0, 1.02)],
+		["s2", 41.0, 29.5, 170.0, Color(1.0, 1.0, 0.96)],
+		["s3", 52.0, 41.0, 260.0, Color(0.98, 0.98, 1.0)],
+		["s4", 66.0, 56.5, 316.0, Color(0.74, 0.74, 0.92)],
+		["s5", 79.0, 66.0, 120.0, Color(0.74, 0.78, 0.92)],
+		["s6", 90.0, 79.0, 60.0, Color(0.92, 1.0, 1.0)],
+		["s7", 101.5, 95.0, 662.0, Color(1.04, 0.94, 0.84)],
+		["s8a", 110.5, 101.5, 170.0, Color(1.04, 0.94, 0.86)],
+		["s8w", 119.0, 101.5, 170.0, Color(0.9, 0.94, 1.02)],
+		["s9", 999.0, FALL, 1474.0, Color(0.7, 0.73, 0.82)],
 	]
+	## Edades: cuándo acaba de fundirse, zancada, paso (px/s), espalda, cabeza caída, qué lleva
+	## Ages: when it finishes dissolving in, stride, pace (px/s), back, drooping head, what he carries
+	const AGES := [
+		{"id": "kidpj", "at": -9.0, "stride": 11.0, "pace": 33.0, "lean": 0.06, "droop": 0.3, "hold": ""},
+		{"id": "kid", "at": 30.6, "stride": 11.5, "pace": 34.0, "lean": 0.08, "droop": 0.3, "hold": "strap"},
+		{"id": "teen", "at": 42.2, "stride": 17.0, "pace": 44.0, "lean": 0.16, "droop": 0.36, "hold": "pocket"},
+		{"id": "suit", "at": 61.4, "stride": 22.0, "pace": 58.0, "lean": 0.08, "droop": 0.34, "hold": "case"},
+		{"id": "forty", "at": 86.0, "stride": 21.0, "pace": 54.0, "lean": 0.12, "droop": 0.38, "hold": "case"},
+		{"id": "mid", "at": 92.0, "stride": 18.0, "pace": 44.0, "lean": 0.15, "droop": 0.38, "hold": ""},
+		{"id": "old", "at": 112.0, "stride": 13.0, "pace": 30.0, "lean": 0.27, "droop": 0.36, "hold": "cane"},
+	]
+	const HEAD_R := {"kidpj": 36.0, "kid": 36.0, "teen": 32.0, "suit": 28.0, "forty": 28.0, "mid": 27.5, "old": 27.0}
+	## Ratos en que se para: desde, hasta / Moments when he stops: from, to
+	const STOPS := [[-5.0, 8.4], [56.0, 63.6], [94.8, 99.4], [FALL, 999.0]]
+	const HZ := 60.0
+	const BED := 134.0         # origen de la cama en el decorado / the bed's origin on the set
+	const TABLE := 776.0
+	const GRAVE := 1560.0
 
 	var t := 0.0
-	var length := 0.0
-	var _x0: Array[float] = []        # dónde empieza cada decorado / where each set starts
-	var _segs: Array[Dictionary] = []
-	var _cam := 0.0
-	var _sounds := {}
-	var _build_x := 0.0
-	var _grave := 0.0
+	var _dist := PackedFloat32Array()    # cuánto ha andado / how far he has walked
+	var _phase := PackedFloat32Array()   # por dónde va el paso / where in the step he is
+	var _back: Array[CanvasGroup] = []
+	var _front: Array[CanvasGroup] = []
+	var _hero: Array[CanvasGroup] = []
+	var _crowd: Array[Painter] = []
+	var _near: Array[Painter] = []
+	var _last_g := 0.0
+	var _done := {}
+	var _loop := ""
 
 	func _init() -> void:
-		var x := 0.0
-		for s: Array in SETS:
-			_x0.append(x)
-			x += float(s[1]) + GAP
-		# --- El guion: andar hasta un sitio y hacer algo allí / The script: walk to a place and do something there ---
-		_build_x = 190.0
-		_act("wake", 6.0, 0, 0)
-		_walk(1, 190, 105, 0)
-		_act("shower", 3.4, 1, 0, 1)
-		_walk(2, 350, 118, 1)
-		_act("class", 3.4, 2, 1)
-		_walk(3, 112, 118, 1, 2)
-		_act("yard", 3.8, 3, 2)
-		_walk(4, 190, 120, 2)
-		_act("sleep", 3.2, 4, 2, 3)
-		_act("wake", 2.4, 4, 3)
-		_walk(5, 215, 124, 3)
-		_act("bus", 3.0, 5, 3)
-		_walk(6, 238, 124, 3)
-		_act("office", 4.0, 6, 3)
-		_walk(7, 214, 112, 3, 4)
-		_act("dinner", 5.0, 7, 4)
-		_walk(8, 190, 100, 4)
-		_act("sleep", 3.6, 8, 4, 5)
-		_act("wake", 3.0, 8, 5)
-		_walk(9, 250, 74, 5)
-		_act("park", 4.0, 9, 5)
-		_walk(10, 700, 66, 5)
-		_grave = _x0[10] + 730.0
-		_act("fall", 1.8, 10, 5)
-		_act("after", 11.0, 10, 5)
-		_cam = 200.0
-
-	func _walk(scene: int, x: float, speed: float, age: int, age_to := -1) -> void:
-		var to := _x0[scene] + x
-		var secs := (to - _build_x) / speed
-		_segs.append({"do": "walk", "t0": length, "t1": length + secs, "x0": _build_x, "x1": to, "age": age, "age_to": age if age_to < 0 else age_to, "scene": scene, "speed": speed})
-		length += secs
-		_build_x = to
-
-	func _act(what: String, secs: float, scene: int, age: int, age_to := -1) -> void:
-		_segs.append({"do": what, "t0": length, "t1": length + secs, "x0": _build_x, "x1": _build_x, "age": age, "age_to": age if age_to < 0 else age_to, "scene": scene, "speed": 0.0})
-		length += secs
+		var d := 0.0
+		var g := 0.12
+		for i in int((END + 2.0) * HZ):
+			var at := i / HZ
+			_dist.append(d)
+			_phase.append(g)
+			var v: float = _mix(at, "pace") * _go(at)
+			d += v / HZ
+			g += v / LifeRig.cycle_len(_mix(at, "stride")) / HZ
 
 	func _ready() -> void:
 		mouse_filter = MOUSE_FILTER_IGNORE
+		for i in 2:
+			_back.append(_group(_paint_back.bind(i)))
+			_crowd.append(_people(_back[i], _paint_crowd.bind(i), Color(0.17, 0.18, 0.24), Color(0.4, 0.42, 0.52)))
+		for i in 2:
+			_hero.append(_group(_paint_hero.bind(i)))
+		for i in 2:
+			_front.append(_group(_paint_front.bind(i)))
+			_near.append(_people(_front[i], _paint_near.bind(i), Color(0.04, 0.04, 0.06), Color(0.1, 0.1, 0.14)))
 
-	func seg() -> Dictionary:
-		for s in _segs:
-			if t < float(s["t1"]):
-				return s
-		return _segs[-1]
+	## Cada escena y cada edad se pinta entera en su grupo, y es el grupo el que se funde: así, a
+	## medio fundido, no se transparentan las piezas entre sí
+	## Each scene and each age is painted whole in its group, and it's the group that dissolves: so,
+	## mid-dissolve, the parts don't show through one another
+	func _group(paint: Callable) -> CanvasGroup:
+		var g := CanvasGroup.new()
+		g.fit_margin = 40.0
+		add_child(g)
+		g.add_child(Painter.new(paint))
+		return g
 
-	func _u(s: Dictionary) -> float:
-		return clampf((t - float(s["t0"])) / (float(s["t1"]) - float(s["t0"])), 0.0, 1.0)
+	func _people(parent: Node, paint: Callable, dark: Color, lite: Color) -> Painter:
+		var p := Painter.new(paint)
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://assets/shaders/crowd.gdshader")
+		m.set_shader_parameter("dark", dark)
+		m.set_shader_parameter("lite", lite)
+		p.material = m
+		parent.add_child(p)
+		return p
 
-	## Cuánto ha pasado de vida (0..1) / How much of life has gone by (0..1)
-	func life() -> float:
-		return clampf(t / (length - 11.0), 0.0, 1.0)
+	# --- El guion / The script -----------------------------------------------------------
+
+	func _scene_at(at: float) -> int:
+		for i in SCENES.size():
+			if at < float(SCENES[i][1]) + XF * 0.5:
+				return i
+		return SCENES.size() - 1
+
+	## 0 → 1 mientras se funde a la escena siguiente / 0 → 1 while it dissolves into the next scene
+	func _scene_k(i: int) -> float:
+		var e: float = SCENES[i][1]
+		return smoothstep(e - XF * 0.5, e + XF * 0.5, t)
+
+	## Edad de la que viene, edad a la que va y cuánto lleva / Age he's leaving, age he's reaching and how far along
+	func _age_at(at: float) -> Array:
+		for i in range(AGES.size() - 1, 0, -1):
+			var e: float = AGES[i]["at"]
+			if at >= e:
+				return [i, i, 0.0]
+			if at > e - XF:
+				return [i - 1, i, smoothstep(e - XF, e, at)]
+		return [0, 0, 0.0]
+
+	func _mix(at: float, key: String) -> float:
+		var a := _age_at(at)
+		return lerpf(AGES[a[0]][key], AGES[a[1]][key], a[2])
+
+	## 1 andando, 0 parado / 1 walking, 0 standing
+	func _go(at: float) -> float:
+		var k := 1.0
+		for s: Array in STOPS:
+			var hard: float = 0.15 if s[0] == FALL else 0.9
+			k = minf(k, maxf(1.0 - smoothstep(float(s[0]) - hard, float(s[0]), at), smoothstep(float(s[1]), float(s[1]) + 0.9, at)))
+		return k
+
+	func _table(arr: PackedFloat32Array, at: float) -> float:
+		var f := clampf(at * HZ, 0.0, arr.size() - 1.001)
+		return lerpf(arr[int(f)], arr[int(f) + 1], f - floorf(f))
+
+	func _hx() -> float:
+		return roundf(size.x * 0.45)
+
+	## Punto del decorado i que cae en el borde izquierdo de la pantalla / Point of set i at the left edge of the screen
+	func _left(i: int) -> float:
+		var s: Array = SCENES[i]
+		var x: float = float(s[3]) + _table(_dist, t) - _table(_dist, float(s[2])) - _hx()
+		if s[0] == "s9":
+			x -= smoothstep(135.5, 143.0, t) * 310.0     # la cámara vuelve por las sillas vacías / the camera drifts back over the empty chairs
+		return x
 
 	func fade() -> float:
-		return maxf(1.0 - t / 1.6, clampf((t - (length - 2.2)) / 2.0, 0.0, 1.0))
-
-	func _hero_x() -> float:
-		var s := seg()
-		return lerpf(float(s["x0"]), float(s["x1"]), _u(s))
+		return maxf(1.0 - smoothstep(0.3, 2.6, t), smoothstep(END - 2.4, END - 0.2, t))
 
 	func advance(delta: float) -> void:
 		t += delta
-		var s := seg()
-		var goal := _hero_x() + (40.0 if s["do"] == "walk" else 10.0)
-		if s["do"] == "after":
-			# La cámara se va hacia atrás, por las sillas vacías, hasta la puerta / The camera drifts back, over the empty chairs, to the gate
-			var k := _u(s)
-			var e := smoothstep(0.1, 0.9, k)
-			_cam = lerpf(_grave - 10.0, _x0[10] + 262.0, e)
-		elif s["do"] == "fall":
-			_cam = lerpf(_cam, _grave - 10.0, minf(1.0, delta * 2.5))
-		else:
-			_cam = lerpf(_cam, goal, minf(1.0, delta * 3.2))
-		_cam = clampf(_cam, size.x * 0.5, _x0[10] + 900.0 - size.x * 0.5)
-		_play(s, _u(s))
-		queue_redraw()
+		_sounds()
+		refresh()
 
-	## Coloca la escena en un momento dado (para las capturas) / Puts the scene at a given moment (for captures)
+	func refresh() -> void:
+		var i := _scene_at(t)
+		var k := _scene_k(i)
+		var a := _age_at(t)
+		for q in 2:
+			for g: CanvasGroup in [_back[q], _front[q]]:
+				g.visible = q == 0 or k > 0.0
+				g.self_modulate.a = 1.0 if q == 0 and g == _back[q] else (1.0 - k if q == 0 else k)
+			_hero[q].visible = (q == 0 or float(a[2]) > 0.0) and t < FALL + 1.6
+		# El de debajo se va cuando el de encima ya está: nunca se ve a través de él
+		# The one underneath leaves once the one on top is in: you never see through him
+		_hero[0].self_modulate.a = 1.0 - smoothstep(0.55, 1.0, float(a[2]))
+		_hero[1].self_modulate.a = smoothstep(0.0, 0.6, float(a[2]))
+		for arr: Array in [_back, _front, _hero]:
+			for g: CanvasGroup in arr:
+				for c in g.get_children():
+					(c as Node2D).queue_redraw()
+
 	func jump(to: float) -> void:
 		t = to
-		_cam = _hero_x() + 20.0
-		advance(0.0001)
+		refresh()
 
-	## Un sonido una sola vez / A sound just once
-	func _once(id: String, sound: String, db: float, pitch := 1.0) -> void:
-		if not _sounds.has(id):
-			_sounds[id] = true
-			Audio.play(sound, db, 0.05, pitch)
+	# --- Sonido / Sound ------------------------------------------------------------------
 
-	func _play(s: Dictionary, u: float) -> void:
-		var key := "%s%d" % [s["do"], s["scene"]]
-		match s["do"]:
-			"wake":
-				if u > 0.4: _once(key, "blanket", -14.0, 0.85)
-			"sleep":
-				if u > 0.12: _once(key, "blanket", -14.0, 0.75)
-			"class":
-				_once(key, "bell", -20.0, 0.9)
-			"office":
-				if fmod(t, 0.22) < 0.02: Audio.play("typing", -24.0, 0.2)
-			"dinner":
-				if u > 0.68: _once(key, "puff", -14.0, 0.8)
-			"fall":
-				if u > 0.25: _once(key, "hole_fall", -14.0, 0.7)
-				if u > 0.75: _once(key + "b", "land", -8.0, 0.55)
-			"walk":
-				var step := int(_phase(s) / PI)
-				if _sounds.get("step", -1) != step:
-					_sounds["step"] = step
-					Audio.play("land", -30.0, 0.1, 0.8)
+	func _once(id: String, at: float, sound: String, db: float, pitch := 1.0) -> void:
+		if t >= at and t < at + 0.5 and not _done.has(id):
+			_done[id] = true
+			Audio.play(sound, db, 0.04, pitch)
 
-	func _phase(s: Dictionary) -> float:
-		return (_hero_x() - float(s["x0"])) * (0.115 if float(s["speed"]) > 80.0 else 0.15)
+	func _sounds() -> void:
+		var g := _table(_phase, t)
+		if int(g * 2.0) != int(_last_g * 2.0) and _go(t) > 0.3:
+			var wet: bool = SCENES[_scene_at(t)][0] in ["s1", "s5", "s9"]
+			Audio.play("land", -25.0, 0.12, 1.15 if wet else 0.8)
+		_last_g = g
+		_once("up", 2.6, "blanket", -12.0, 0.85)
+		_once("off", 5.0, "blanket", -16.0, 1.0)
+		_once("bell", 30.5, "bell", -20.0, 0.9)
+		_once("ball", 35.9, "pillow", -14.0, 1.5)
+		_once("sit", 57.4, "blanket", -14.0, 0.8)
+		_once("lie", 58.4, "blanket", -12.0, 0.75)
+		_once("up2", 61.8, "blanket", -14.0, 0.85)
+		_once("puff", 97.0, "puff", -12.0, 0.8)
+		_once("trip", FALL + 0.1, "hole_fall", -12.0, 0.65)
+		_once("thud", FALL + 1.35, "land", -4.0, 0.5)
+		var loops := {"s1": "amb_rain", "s2": "amb_school", "s5": "amb_rain", "s9": "amb_rain"}
+		var want: String = loops.get(SCENES[_scene_at(t)][0], "")
+		if want != _loop:
+			if _loop != "":
+				Audio.set_loop(_loop, false)
+			_loop = want
+			if want != "":
+				Audio.set_loop(want, true, -16.0)
 
-	# --- Dibujo / Drawing ---------------------------------------------------------
+	# --- Dibujo / Drawing ----------------------------------------------------------------
 
-	func _spr(sprite: String, at: Vector2, flip := false, mod := Color.WHITE) -> void:
-		draw_set_transform(Vector2(roundf(at.x - _cam + size.x * 0.5), roundf(at.y + size.y - H)), 0.0, Vector2(-1.0 if flip else 1.0, 1.0))
-		Sprites.draw(self, sprite, mod)
-		draw_set_transform(Vector2.ZERO)
+	func _y() -> float:
+		return size.y - 360.0
 
-	func _seen(x: float, w: float) -> bool:
-		var left := _cam - size.x * 0.5
-		return x + w > left - 10.0 and x < left + size.x + 10.0
+	## Capa que se repite, con su profundidad / A repeating layer, with its depth
+	func _layer(ci: CanvasItem, tex_name: String, x: float, depth := 1.0, loop := true) -> void:
+		var tx := LifeRig.tex(tex_name)
+		var w := float(tx.get_width())
+		var at := -roundf(x * depth)
+		if loop:
+			at = fposmod(at, w) - w
+		while at < size.x:
+			if at + w > 0.0:
+				ci.draw_texture(tx, Vector2(at, _y()))
+			at += w
+			if not loop:
+				break
 
-	func _rect(x: float, y: float, w: float, h: float, col: Color) -> void:
-		draw_rect(Rect2(roundf(x - _cam + size.x * 0.5), roundf(y + size.y - H), w, h), col)
+	func _prop(ci: CanvasItem, prop: String, x: float, y := GY, mod := Color.WHITE, sc := Vector2.ONE) -> void:
+		ci.draw_set_transform(Vector2(roundf(x), roundf(y + _y())), 0.0, sc)
+		ci.draw_texture(LifeRig.tex(prop), EndingParts.AT.get(prop, Vector2(-104, -12)), mod)
+		ci.draw_set_transform(Vector2.ZERO)
 
-	func _glow(x: float, y: float, w: float, h: float, col: Color) -> void:
-		draw_texture_rect(DreamBackground.soft_texture(), Rect2(x - w * 0.5 - _cam + size.x * 0.5, y - h * 0.5 + size.y - H, w, h), false, col)
+	func _glow(ci: CanvasItem, x: float, y: float, w: float, h: float, col: Color) -> void:
+		ci.draw_texture_rect(DreamBackground.soft_texture(), Rect2(x - w * 0.5, y - h * 0.5 + _y(), w, h), false, col)
 
-	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), Color("0c0a10"))
-		var s := seg()
-		for i in SETS.size():
-			if _seen(_x0[i], float(SETS[i][1])):
-				_spr("life_" + SETS[i][0], Vector2(_x0[i], 0))
-				_behind(i, s)
-		_draw_hero(s)
-		for i in SETS.size():
-			if _seen(_x0[i], float(SETS[i][1])):
-				_front(i, s)
-			# Tabiques negros: detrás de ellos pasan los años / Black partitions: years go by behind them
-			var gx := _x0[i] + float(SETS[i][1])
-			if _seen(gx, GAP):
-				_rect(gx, 0, GAP, H, Color("0c0a10"))
-				_rect(gx, 0, 3, H, Color("2a2632"))
-				_rect(gx + GAP - 3, 0, 3, H, Color("2a2632"))
-		_night(s)
+	func _px(ci: CanvasItem, x: float, y: float, w: float, h: float, col: Color) -> void:
+		ci.draw_rect(Rect2(roundf(x), roundf(y + _y()), w, h), col)
 
-	## La gente, siempre en pareja o en grupo, y siempre a lo suyo / People, always in pairs or groups, and always minding their own business
-	func _who(sprite: String, i: int, x: float, y := 300.0, flip := false, talk := 0.0) -> void:
-		var bob := roundf(maxf(0.0, sin(t * 3.2 + x)) * talk)
-		_spr("life_" + sprite, Vector2(_x0[i] + x, y - bob), flip)
+	func _which(q: int) -> int:
+		return mini(_scene_at(t) + q, SCENES.size() - 1)
 
-	func _behind(i: int, s: Dictionary) -> void:
-		var x := _x0[i]
-		match SETS[i][0]:
-			"class":
-				for d: float in [84.0, 206.0]:
-					_who("kid_a", i, d - 14, 304, false, 2.0)
-					_who("kid_b", i, d + 16, 304, true, 2.0)
-					_spr("life_desk", Vector2(x + d, 302))
-			"yard":
-				_spr("life_bench", Vector2(x + 112, 304))
-				var kids := [Vector2(214, 304), Vector2(262, 298), Vector2(318, 306), Vector2(366, 299)]
-				for k in 4:
-					_who("kid_a" if k % 2 == 0 else "kid_b", i, kids[k].x, kids[k].y, k > 1, 4.0)
-				# Se pasan la pelota entre ellos / They pass the ball among themselves
-				var u := t / 0.9
-				var a: Vector2 = kids[int(u) * 7 % 4]
-				var b: Vector2 = kids[(int(u) + 1) * 7 % 4]
-				var f := fmod(u, 1.0)
-				var p := a.lerp(b, f) + Vector2(0, -46.0 - sin(f * PI) * 34.0)
-				_rect(x + p.x - 4, p.y - 4, 9, 9, Color("17141f"))
-				_rect(x + p.x - 3, p.y - 3, 7, 7, Color("b0603e"))
-			"bus":
-				_who("umbrella", i, 52, 304)
-				_who("woman", i, 82, 304, true, 1.0)
-				_who("man", i, 350, 304, false, 1.0)
-				_who("umbrella", i, 386, 304, true)
-			"office":
-				_who("woman", i, 392, 300, false, 2.0)
-				_who("man", i, 424, 300, true, 2.0)
-				# Las horas vuelan en el reloj / The hours fly by on the clock
-				var spin := t * 5.0 if s["do"] == "office" else t * 0.3
-				for h: Array in [[spin, 12.0], [spin / 12.0, 8.0]]:
-					var c := Vector2(x + 290 - _cam + size.x * 0.5, 128 + size.y - H)
-					draw_line(c, c + Vector2.from_angle(float(h[0]) - PI / 2.0) * float(h[1]), Color("17141f"), 1.5)
-			"kitchen":
-				for c: float in [122.0, 160.0, 268.0, 306.0]:
-					_spr("life_chair", Vector2(x + c, 302))
-			"park":
-				_spr("life_parkbench", Vector2(x + 250, 304))
-				_who("man", i, 376, 302, false, 1.0)
-				_who("kid_b", i, 402, 306, false, 3.0)
-				_who("woman", i, 428, 302, true, 1.0)
-			"cemetery":
-				_spr("life_headstone", Vector2(x + 730, 300))
-				HubDecor.tiny(self, Vector2(roundf(x + 719 - _cam + size.x * 0.5), 256 + size.y - H), "KROKER", Color("3a3c44"))
-				_rect(x + 716, 266, 28, 1, Color("5a5e66"))
-				_spr("life_dirt", Vector2(x + 830, 306))
-				for k in 11:
-					_spr("life_foldchair", Vector2(x + 176 + k * 36, 300))
-				_spr("life_wreath", Vector2(x + 604, 302))
-				_spr("life_portrait", Vector2(x + 646, 302))
-				_spr("life_pit", Vector2(x + 730, 310))
-
-	func _front(i: int, s: Dictionary) -> void:
-		var x := _x0[i]
-		var here: bool = int(s["scene"]) == i
-		var u := _u(s) if here else 0.0
-		match SETS[i][0]:
-			"bath":
-				if here and s["do"] == "shower":
-					for k in 26:
-						var f := fposmod(t * 2.6 + k * 0.137, 1.0)
-						_rect(x + 176 + (k * 13) % 58, 108 + f * 184, 1, 7, Color("c8dce8", 0.6))
-				_spr("life_curtain", Vector2(x, 0), false, Color(1, 1, 1, 0.82))
-				if here and s["do"] == "shower":
-					for k in 5:
-						var f := fposmod(t * 0.22 + k * 0.2, 1.0)
-						_glow(x + 160 + k * 24 + sin(t + k) * 8.0, 250 - f * 170, 70 + f * 50, 50 + f * 40, Color("dfe8ee", 0.22 * sin(f * PI)))
-			"class":
-				_spr("life_desk", Vector2(x + 350, 312))
-			"bus":
-				_rain(x, 420)
-			"office":
-				_spr("life_workdesk", Vector2(x + 238, 314))
-				_glow(x + 212, 250, 90, 70, Color("a8c8d8", 0.12 + 0.05 * sin(t * 9.0)))
-			"kitchen":
-				_spr("life_table", Vector2(x + 214, 314))
-				var out: bool = t > _time_of("dinner", 0.68)
-				if not out:
-					var fl := sin(t * 17.0) * 1.0
-					_glow(x + 214.5, 244, 130, 110, Color("ffd890", 0.2 + 0.03 * fl))
-					_rect(x + 213, 246 - fl * 0.5, 3, 4 + fl * 0.5, Color("f0a83c"))
-					_rect(x + 214, 247, 1, 3, Color("fff0c0"))
-				else:
-					var since := t - _time_of("dinner", 0.68)
-					for k in 5:
-						var f := since * 0.6 - k * 0.12
-						if f > 0.0 and f < 1.0:
-							_rect(x + 214 + sin(f * 7.0) * 3.0, 246 - f * 40.0, 2, 2, Color("c8c8d0", 0.6 * (1.0 - f)))
-			"park":
+	func _paint_back(ci: CanvasItem, q: int) -> void:
+		var i := _which(q)
+		var id: String = SCENES[i][0]
+		var x := _left(i)
+		ci.draw_rect(Rect2(Vector2.ZERO, size), Color("0c0a10"))
+		match id:
+			"s0":
+				_layer(ci, "s0_mid", x, 1.0, false)
+				_prop(ci, "bed_front", BED - x)
+				for k in 22:      # motas en la luz / motes in the light
+					var f := fposmod(t * 0.03 + k * 0.137, 1.0)
+					_px(ci, 380 + (k * 37) % 190 - x + sin(t * 0.6 + k) * 6.0, 80 + f * 200, 1, 1, Color(1, 0.9, 0.75, 0.7 * sin(f * PI)))
+			"s1":
+				_layer(ci, "s1_mid", x)
 				for k in 3:
-					var peck := 1.0 if sin(t * 4.0 + k * 2.1) > 0.6 else 0.0
-					_spr("life_pigeon", Vector2(x + 188 + k * 18 - (k % 2) * 4, 318 + (k % 2) * 6 + peck), k == 1)
-				for k in 12:
-					var f := fposmod(t * 0.12 + k * 0.083, 1.0)
-					_rect(x + fposmod(k * 71.0 + f * 90.0 + sin(f * 12.0 + k) * 14.0, 440.0), 120 + f * 200, 3, 2, Color("a8784a") if k % 2 else Color("8a5a3a"))
-			"cemetery":
-				_spr("life_pitfront", Vector2(x + 730, 312))
-				# Dos velas que se consumen junto al retrato / Two candles burning down by the portrait
-				var low := clampf((t - (length - 11.0)) / 9.0, 0.0, 1.0)
-				for c: float in [624.0, 668.0]:
-					var hgt := roundf(14.0 - low * 8.0)
-					_rect(x + c - 1, 309 - hgt, 5, hgt + 1, Color("17141f"))
-					_rect(x + c, 310 - hgt, 3, hgt, Color("d8d4c8"))
-					if low < 0.96:
-						_glow(x + c + 1, 306 - hgt, 60, 50, Color("ffd890", 0.16))
-						_rect(x + c + 1, 306 - hgt + sin(t * 15.0 + c) * 0.6, 1, 3, Color("f0b04a"))
-				for k in 11:
-					_spr("life_foldchair", Vector2(x + 160 + k * 36, 326))
-				# El bastón se queda en el borde / The cane is left on the edge
-				if t > _time_of("fall", 0.45):
-					var cx := x + 690 - _cam + size.x * 0.5
-					var cy := 314 + size.y - H
-					draw_line(Vector2(cx - 24, cy), Vector2(cx + 14, cy + 3), Color("17141f"), 4.0)
-					draw_line(Vector2(cx - 24, cy), Vector2(cx + 14, cy + 3), Color("8a6a4a"), 2.0)
-				if s["do"] == "fall" and u > 0.7:
-					for k in 9:
-						var a := -PI * (k + 0.5) / 9.0
-						var r := (u - 0.7) / 0.3 * 26.0
-						_rect(x + 730 + cos(a) * r * 1.8, 312 + sin(a) * r, 3, 3, Color("8a7a64", 1.0 - (u - 0.7) / 0.3))
-				_rain(x, 900)
-				# Una hoja que rueda entre las sillas, lo único que se mueve / A leaf tumbling between the chairs, the only thing that moves
-				if s["do"] == "after":
-					var lx := x + 640 - u * 520.0
-					_rect(lx, 316 - absf(sin(u * 40.0)) * 9.0, 3, 2, Color("9a6e48"))
-
-	func _time_of(what: String, k: float) -> float:
-		for q in _segs:
-			if q["do"] == what:
-				return lerpf(float(q["t0"]), float(q["t1"]), k)
-		return INF
-
-	func _rain(x: float, w: float) -> void:
-		for k in int(w / 7.0):
-			var f := fposmod(t * 1.7 + k * 0.618, 1.0)
-			var px := x + fposmod(k * 47.0 - f * 40.0, w)
-			_rect(px, -10 + f * 340, 1, 9, Color("b8c4d8", 0.32))
-			if f > 0.93:
-				_rect(px - 2, 312 + (k * 7) % 22, 5, 1, Color("b8c4d8", 0.35))
-
-	## Al dormir, los días y las noches pasan volando / While he sleeps, days and nights fly by
-	func _night(s: Dictionary) -> void:
-		var a := 0.0
-		var u := _u(s)
-		if s["do"] == "sleep":
-			a = clampf((u - 0.15) * 6.0, 0.0, 1.0) * (0.42 + 0.34 * cos((u - 0.3) * TAU * 4.0))
-		elif s["do"] == "wake" and int(s["scene"]) != 0:
-			a = 0.3 * clampf(1.0 - u * 3.0, 0.0, 1.0)
-		elif s["do"] == "wake":
-			a = lerpf(0.45, 0.0, u)
-		if a > 0.0:
-			draw_rect(Rect2(Vector2.ZERO, size), Color(0.03, 0.03, 0.12, a))
-
-	# --- Kroker a lo largo de los años / Kroker over the years ------------------------------
-
-	func _draw_hero(s: Dictionary) -> void:
-		var u := _u(s)
-		var x := _hero_x()
-		var age := int(s["age"])
-		if s["do"] == "walk" and int(s["age_to"]) != age and x > _x0[int(s["scene"])] - GAP * 0.5:
-			age = int(s["age_to"])     # cambia al pasar tras el tabique / he changes while passing behind the partition
-		var bed := _x0[int(s["scene"])]
-		var era := String(SETS[int(s["scene"])][0])
-		match s["do"]:
-			"walk":
-				if u > 0.0:
-					_quilts()
-					_hero(Vector2(x, FEET), age, {"walk": _phase(s), "moving": 1.0})
-			"wake", "sleep":
-				var k := u
-				if s["do"] == "sleep":
-					# Al revés: se sienta y se tumba, y al despertar tiene más años / Backwards: he sits and lies down, and wakes up older
-					k = 1.0 - clampf(u / 0.3, 0.0, 1.0)
-					if u > 0.55:
-						age = int(s["age_to"])
-				if k < 0.34:
-					var br := sin(t * 1.6) * 0.6
-					_hero(Vector2(bed + (128.0 if age < 2 else (132.0 if age == 5 else 146.0)), 268 + br), age, {"rot": -PI / 2.0, "shut": true, "up": true})
-					_quilts()
-				elif k < 0.8:
-					# Sentado al borde, con la cabeza colgando / Sitting on the edge, head hanging
-					_quilts()
-					var r := smoothstep(0.34, 0.46, k)
-					_hero(Vector2(bed + 122, FEET - 2 - 10.0 * (1.0 - r)), age, {"sit": true, "droop": 0.14 * r, "shut": k > 0.55 and k < 0.62})
+					_glow(ci, 106 + k * 130 - x, 104, 110, 100, Color(1, 1, 1, 0.05 + 0.03 * sin(t * 1.3 + k)))
+				_shower(ci, x, true)
+			"s2":
+				_layer(ci, "s2_mid", x)
+			"s3":
+				_layer(ci, "s3_far", x, 0.3)
+				_layer(ci, "s3_mid", x)
+			"s4":
+				_window_sky(ci, 300.0 - x)
+				_layer(ci, "s4_mid", x)
+				_prop(ci, "bed_front", BED - x)
+				if not _in_bed():
+					_prop(ci, "quilt_teen", BED - x, GY, Color.WHITE, Vector2(0.45, 1.0))
+			"s5":
+				_layer(ci, "s5_mid", x)
+				_rain(ci, 60, 0.25, 7.0, 0.7)
+			"s6":
+				_layer(ci, "s6_mid", x)
+				# Un fluorescente que parpadea / A flickering fluorescent tube
+				if fposmod(t * 1.7, 3.0) < 0.14:
+					ci.draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.08, 0.1, 0.22))
+			"s7":
+				_layer(ci, "s7_mid", x)
+				var cx := TABLE - x
+				_lamp(ci, cx)
+				for c: float in [-52.0, 6.0, 60.0]:
+					_prop(ci, "chair", cx + c, 290)
+				_prop(ci, "table", cx, 300)
+				var lit := 1.0 - smoothstep(97.0, 97.15, t)
+				if lit > 0.0:
+					var fl := sin(t * 19.0) + sin(t * 31.0) * 0.5
+					var lean := smoothstep(96.6, 97.0, t) * 4.0
+					_glow(ci, cx, 176, 260, 210, Color(1.0, 0.76, 0.4, (0.34 + 0.02 * fl)))
+					_px(ci, cx - 2 + lean, 167 - fl * 0.6, 4, 8 + fl * 0.6, Color("f09a34"))
+					_px(ci, cx - 1 + lean, 165 - fl * 0.6, 2, 4, Color("f0b850"))
+					_px(ci, cx - 1 + lean * 0.5, 170, 2, 4, Color("fff4c8"))
 				else:
-					_quilts()
-					var g := smoothstep(0.8, 1.0, k)
-					_hero(Vector2(bed + lerpf(122.0, 190.0, g), FEET), age, {"walk": g * 9.0, "moving": sin(g * PI)})
-			"shower":
-				_quilts()
-				if u > 0.88:
-					age = int(s["age_to"])
-				_hero(Vector2(x, FEET - 8.0 * sin(clampf(minf(u, 1.0 - u) * 8.0, 0.0, 1.0) * PI / 2.0)), age, {"droop": 0.12, "shut": u > 0.1 and u < 0.85})
-			"class":
-				_hero(Vector2(x, FEET + 2), age, {"sit": true, "drop": 6.0, "droop": 0.1, "shut": u > 0.5 and u < 0.56, "nobag": true})
-			"yard":
-				# Mira un momento a los demás y vuelve a bajar la cabeza / He looks at the others for a moment, then lowers his head again
-				var look := smoothstep(0.25, 0.35, u) * (1.0 - smoothstep(0.6, 0.72, u))
-				_hero(Vector2(x, FEET), age, {"sit": true, "droop": lerpf(0.1, -0.1, look)})
-			"bus":
-				_hero(Vector2(x, FEET), age, {"droop": 0.08, "shut": u > 0.6 and u < 0.68})
-			"office":
-				_hero(Vector2(x, FEET + 2), age, {"sit": true, "drop": 10.0, "droop": 0.05, "type": true})
-			"dinner":
-				var blow := smoothstep(0.55, 0.66, u) * (1.0 - smoothstep(0.7, 0.8, u))
-				_hero(Vector2(x, FEET + 2), age, {"sit": true, "drop": 0.0, "droop": 0.08 + blow * 0.1, "shut": u > 0.4 and u < 0.66})
-			"park":
-				_hero(Vector2(x, FEET), age, {"sit": true, "droop": 0.1, "shut": u > 0.7})
-			"fall":
-				# Le falta el suelo: tropieza y cae / The ground runs out: he stumbles and falls
-				var w := smoothstep(0.0, 0.28, u)
-				var f := clampf((u - 0.25) / 0.45, 0.0, 1.0)
-				if f < 1.0:
-					_hero(Vector2(lerpf(x, _grave, w * 0.75 + f * 0.25), FEET + f * f * 130.0), age, {"rot": 0.25 * w + f * 1.0, "walk": w * 4.0, "moving": 1.0 - f, "nocane": u > 0.25, "flail": w})
-			_:
-				pass
+					for k in 7:
+						var f := (t - 97.0) * 0.5 - k * 0.09
+						if f > 0.0 and f < 1.0:
+							_px(ci, cx + sin(f * 8.0 + k) * 5.0 * f, 172 - f * 74.0, 2, 3, Color(0.85, 0.87, 0.95, 0.55 * (1.0 - f)))
+			"s8a", "s8w":
+				_layer(ci, id + "_far", x, 0.32)
+				_layer(ci, id + "_mid", x)
+				for b: float in [560.0, 990.0]:
+					_prop(ci, "bench", b - x, 294)
+					if id == "s8w":
+						for k in 9:
+							_px(ci, b - x - 50 + k * 11, 214 + (k % 3), 12, 3, Color("f2f5fa"))
+							_px(ci, b - x - 54 + k * 12, 256 + (k % 2), 13, 3, Color("f2f5fa"))
+			"s9":
+				_layer(ci, "s9_far", x, 0.3)
+				_layer(ci, "s9_mid", x, 1.0, false)
+				_prop(ci, "headstone", GRAVE - x, 290)
+				_prop(ci, "mound", GRAVE + 250 - x, 300)
+				_prop(ci, "wreath", GRAVE - 92 - x, 296)
+				_prop(ci, "easel", GRAVE + 116 - x, 298)
+				# Su retrato: la única cara conocida / His portrait: the only familiar face
+				ci.draw_set_transform(Vector2(roundf(GRAVE + 111 - x), 234 + _y()), 0.0, Vector2(0.72, 0.72))
+				ci.draw_texture(LifeRig.tex("head_old"), EndingParts.AT["head_old"])
+				ci.draw_set_transform(Vector2.ZERO)
+				_px(ci, GRAVE + 91 - x, 233, 50, 19, Color("4c4a4c"))
+				_px(ci, GRAVE + 100 - x, 231, 22, 4, Color("7a5048"))
+				_prop(ci, "ribbon", GRAVE + 116 - x, 298)
+				var low := smoothstep(118.0, 143.0, t)
+				for c: float in [82.0, 158.0]:
+					_prop(ci, "candle", GRAVE + c - x, 302, Color.WHITE, Vector2(1.0, 1.0 - 0.5 * low))
+					var fy := 302.0 - 26.0 * (1.0 - 0.5 * low)
+					_glow(ci, GRAVE + c - x, fy - 4, 110, 90, Color(1.0, 0.75, 0.4, 0.26 + 0.03 * sin(t * 13.0 + c)))
+					_px(ci, GRAVE + c - x - 1, fy - 6 + sin(t * 17.0 + c) * 0.7, 2, 6, Color("f0a83c"))
+				for k in 8:
+					_prop(ci, "folding", 1052 + k * 54 - x, 296)
+				_prop(ci, "pit", GRAVE - x, GY)
+				_mist(ci, x, 0.5, 250.0, 0.16)
 
-	## Los edredones de las camas a la vista, siempre por delante del colchón / The quilts of the beds in view, always in front of the mattress
-	func _quilts() -> void:
-		for i in [0, 4, 8]:
-			if _seen(_x0[i], 440.0):
-				_spr("life_quilt_" + String(SETS[i][0]).right(1), Vector2(_x0[i], 0))
+	func _lamp(ci: CanvasItem, cx: float) -> void:
+		var dim := 1.0 - 0.8 * smoothstep(97.1, 98.2, t)
+		ci.draw_line(Vector2(cx, 0), Vector2(cx, 84 + _y()), Color("15121c"), 2.0)
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(cx - 32, 108 + _y()), Vector2(cx - 13, 84 + _y()), Vector2(cx + 13, 84 + _y()), Vector2(cx + 32, 108 + _y())]), Color("15121c"))
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(cx - 29, 106 + _y()), Vector2(cx - 12, 86 + _y()), Vector2(cx + 12, 86 + _y()), Vector2(cx + 29, 106 + _y())]), Color("a87a3e"))
+		ci.draw_line(Vector2(cx - 26, 104 + _y()), Vector2(cx - 11, 87 + _y()), Color("d8aa60"), 2.0)
+		_px(ci, cx - 12, 106, 24, 4, Color("fff0c0", dim))
+		_glow(ci, cx, 150, 420, 330, Color(1.0, 0.82, 0.5, 0.28 * dim))
 
-	func _part(kind: String, wear: String) -> String:
-		return "hk_kroker_%s_bat" % kind if wear == "pj" else "%s_%s" % [kind, wear]
+	## El cielo tras la ventana: los años pasan en unos segundos / The sky behind the window: years go by in seconds
+	func _window_sky(ci: CanvasItem, x: float) -> void:
+		var r := Rect2(x, 40 + _y(), 156, 136)
+		var d := _daylight()
+		var top := Color("141a38").lerp(Color("6e8cc0"), d)
+		var low := Color("3a3a66").lerp(Color("e0c8b8"), d)
+		ci.draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([top, top, low, low]))
+		for k in 16:
+			ci.draw_rect(Rect2(x + (k * 41) % 150, 46 + (k * 29) % 90 + _y(), 1, 1), Color(1, 1, 1, 0.8 * (1.0 - d)))
+		var a := _days() * TAU
+		for s: Array in [[a, Color("ffe8a8"), 11.0], [a + PI, Color("e8ecf4"), 8.0]]:
+			var p := Vector2(x + 78 - cos(float(s[0]) - PI * 0.5) * 90.0, 170 + _y() - sin(float(s[0]) - PI * 0.5) * 104.0)
+			if r.grow(-6).has_point(p):
+				ci.draw_circle(p.round(), s[2], s[1])
+		for k in 5:
+			ci.draw_rect(Rect2(x + k * 34, 150 - (k * 17) % 30 + _y(), 30, 60), Color("20243e").lerp(Color("5a6484"), d))
 
-	## "at" son los pies. Siempre cabizbajo: la cabeza cae hacia delante y los hombros también
-	## "at" is his feet. Always downcast: his head drops forward and so do his shoulders
-	func _hero(at: Vector2, age: int, o: Dictionary) -> void:
-		var a: Dictionary = AGES[age]
-		var sit: bool = o.get("sit", false)
-		var walk: float = o.get("walk", 0.0)
-		var moving: float = o.get("moving", 0.0)
-		var wear: String = a["wear"]
-		var cut: float = float(a["cut"])
-		var sy: float = a["sy"]
-		var sx: float = a["sx"]
-		var drop: float = o.get("drop", 26.0) if sit else 0.0        # sentado: las caderas bajan / sitting: the hips go down
-		var stoop: float = 0.0 if o.get("up", false) else float(a["stoop"])
-		var bob := -absf(sin(walk)) * 3.0 * moving
-		var pos := Vector2(at.x - _cam + size.x * 0.5, at.y + size.y - H)
-		if not o.has("rot"):
-			pos = pos.round()
-			draw_colored_polygon(_oval(pos + Vector2(0, 0), Vector2(20, 4)), Color(0, 0, 0, 0.28))
-		var base := Transform2D(float(o.get("rot", 0.0)), pos) * Transform2D(0.0, Vector2(S, S), 0.0, Vector2.ZERO) * Transform2D(0.0, Vector2(-100, -288 + bob))
-		var hip := 227.0 + cut + drop
-		var leg := base * Transform2D(0.0, Vector2(0.9 * sx, sy), 0.0, Vector2(100.0 * (1.0 - 0.9 * sx), 288.0 * (1.0 - sy)))
-		# De cintura para arriba, encorvado hacia delante / From the waist up, stooped forward
-		var pivot := Vector2(100, 288.0 - (288.0 - hip) * sy)
-		var bend := base * Transform2D(stoop + 0.02 * sin(t * 1.5), pivot) * Transform2D(0.0, -pivot)
-		var up := bend * Transform2D(0.0, Vector2(sx, sy), 0.0, Vector2(100.0 * (1.0 - sx), 288.0 * (1.0 - sy) + (cut + drop) * sy))
-		var swing := sin(walk) * 0.36 * moving
-		for side: Array in [["l", 87.0, swing], ["r", 113.0, -swing]]:
-			var p := Vector2(float(side[1]), 227.0 + cut + drop)
-			var lift := maxf(0.0, (-1.0 if side[0] == "l" else 1.0) * sin(walk + 0.4)) * 5.0 * moving
-			draw_set_transform_matrix(leg * Transform2D(float(side[2]), p + Vector2(0, -lift)) * Transform2D(0.0, -p))
-			Sprites.draw_below(self, _part("leg_" + side[0], wear), 222.0 + cut + drop)
-		draw_set_transform_matrix(up)
-		if a.get("bag", false) and not o.get("nobag", false):
-			draw_rect(Rect2(58, 172, 26, 48), Color("17141f"))
-			draw_rect(Rect2(61, 175, 22, 42), Color("7a4a50"))
-			draw_rect(Rect2(61, 196, 22, 4), Color("5e383e"))
-		Sprites.draw(self, _part("torso", wear))
-		if a.get("tie", false):
-			draw_colored_polygon(PackedVector2Array([Vector2(97, 176), Vector2(103, 176), Vector2(105, 206), Vector2(100, 212), Vector2(95, 206)]), Color("17141f"))
-			draw_colored_polygon(PackedVector2Array([Vector2(98, 177), Vector2(102, 177), Vector2(103.5, 205), Vector2(100, 209), Vector2(96.5, 205)]), Color("7a4048"))
-		# Brazos caídos; tecleando, hacia delante / Arms hanging; typing, held forward
-		var arm_l := -swing * (0.5 if swing < 0.0 else 0.15) - 0.05
-		var arm_r := swing * (0.5 if swing < 0.0 else 0.15) + 0.05
-		if o.get("type", false):
-			arm_l = -0.55 + sin(t * 22.0) * 0.05
-			arm_r = 0.55 + cos(t * 19.0) * 0.05
-		if o.has("flail"):
-			arm_l = 1.9 * float(o["flail"])
-			arm_r = -1.9 * float(o["flail"])
-		var cane: bool = a.get("cane", false) and not o.get("nocane", false) and not o.get("up", false)
-		if cane:
-			arm_r = -0.42 + sin(walk) * 0.12 * moving
-		for side: Array in [["l", 79.0, arm_l], ["r", 121.0, arm_r]]:
-			var p := Vector2(float(side[1]), 184)
-			draw_set_transform_matrix(up * Transform2D(float(side[2]), p) * Transform2D(0.0, -p))
-			Sprites.draw(self, _part("arm_" + side[0], wear))
-		if cane:
-			var hand := up * (Vector2(121, 184) + Vector2(5, 53.3).rotated(arm_r))
-			draw_set_transform_matrix(Transform2D.IDENTITY)
-			var foot := Vector2(hand.x + 3.0 + sin(walk) * 4.0 * moving, pos.y + 1.0)
-			draw_line(hand + Vector2(0, -3), foot, Color("17141f"), 4.0)
-			draw_line(hand + Vector2(0, -3), foot, Color("8a6a4a"), 2.0)
-			draw_rect(Rect2(hand + Vector2(-4, -5), Vector2(8, 3)), Color("17141f"))
-		# Cabeza / Head
-		var hs: float = a["hs"]
-		var droop: float = 0.0 if o.get("up", false) else 0.13 + float(o.get("droop", 0.0))
-		var neck := Vector2(100, 172)
-		var hy := (288.0 - 184.0) * (1.0 - sy) + (cut + drop) * sy + droop * 34.0
-		draw_set_transform_matrix(bend * Transform2D(0.0, Vector2(droop * 22.0, hy)) * Transform2D(droop, Vector2(hs, hs), 0.0, neck) * Transform2D(0.0, -neck))
-		var shut: bool = o.get("shut", false) or fposmod(t, 3.9) < 0.14
-		Sprites.draw(self, "life_head_" + String(a["head"]) + ("_blink" if shut else ""))
-		draw_set_transform_matrix(Transform2D.IDENTITY)
+	## Vueltas de sol mientras duerme / Turns of the sun while he sleeps
+	func _days() -> float:
+		return 0.12 + smoothstep(58.6, 62.2, t) * 6.38
 
-	func _oval(c: Vector2, r: Vector2) -> PackedVector2Array:
-		var pts := PackedVector2Array()
-		for i in 16:
-			pts.append(c + Vector2.from_angle(TAU * i / 16.0) * r)
-		return pts
+	func _daylight() -> float:
+		return clampf(0.5 - cos(_days() * TAU) * 0.75, 0.0, 1.0)
+
+	func _in_bed() -> bool:
+		return t > 57.6 and t < 62.7
+
+	func _shower(ci: CanvasItem, x: float, behind: bool) -> void:
+		for s in 2:
+			var sx := 620.0 + s * 100.0 - x
+			for k in 34:
+				if (k % 2 == 0) != behind:
+					continue
+				var f := fposmod(t * 2.3 + k * 0.618, 1.0)
+				var spread := ((k * 7) % 17 - 8) * (0.7 + f * 0.8)
+				var bottom := 214.0
+				# El agua se corta en su cabeza y resbala / The water breaks on his head and runs off
+				if absf(sx + spread - _hx()) < 32.0 and not behind:
+					bottom = 60.0
+				if f * 214.0 < bottom:
+					_px(ci, sx + spread, 88 + f * 214.0, 1, 10, Color(0.82, 0.92, 0.97, 0.55))
+				if f > 0.9 and bottom > 100.0:
+					_px(ci, sx + spread - 3, 302 - (f - 0.9) * 50.0, 1, 1, Color(0.9, 0.97, 1.0, 0.8))
+					_px(ci, sx + spread + 3, 303 - (f - 0.9) * 30.0, 1, 1, Color(0.9, 0.97, 1.0, 0.8))
+			if not behind and absf(sx - _hx()) < 34.0:
+				for k in 14:
+					var f := fposmod(t * 2.6 + k * 0.21, 1.0)
+					var a := -PI * (0.12 + 0.76 * fposmod(k * 0.37, 1.0))
+					_px(ci, _hx() + 6 + cos(a) * f * 38.0, 122 + sin(a) * f * 16.0 + f * f * 46.0, 2, 2, Color(0.88, 0.96, 1.0, 0.75 * (1.0 - f)))
+
+	func _rain(ci: CanvasItem, n: int, slant: float, len_px: float, speed: float) -> void:
+		for k in n:
+			var f := fposmod(t * speed * (1.0 + (k % 5) * 0.08) + k * 0.618, 1.0)
+			var px := fposmod(k * 73.3 - f * 360.0 * slant - _table(_dist, t) * 0.9, size.x + 60.0) - 30.0
+			var a := Vector2(px, f * 400.0 - 40.0 + _y())
+			ci.draw_line(a, a + Vector2(-slant * len_px * 1.4, len_px * 1.6), Color(0.75, 0.82, 0.93, 0.36), 1.0)
+
+	func _splashes(ci: CanvasItem) -> void:
+		for k in 34:
+			var f := fposmod(t * 1.9 + k * 0.37, 1.0)
+			var px := fposmod(k * 57.0 + floorf(t * 1.9 + k * 0.37) * 131.0 - _table(_dist, t), size.x)
+			var py := 296.0 + (k * 13) % 34
+			_px(ci, px - f * 3.0, py, 1 + f * 6.0, 1, Color(0.8, 0.87, 0.96, 0.5 * (1.0 - f)))
+			if f < 0.5:
+				_px(ci, px, py - 3.0 * sin(f * TAU), 1, 1, Color(0.9, 0.95, 1.0, 0.7))
+
+	func _mist(ci: CanvasItem, x: float, depth: float, y: float, a: float) -> void:
+		for k in 9:
+			var px := fposmod(k * 190.0 - x * depth + t * (6.0 + k % 3 * 3.0), size.x + 500.0) - 250.0
+			_glow(ci, px, y + (k % 3) * 16, 420, 90, Color(0.75, 0.79, 0.86, a))
+
+	# --- Los demás, siempre acompañados / Everyone else, always with company -------------------
+
+	func _person(ci: CanvasItem, who: String, head: int, x: float, o: Dictionary) -> void:
+		if x < -160.0 or x > size.x + 160.0:
+			return
+		o["head"] = "head_crowd%d" % head
+		o["t"] = t + x * 0.01 + head
+		o["droop"] = o.get("droop", 0.02)
+		LifeRig.draw(ci, who, Vector2(roundf(x), float(o.get("y", GY - 6.0)) + _y()), o)
+
+	## Gente que anda: "v" es su velocidad en el mundo (negativa, hacia la izquierda)
+	## Walking people: "v" is their speed in the world (negative, towards the left)
+	func _walker(ci: CanvasItem, i: int, who: String, head: int, wx: float, t0: float, v: float, o: Dictionary) -> void:
+		var stride: float = o.get("stride", 21.0)
+		o["stride"] = stride
+		o["phase"] = absf(v) * t / LifeRig.cycle_len(stride) + wx * 0.013
+		o["face"] = -1.0 if v < 0.0 else 1.0
+		_person(ci, who, head, wx + v * (t - t0) - _left(i), o)
+
+	func _paint_crowd(ci: CanvasItem, q: int) -> void:
+		var i := _which(q)
+		var x := _left(i)
+		match String(SCENES[i][0]):
+			"s2":
+				# Corrillos en las taquillas / Little groups by the lockers
+				for g: Array in [[70.0, "kid", 0, "teen", 1], [330.0, "teen", 2, "kid", 1], [560.0, "kid", 2, "kid", 0], [830.0, "teen", 1, "teen", 0]]:
+					_person(ci, g[1], g[2], g[0] - x, {"mv": 0.0, "hold": "talk", "y": 294.0, "size": 0.96})
+					_person(ci, g[3], g[4], float(g[0]) + 62.0 - x, {"mv": 0.0, "face": -1.0, "y": 294.0, "size": 0.96})
+				_walker(ci, i, "kid", 1, 700, 30.0, -40.0, {"stride": 14.0, "y": 298.0})
+				_walker(ci, i, "teen", 2, 752, 30.0, -40.0, {"stride": 17.0, "y": 298.0, "hold": "talk"})
+			"s3":
+				# Le adelantan corriendo, de dos en dos / They run past him, two by two
+				for g: Array in [[-60.0, 41.5, 150.0], [-420.0, 41.5, 165.0], [-980.0, 41.5, 172.0]]:
+					for p in 2:
+						_walker(ci, i, "teen", (p + int(g[2])) % 3, float(g[0]) - p * 52.0, g[1], g[2], {"stride": 32.0, "run": 1.0, "lean": 0.24, "y": 292.0 + p * 3.0, "size": 0.94})
+			"s5":
+				for g: Array in [[560.0, -46.0, 0, 2], [900.0, -52.0, 1, 0], [-160.0, 84.0, 2, 1], [1240.0, -44.0, 0, 2]]:
+					_walker(ci, i, "suit", g[2], g[0], 66.0, g[1], {"hold": "umbrella", "y": 294.0, "size": 0.97})
+					_walker(ci, i, "forty", g[3], float(g[0]) + 40.0, 66.0, g[1], {"y": 295.0, "size": 0.95})
+			"s6":
+				for g: Array in [[232.0, 0, 2], [494.0, 1, 0], [752.0, 2, 1]]:
+					_person(ci, "suit", g[1], float(g[0]) - x, {"mv": 0.0, "hold": "talk", "y": 292.0, "size": 0.96})
+					_person(ci, "forty", g[2], float(g[0]) + 66.0 - x, {"mv": 0.0, "face": -1.0, "hold": "phone", "y": 292.0, "size": 0.94})
+				_walker(ci, i, "suit", 2, 640, 80.0, -56.0, {"hold": "case", "y": 298.0})
+			"s8a":
+				_sitters(ci, 560.0 - x, 0, 2)
+				_sitters(ci, 990.0 - x, 1, 2)
+				# Una familia que viene de frente / A family coming the other way
+				_walker(ci, i, "suit", 0, 520, 102.0, -30.0, {"stride": 19.0, "y": 296.0})
+				_walker(ci, i, "kid", 1, 572, 102.0, -30.0, {"stride": 11.0, "y": 298.0, "size": 0.72, "droop": -0.2})
+				_walker(ci, i, "forty", 2, 622, 102.0, -30.0, {"stride": 19.0, "y": 296.0, "size": 0.95})
+			"s8w":
+				_sitters(ci, 560.0 - x, 0, 2)
+				_sitters(ci, 990.0 - x, 1, 2)
+				# Una pareja de ancianos, del brazo / An old couple, arm in arm
+				_walker(ci, i, "old", 0, 900, 112.0, -18.0, {"stride": 13.0, "lean": 0.16, "y": 297.0})
+				_walker(ci, i, "old", 2, 930, 112.0, -18.0, {"stride": 13.0, "lean": 0.16, "y": 297.0, "size": 0.94})
+
+	func _sitters(ci: CanvasItem, x: float, a: int, b: int) -> void:
+		_person(ci, "suit", a, x - 43.0, {"mv": 0.0, "sit": 1.0, "seat": 52.0, "y": 296.0, "droop": -0.3, "size": 0.8})
+		_person(ci, "suit", b, x + 43.0, {"mv": 0.0, "sit": 1.0, "seat": 52.0, "face": -1.0, "y": 296.0, "droop": -0.24, "size": 0.77})
+
+	## Muy cerca de la cámara, sombras que cruzan / Right by the camera, shadows crossing
+	func _paint_near(ci: CanvasItem, q: int) -> void:
+		var i := _which(q)
+		match String(SCENES[i][0]):
+			"s2":
+				_walker(ci, i, "teen", 0, 820, 33.0, -90.0, {"stride": 26.0, "y": 372.0, "size": 1.5})
+				_walker(ci, i, "kid", 1, 900, 33.0, -90.0, {"stride": 24.0, "y": 372.0, "size": 1.5})
+			"s5":
+				_walker(ci, i, "suit", 2, 760, 67.0, -110.0, {"stride": 28.0, "y": 392.0, "size": 1.55, "hold": "umbrella"})
+				_walker(ci, i, "suit", 0, 1700, 67.0, -110.0, {"stride": 28.0, "y": 392.0, "size": 1.55, "hold": "case"})
+				_walker(ci, i, "forty", 1, 1790, 67.0, -110.0, {"stride": 28.0, "y": 392.0, "size": 1.5})
+			"s6":
+				_walker(ci, i, "suit", 1, 1010, 80.0, -100.0, {"stride": 28.0, "y": 388.0, "size": 1.5})
+
+	func _paint_front(ci: CanvasItem, q: int) -> void:
+		var i := _which(q)
+		var x := _left(i)
+		match String(SCENES[i][0]):
+			"s0":
+				_prop(ci, "quilt_kid", BED - x, GY, Color.WHITE, Vector2(lerpf(1.0, 0.45, smoothstep(4.8, 6.0, t)), 1.0))
+			"s1":
+				_shower(ci, x, false)
+				for k in 9:
+					var f := fposmod(t * 0.11 + k * 0.111, 1.0)
+					_glow(ci, 560 + (k * 67) % 260 - x + sin(t * 0.5 + k) * 20.0, 310 - f * 260.0, 190 + f * 130.0, 130 + f * 60.0, Color(0.9, 0.96, 0.98, 0.24 * sin(f * PI)))
+			"s2":
+				# Una bola de papel, por la espalda / A paper ball, from behind
+				var b := (t - 35.0) / 0.9
+				if b > 0.0 and b < 1.9:
+					var p := Vector2(lerpf(-20.0, _hx() - 26.0, b), 150.0 - sin(b * PI) * 60.0 - 8.0 * b) if b < 1.0 else Vector2(_hx() - 26.0 - (b - 1.0) * 46.0, 142.0 + (b - 1.0) * (b - 1.0) * 196.0)
+					_px(ci, p.x - 5, p.y - 5, 11, 11, Color("15121c"))
+					_px(ci, p.x - 4, p.y - 4, 9, 9, Color("e4e0d4"))
+					_px(ci, p.x - 2, p.y - 1, 5, 1, Color("a8a498"))
+					_px(ci, p.x, p.y - 3, 1, 5, Color("a8a498"))
+			"s3":
+				for k in 14:
+					var f := fposmod(t * 0.35 + k * 0.071, 1.0)
+					_px(ci, size.x * (1.1 - f * 1.3) + sin(k) * 40.0, 120 + (k * 31) % 190 + sin(f * 9.0 + k) * 8.0, 5, 1, Color(1, 1, 1, 0.22))
+			"s4":
+				if _in_bed():
+					var o := smoothstep(57.8, 58.8, t) * (1.0 - smoothstep(61.7, 62.6, t))
+					_prop(ci, "quilt_teen", BED - x, GY, Color.WHITE, Vector2(lerpf(0.45, 1.0, o), 1.0))
+				var n := 0.42 * (1.0 - _daylight())
+				ci.draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.05, 0.16, n))
+				if _daylight() > 0.4:     # la luz de la ventana barre el cuarto / the window's light sweeps the room
+					var sx := 378.0 - x
+					var dx := cos(_days() * TAU) * 160.0
+					var al := (_daylight() - 0.4) * 0.22
+					ci.draw_polygon(PackedVector2Array([Vector2(sx - 66, 50 + _y()), Vector2(sx + 66, 50 + _y()), Vector2(sx + 60 + dx, 350 + _y()), Vector2(sx - 110 + dx, 350 + _y())]), PackedColorArray([Color(1, 0.86, 0.66, al), Color(1, 0.86, 0.66, al), Color(1, 0.86, 0.66, 0), Color(1, 0.86, 0.66, 0)]))
+			"s5":
+				_splashes(ci)
+				_rain(ci, 90, 0.3, 13.0, 1.25)
+			"s6":
+				# Las hojas del calendario vuelan / The calendar's pages fly away
+				for k in 9:
+					var f := fposmod((t - 80.0) * 0.17 + k * 0.111, 1.0)
+					var p := Vector2(size.x * (1.08 - f * 1.25), 60 + (k * 53) % 180 + sin(f * 11.0 + k) * 22.0 + _y())
+					ci.draw_set_transform(p, sin(f * 9.0 + k) * 0.9, Vector2(1.0, 0.35 + 0.65 * absf(cos(f * 14.0 + k))))
+					ci.draw_rect(Rect2(-11, -13, 22, 26), Color("15121c"))
+					ci.draw_rect(Rect2(-10, -12, 20, 24), Color("e8e4d8"))
+					ci.draw_rect(Rect2(-10, -12, 20, 6), Color("b04a4a"))
+					for r in 3:
+						for c in 4:
+							ci.draw_rect(Rect2(-8 + c * 4, -3 + r * 4, 2, 2), Color("8a8678"))
+					ci.draw_set_transform(Vector2.ZERO)
+			"s7":
+				var dk := smoothstep(97.0, 97.7, t) * 0.5
+				ci.draw_rect(Rect2(Vector2.ZERO, size), Color(0.03, 0.04, 0.12, dk))
+				_glow(ci, 480 - x, 120, 260, 260, Color(0.6, 0.7, 1.0, 0.24 * dk * 2.0))
+			"s8a":
+				for k in 26:
+					var f := fposmod(t * (0.1 + 0.02 * (k % 4)) + k * 0.093, 1.0)
+					var p := Vector2(fposmod(k * 61.0 - x * 0.9 - f * 70.0 + sin(f * 9.0 + k) * 26.0, size.x + 40) - 20, -10 + f * 340)
+					var c: Color = [Color("d88838"), Color("a8442c"), Color("e0a040")][k % 3]
+					var wd := 2.0 + 3.0 * absf(cos(t * 3.0 + k))
+					_px(ci, p.x, p.y, wd, 3, c)
+					_px(ci, p.x + 1, p.y + 3, maxf(1.0, wd - 2.0), 1, c.darkened(0.3))
+			"s8w":
+				for k in 90:
+					var near := k % 5 == 0
+					var f := fposmod(t * (0.17 if near else 0.1) + k * 0.618, 1.0)
+					var p := Vector2(fposmod(k * 47.0 - x * (1.2 if near else 0.7) + sin(f * 7.0 + k) * 16.0, size.x + 20) - 10, -10 + f * 360)
+					var s := 3.0 if near else 1.0 + k % 2
+					_px(ci, p.x, p.y, s, s, Color(1, 1, 1, 0.9 if near else 0.7))
+			"s9":
+				ci.draw_texture(LifeRig.tex("pit_front"), Vector2(roundf(GRAVE - 104 - x), GY - 12 + _y()))
+				if t > FALL + 0.9:       # su bastón, en el borde / his cane, on the edge
+					var c := Vector2(roundf(GRAVE - 118 - x), GY + 2 + _y())
+					ci.draw_line(c + Vector2(-46, 4), c + Vector2(24, 0), Color("15121c"), 5.0)
+					ci.draw_line(c + Vector2(-46, 4), c + Vector2(24, 0), Color("7a5a3e"), 3.0)
+					ci.draw_line(c + Vector2(-46, 4), c + Vector2(-44, -6), Color("15121c"), 5.0)
+					ci.draw_line(c + Vector2(-46, 4), c + Vector2(-44, -5), Color("7a5a3e"), 3.0)
+				var pf := (t - FALL - 1.35) / 0.9
+				if pf > 0.0 and pf < 1.0:
+					for k in 24:
+						var a := -PI * (0.08 + 0.84 * fposmod(k * 0.377, 1.0))
+						_px(ci, GRAVE - x + cos(a) * 80.0 * pf, 300 + sin(a) * (20.0 + (k * 7) % 34) * sin(pf * PI * 0.8), 3, 3, Color(0.42, 0.35, 0.28, 1.0 - pf))
+				for k in 8:
+					_prop(ci, "folding", 1028 + k * 54 - x, 326, Color(0.86, 0.86, 0.9))
+				_splashes(ci)
+				_rain(ci, 80, 0.12, 12.0, 1.15)
+				_mist(ci, x, 1.1, 316.0, 0.12)
+				_layer(ci, "near_trees", x, 1.5)
+
+	# --- Kroker ---------------------------------------------------------------------------
+
+	func _bones(a: Array) -> Array:
+		var p: Array = EndingParts.BONES[AGES[a[0]]["id"]]
+		var n: Array = EndingParts.BONES[AGES[a[1]]["id"]]
+		var out := []
+		for i in 5:
+			out.append(lerpf(p[i], n[i], a[2]))
+		return out
+
+	## Las dos edades comparten esqueleto mientras se funden: crece de una a otra sin perder el paso
+	## Both ages share a skeleton while they dissolve: he grows from one into the other without breaking step
+	func _paint_hero(ci: CanvasItem, q: int) -> void:
+		var a := _age_at(t)
+		var age: Dictionary = AGES[a[q]]
+		var id: String = age["id"]
+		var bones := _bones(a)
+		var r := lerpf(HEAD_R[AGES[a[0]]["id"]], HEAD_R[AGES[a[1]]["id"]], a[2])
+		var i := _scene_at(t)
+		var tint: Color = (SCENES[i][4] as Color).lerp(SCENES[mini(i + 1, SCENES.size() - 1)][4], _scene_k(i))
+		if t > 90.0 and t < 103.0:
+			tint = tint.lerp(Color(0.55, 0.58, 0.78), smoothstep(97.0, 97.8, t) * (1.0 - smoothstep(100.4, 102.6, t)))
+		if t > 53.0 and t < 66.0:
+			tint = tint.lerp(Color(1.02, 0.94, 0.9), _daylight() * 0.8 * smoothstep(58.4, 59.0, t) * (1.0 - smoothstep(64.0, 66.0, t)))
+		var at := Vector2(_hx(), GY + _y())
+		var o := {"bones": bones, "hscale": r / float(HEAD_R[id]), "phase": _table(_phase, t), "mv": _go(t), "stride": _mix(t, "stride"),
+			"lift": 6.0, "lean": _mix(t, "lean"), "droop": _mix(t, "droop"), "hold": age["hold"], "tint": tint, "t": t,
+			"blink": fposmod(t, 4.3) < 0.16 or fposmod(t, 11.0) < 0.5}
+		var sit := 0.0
+		var lie := 0.0
+		var ox := 0.0
+		if t < 9.5:
+			# Despierta, se queda un rato mirando al suelo y se levanta / He wakes, stares at the floor for a while and gets up
+			lie = 1.0 - smoothstep(2.6, 4.2, t)
+			sit = smoothstep(2.6, 4.2, t) * (1.0 - smoothstep(7.4, 8.4, t))
+			ox = -(300.0 - (104.0 + r + float(bones[0]))) * (1.0 - smoothstep(4.8, 6.0, t))
+			o["blink"] = t < 2.0 or (t > 6.4 and t < 6.7)
+		elif t > 56.0 and t < 64.5:
+			# Se sienta, se tumba, pasan los años y se levanta siendo otro / He sits, lies down, years go by and he gets up as someone else
+			lie = smoothstep(57.9, 58.9, t) * (1.0 - smoothstep(61.6, 62.5, t))
+			sit = maxf(smoothstep(56.6, 57.4, t) * (1.0 - smoothstep(63.0, 63.8, t)) - lie, 0.0)
+			var bx := 104.0 + r + float(bones[0])
+			ox = lerpf(-10.0 * smoothstep(56.6, 57.4, t) * (1.0 - smoothstep(63.0, 63.8, t)), bx - 316.0, lie)
+			o["blink"] = t > 58.6 and t < 61.9
+			if lie > 0.02 or sit > 0.5:
+				o["hold"] = ""
+		elif t > 94.0 and t < 100.0:
+			# Se inclina a soplar la vela / He leans in to blow out the candle
+			var b := smoothstep(96.0, 96.8, t) * (1.0 - smoothstep(97.3, 98.4, t))
+			o["lean"] += 0.3 * b
+			o["droop"] -= 0.22 * b
+			o["blink"] = (t > 95.3 and t < 96.0) or (t > 98.2 and t < 99.0)
+		elif t > 34.8 and t < 37.0:
+			o["droop"] += 0.22 * smoothstep(35.88, 35.95, t) * (1.0 - smoothstep(35.95, 36.8, t))
+		if sit > 0.0 or lie > 0.0:
+			o["sit"] = sit
+			o["lie"] = lie
+			o["seat"] = lerpf(maxf(58.0, float(bones[4]) + 9.0), 70.0, lie)
+			o["droop"] = float(o["droop"]) + 0.12 * sit
+		at.x += ox
+		if t > FALL - 0.05:
+			# Pisa donde ya no hay suelo / He steps where there's no ground left
+			var f := t - FALL
+			var trip := smoothstep(0.0, 0.5, f)
+			var drop := maxf(0.0, f - 0.42)
+			var tilt := 0.28 * trip + 0.75 * smoothstep(0.35, 1.1, f)
+			# Gira sobre su centro, no sobre los pies: cae dentro de la fosa / He turns around his middle, not his feet: he falls inside the grave
+			at += Vector2(86.0 * smoothstep(0.0, 0.8, f) - sin(tilt) * 96.0 * smoothstep(0.3, 0.9, f), 480.0 * drop * drop)
+			o["tilt"] = tilt
+			o["flail"] = smoothstep(0.12, 0.5, f)
+			o["mv"] = 1.0 - trip * 0.4
+			o["phase"] = _table(_phase, t) + 0.3 * trip
+			o["droop"] = 0.1
+		if lie < 0.1 and sit < 0.5 and t < FALL + 0.4:
+			var sh := PackedVector2Array()
+			for k in 18:
+				sh.append(Vector2(at.x + 3.0, GY + 1.0 + _y()) + Vector2.from_angle(TAU * k / 18.0) * Vector2(34, 5))
+			if q == 0:
+				ci.draw_colored_polygon(sh, Color(0.03, 0.02, 0.06, 0.45))
+		LifeRig.draw(ci, id, at, o)

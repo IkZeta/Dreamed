@@ -1,0 +1,171 @@
+class_name LifeRig
+extends RefCounted
+## Esqueleto de perfil del final solitario: coloca las piezas de tools/ending_art.py. Los pies pisan
+## de verdad (cinemática inversa de cadera, rodilla y tobillo), así que no patinan sobre el suelo.
+## Sirve para Kroker en todas sus edades y para la gente que se cruza.
+## Profile skeleton for the lonely ending: places the parts from tools/ending_art.py. The feet really
+## plant (hip, knee and ankle inverse kinematics), so they don't skate over the ground. Used for
+## Kroker at every age and for the passers-by.
+
+const STANCE := 0.6          # parte del ciclo con el pie en el suelo / share of the cycle with the foot on the ground
+const FAR := Color(0.6, 0.58, 0.7)
+static var _tex := {}
+
+
+static func tex(part: String) -> Texture2D:
+	if not _tex.has(part):
+		_tex[part] = load("res://assets/ending/%s.png" % part)
+	return _tex[part]
+
+
+static func put(ci: CanvasItem, part: String, xf: Transform2D, mod := Color.WHITE) -> void:
+	ci.draw_set_transform_matrix(xf)
+	ci.draw_texture(tex(part), EndingParts.AT[part], mod)
+
+
+## Cuánto se avanza en un ciclo de dos pasos / How far a two-step cycle moves him
+static func cycle_len(stride: float) -> float:
+	return 2.0 * stride / STANCE
+
+
+## Dónde está un tobillo en el punto u del ciclo: x, altura e inclinación del pie
+## Where an ankle is at point u of the cycle: x, height and foot pitch
+static func _foot(u: float, stride: float, lift: float) -> Vector3:
+	u = fposmod(u, 1.0)
+	if u < STANCE:
+		var k := u / STANCE
+		var heel := smoothstep(0.68, 1.0, k)
+		return Vector3(lerpf(stride, -stride, k), -heel * 6.0, 0.55 * heel - 0.22 * (1.0 - smoothstep(0.0, 0.12, k)))
+	var w := (u - STANCE) / (1.0 - STANCE)
+	return Vector3(lerpf(-stride, stride, smoothstep(0.0, 1.0, w)), -6.0 * (1.0 - w) - lift * sin(w * PI), lerpf(0.55, -0.22, w))
+
+
+## o: bones [torso, brazo, antebrazo, muslo, espinilla], stride, lift, phase (0..1), mv (0..1 andando),
+## lean, droop (cabeza), sit, lie, seat (altura de la cadera sentado), arms, hold, blink, tint, head, hscale, run
+static func draw(ci: CanvasItem, who: String, at: Vector2, o: Dictionary) -> void:
+	var own: Array = EndingParts.BONES[who]
+	var bn: Array = o.get("bones", own)
+	var kx: float = bn[0] / own[0]
+	var face: float = o.get("face", 1.0)
+	var size: float = o.get("size", 1.0)
+	var tint: Color = o.get("tint", Color.WHITE)
+	var dark := Color(tint.r * FAR.r, tint.g * FAR.g, tint.b * FAR.b, tint.a)
+	var base := Transform2D(0.0, Vector2(face * size, size), 0.0, at) * Transform2D(float(o.get("tilt", 0.0)), Vector2.ZERO)
+	var g: float = o.get("phase", 0.0)
+	var mv: float = o.get("mv", 1.0)
+	var stride: float = o.get("stride", 18.0)
+	var lift: float = o.get("lift", 7.0)
+	var sit: float = o.get("sit", 0.0)
+	var lie: float = o.get("lie", 0.0)
+	var run: float = o.get("run", 0.0)
+	var t: float = o.get("t", 0.0)
+	var ankle := 7.0 * kx
+	var leg: float = bn[3] + bn[4]
+	# La cadera sube y baja con los pasos; quieto, respira / The hip rises and falls with the steps; standing, he breathes
+	var bob := (cos(g * TAU * 2.0) * 1.6 + 1.6) * mv + sin(t * 1.6) * 0.5 * (1.0 - mv)
+	var hip := Vector2(0, -ankle - leg * (0.988 - 0.03 * run) + bob - absf(sin(g * TAU)) * 7.0 * run)
+	hip = hip.lerp(Vector2(0, -float(o.get("seat", 58.0))), maxf(sit, lie))
+	var lean: float = lerpf(float(o.get("lean", 0.1)) + sin(g * TAU * 2.0 + 0.6) * 0.012 * mv + sin(t * 1.6) * 0.008, 0.34, sit)
+	lean = lerpf(lean, -PI / 2.0, lie)
+	var legs := []
+	for i in 2:
+		var f := _foot(g + 0.5 * i, stride, lift + 16.0 * run)
+		var idle := Vector3(3.0 if i == 0 else -5.0, 0, 0)
+		f = idle.lerp(f, mv)
+		var to := Vector2(f.x, -ankle + f.y) - hip
+		var l1: float = bn[3]
+		var l2: float = bn[4]
+		var d := clampf(to.length(), absf(l1 - l2) + 1.0, l1 + l2 - 0.2)
+		var dir := atan2(-to.x, to.y)             # 0 = recto abajo, negativo = delante / 0 = straight down, negative = forward
+		var bend := acos(clampf((l1 * l1 + d * d - l2 * l2) / (2.0 * l1 * d), -1.0, 1.0))
+		var th := dir - bend
+		var knee := hip + Vector2(0, l1).rotated(th)
+		var an := hip + to.normalized() * d
+		var sh := atan2(-(an - knee).x, (an - knee).y)
+		var rest := maxf(sit, lie)
+		th = lerpf(th, -PI / 2.0 + 0.1 * (1.0 - lie) * i, rest)
+		sh = lerpf(lerpf(sh, 0.06 - 0.1 * i, sit), -PI / 2.0, lie)
+		knee = hip + Vector2(0, l1).rotated(th)
+		an = knee + Vector2(0, l2).rotated(sh)
+		legs.append([th, knee, sh, an, lerpf(f.z, 0.0 if lie < 0.5 else -PI / 2.0 + 0.3, rest)])
+	var up := Vector2(sin(lean), -cos(lean))
+	var side := Vector2(cos(lean), sin(lean))
+	var neck: Vector2 = hip + up * (float(bn[0]) - 1.0) + side * 1.0
+	var sho: Vector2 = hip + up * (float(bn[0]) - 10.0 * kx) - side * 2.0
+	# Brazos / Arms
+	var sw := cos(g * TAU) * (0.3 + 0.75 * run) * mv
+	var arm := [[sw, sw - 0.2 - 1.3 * run - 0.12 * absf(sw)], [-sw, -sw - 0.2 - 1.3 * run]]
+	match o.get("hold", ""):
+		"strap":      # agarrado al asa de la mochila / holding the backpack strap
+			arm[0] = [0.34 + sw * 0.1, -2.35 + sw * 0.1]
+		"pocket":     # manos en el bolsillo / hands in the pocket
+			arm[0] = [0.42 + sw * 0.12, -0.95 + sw * 0.08]
+			arm[1] = [0.3 - sw * 0.12, -1.05 - sw * 0.08]
+		"case":
+			arm[0] = [sw * 0.4 + 0.04, sw * 0.42 - 0.04]
+		"cane":
+			arm[0] = [-0.24 + sw * 0.16, -0.62 + sw * 0.22]
+		"umbrella":
+			arm[0] = [-0.35, -2.2]
+		"phone":
+			arm[0] = [-0.3, -2.0 + sin(t * 1.3) * 0.05]
+		"talk":
+			arm[0] = [-0.2 + sin(t * 2.1) * 0.12, -1.2 + sin(t * 2.7) * 0.3]
+	for i in 2:
+		arm[i][0] = lerpf(lerpf(arm[i][0], -0.5 + 0.08 * i, sit), -PI / 2.0 + 0.12, lie) + lean * 0.35 * (1.0 - lie)
+		arm[i][1] = lerpf(lerpf(arm[i][1], -1.15 + 0.1 * i, sit), -PI / 2.0 + 0.05, lie) + lean * 0.2 * (1.0 - lie)
+	var flail: float = o.get("flail", 0.0)
+	if flail > 0.0:
+		arm[0] = [lerpf(arm[0][0], -2.3, flail), lerpf(arm[0][1], -2.7, flail)]
+		arm[1] = [lerpf(arm[1][0], -1.5, flail), lerpf(arm[1][1], -1.9, flail)]
+
+	# Orden: brazo y pierna del fondo, pierna de delante, torso, cabeza, brazo de delante
+	# Order: far arm and leg, near leg, torso, head, near arm
+	_arm(ci, who, base, sho + side * 4.0, arm[1], bn, own, kx, dark)
+	_leg(ci, who, base, hip + side * 2.0, legs[1], bn, own, kx, dark)
+	_leg(ci, who, base, hip, legs[0], bn, own, kx, tint)
+	put(ci, "torso_" + who, base * Transform2D(lean, Vector2(kx, kx), 0.0, hip), tint)
+	var hs: float = o.get("hscale", 1.0)
+	var droop: float = lerpf(float(o.get("droop", 0.3)) + sin(g * TAU * 2.0 - 0.7) * 0.02 * mv, 0.0, lie)
+	put(ci, o.get("head", "head_" + who) + ("_blink" if o.get("blink", false) else ""), base * Transform2D(lean * lerpf(0.5, 1.0, lie) + droop, Vector2(hs, hs), 0.0, neck), tint)
+	var hand := _arm(ci, who, base, sho, arm[0], bn, own, kx, tint)
+	match o.get("hold", ""):
+		"case":
+			put(ci, "case", base * Transform2D(sw * 0.25, Vector2(kx, kx), 0.0, hand + Vector2(0, -3)), tint)
+			_hand_over(ci, who, base, sho, arm[0], bn, own, kx, tint)
+		"umbrella":
+			put(ci, "umbrella", base * Transform2D(0.05, hand + Vector2(1, 12)), tint)
+		"cane":
+			if flail <= 0.0:
+				# El bastón se apoya a la vez que la pierna del fondo / The cane plants along with the far leg
+				var c := _foot(g + 0.5, stride * 0.9, 5.0)
+				var tip := Vector2(lerpf(26.0, 24.0 + c.x * 0.8, mv), c.y * mv + 1.0)
+				ci.draw_set_transform_matrix(base)
+				var top := hand + Vector2(0, -4)
+				ci.draw_line(top, tip, Color("15121c") * Color(1, 1, 1, tint.a), 5.0)
+				ci.draw_line(top, tip, Color("7a5a3e") * tint, 3.0)
+				ci.draw_line(top + Vector2(-1, 0), tip + Vector2(-1, 0), Color("a8805a") * tint, 1.0)
+				ci.draw_line(top + Vector2(-7, 1), top + Vector2(3, -1), Color("15121c") * Color(1, 1, 1, tint.a), 5.0)
+				ci.draw_line(top + Vector2(-6, 1), top + Vector2(2, -1), Color("7a5a3e") * tint, 3.0)
+				_hand_over(ci, who, base, sho, arm[0], bn, own, kx, tint)
+	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+static func _leg(ci: CanvasItem, who: String, base: Transform2D, hip: Vector2, l: Array, bn: Array, own: Array, kx: float, mod: Color) -> void:
+	var off: Vector2 = hip * 0.0
+	put(ci, "shoe_" + who, base * Transform2D(float(l[4]), Vector2(kx, kx), 0.0, l[3] + off), mod)
+	put(ci, "shin_" + who, base * Transform2D(float(l[2]), Vector2(kx, bn[4] / own[4]), 0.0, l[1] + off), mod)
+	put(ci, "thigh_" + who, base * Transform2D(float(l[0]), Vector2(kx, bn[3] / own[3]), 0.0, hip), mod)
+
+
+static func _arm(ci: CanvasItem, who: String, base: Transform2D, sho: Vector2, a: Array, bn: Array, own: Array, kx: float, mod: Color) -> Vector2:
+	var el: Vector2 = sho + Vector2(0, bn[1]).rotated(a[0])
+	put(ci, "arm_" + who, base * Transform2D(float(a[0]), Vector2(kx, bn[1] / own[1]), 0.0, sho), mod)
+	put(ci, "fore_" + who, base * Transform2D(float(a[1]), Vector2(kx, bn[2] / own[2]), 0.0, el), mod)
+	return el + Vector2(0, bn[2]).rotated(a[1])
+
+
+## La mano, otra vez por encima de lo que agarra / The hand again, over what it's holding
+static func _hand_over(ci: CanvasItem, who: String, base: Transform2D, sho: Vector2, a: Array, bn: Array, own: Array, kx: float, mod: Color) -> void:
+	var el: Vector2 = sho + Vector2(0, bn[1]).rotated(a[0])
+	put(ci, "fore_" + who, base * Transform2D(float(a[1]), Vector2(kx, bn[2] / own[2]), 0.0, el), mod)

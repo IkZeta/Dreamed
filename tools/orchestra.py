@@ -804,66 +804,231 @@ def evil_ad_boss_theme() -> tuple:
 
 
 def ending_alone_theme() -> tuple:
-    """Final solitario (scripts/endings/lonely_ending.gd): el leitmotiv del primer sueño, muy lento,
-    a la medida de la escena. Empieza en una caja de música (la infancia), pasa al piano y a las
-    cuerdas mientras Kroker crece, se va quedando sin instrumentos al envejecer, y en el cementerio
-    la caja de música se queda sin cuerda a mitad de la melodía. No se repite.
-    Lonely ending: the first dream's leitmotif, very slow, cut to fit the scene. It starts on a music
-    box (childhood), moves to piano and strings as Kroker grows, loses its instruments as he ages, and
-    in the cemetery the music box winds down halfway through the tune. It doesn't loop."""
-    beat = 60.0 / 54
-    bar_len = beat * 4
-    piano, cello = 0, 42
-    chords = [[50, 57, 62, 65], [46, 53, 58, 62], [43, 50, 58, 62], [45, 52, 57, 61]]     # re m, si b, sol m, la
-    mel = [(0, 0, 69, 3), (0, 3, 67, 1), (1, 0, 65, 4), (2, 0, 67, 2), (2, 2, 62, 2), (3, 0, 64, 4),
-           (4, 0, 69, 2), (4, 2, 70, 2), (5, 0, 65, 4), (6, 0, 65, 3), (6, 3, 62, 1), (7, 0, 61, 4)]
-    end = 124.0
+    """Final solitario (scripts/endings/lonely_ending.gd): el leitmotiv del primer sueño contado a lo
+    largo de una vida, compuesto sobre los tiempos de la escena (compases de 3,5 s desde el 8,5).
+      0 cuarto: caja de música y reloj · 3 ducha: arpa y celesta como agua · 6 colegio: clarinete y
+      pizzicatos, con una burla de flauta · 9 pista: ostinato y oboe · 13 cama: coro, tictac y arpa
+      que se aceleran mientras pasan los años · 16 ciudad: el tema entero, violines y piano · 20 oficina:
+      máquina de marimba, piano y caja china · 23 su cumpleaños, solo, en una caja de música que se
+      corta al apagar la vela · 26 otoño: violonchelo, en mayor · 29 invierno: toda la cuerda y coro ·
+      32 cementerio: campana y piano · caída: silencio · la caja de música se queda sin cuerda.
+    Lonely ending: the first dream's leitmotif told across a lifetime, composed on the scene's timings
+    (3.5 s bars from 8.5): bedroom (music box and clock), shower (harp and celesta like water), school
+    (clarinet and pizzicato, with a taunting flute), track (ostinato and oboe), bed (choir, ticking and a
+    quickening harp as the years go by), city (the full theme, violins and piano), office (a machine of
+    marimba, piano and woodblock), his birthday, alone, on a music box cut short when the candle goes
+    out, autumn (cello, in major), winter (full strings and choir), cemetery (bell and piano), the fall
+    (silence), and the music box winding down."""
+    BAR, B0 = 3.5, 8.5
+    bt = BAR / 4
+    at = lambda bar, beat=0.0: B0 + bar * BAR + beat * bt
+    DM, BB, GM, A_, F_, C_, A7, EB = [38, 57, 62, 65], [34, 58, 62, 65], [31, 58, 62, 67], [33, 57, 61, 64], [29, 57, 60, 65], [36, 55, 60, 64], [33, 55, 61, 64], [39, 58, 63, 67]
+    harmony = ([DM, BB, GM] + [DM, F_, A_] + [DM, BB, A7] + [DM, F_, GM, A7] + [BB, EB, A7] + [DM, BB, GM, A7] + [DM, EB, A7]
+               + [F_, C_, DM] + [F_, C_, BB] + [DM, GM, A7] + [DM, BB, A_, DM])
+    phrase_a = [(0, 0, 69, 1.5), (0, 1.5, 67, 0.5), (0, 2, 65, 1), (0, 3, 67, 1), (1, 0, 65, 2.5), (1, 2.5, 64, 0.5), (1, 3, 62, 1), (2, 0, 67, 1.5), (2, 1.5, 65, 0.5), (2, 2, 62, 2), (3, 0, 61, 1), (3, 1, 64, 3)]
+    phrase_b = [(0, 0, 74, 1.5), (0, 1.5, 72, 0.5), (0, 2, 69, 1), (0, 3, 70, 1), (1, 0, 69, 1.5), (1, 1.5, 67, 0.5), (1, 2, 65, 1), (1, 3, 67, 1), (2, 0, 70, 1), (2, 1, 69, 1), (2, 2, 67, 2), (3, 0, 69, 1.5), (3, 1.5, 67, 0.5), (3, 2, 61, 2)]
+    end = 152.0
 
     def build():
-        box = Track(MUSIC_BOX, pan=0.1, gain_db=-3.0, lp=9000)
-        pno = Track(piano, pan=-0.12, gain_db=-3.0, lp=7000, human=0.018)
-        strings = Track(STRINGS_SLOW, pan=0.15, gain_db=-10.0, lp=4800, human=0.0)
-        vc = Track(cello, pan=-0.2, gain_db=-7.0, lp=4200)
-        for i in range(23):
-            ch = chords[i % 4]
-            s = i * bar_len
-            if i < 4:
-                # Infancia: caja de música casi desnuda / Childhood: an almost bare music box
-                for b, k in ((0, 1), (2, 2)):
-                    box.note(s + b * beat, beat * 2, ch[k] + 12, 46)
-            elif i < 20:
-                old = i >= 16
-                pno.note(s, bar_len, ch[0] - 12, 58 if not old else 46)
-                for b, k in (((1, 1), (2, 2), (3, 3)) if not old else ((2, 2),)):
-                    pno.note(s + b * beat, beat * (4 - b), ch[k], 46 if not old else 38)
-                if 6 <= i < 17:
-                    for n in ch[1:]:
-                        strings.note(s, bar_len + 0.3, n, 40 + min(i - 6, 5) * 4 - max(0, i - 13) * 6)
-            else:
-                pno.note(s, bar_len, ch[0] - 12, 40)
-        for bi, b, n, d in mel:
-            if bi < 4:
-                box.note(bi * bar_len + b * beat, d * beat, n + 12, 70)
-            t = (bi + 4) * bar_len + b * beat
-            pno.note(t, d * beat, n, 66)
-            # El violonchelo canta la vida adulta / The cello sings through adulthood
-            t = (bi + 9) * bar_len + b * beat
-            if bi + 9 < 17:
-                vc.note(t, d * beat, n - 12, 66)
-            # De viejo, el piano solo recuerda trozos / In old age the piano only remembers fragments
-            t = (bi + 17) * bar_len + b * beat
-            if bi in (0, 1, 3):
-                pno.note(t, d * beat, n, 48)
-        # En el cementerio: la caja de música, cada vez más despacio, y no llega a acabar
-        # In the cemetery: the music box, slower and slower, and it never gets to finish
-        t, gap = 105.5, beat * 0.95
-        for k, n in enumerate([81, 81, 79, 77, 79, 74, 76]):
-            box.note(t, 3.0, n, 58 - k * 5)
-            t += gap
-            gap *= 1.2
-        return [box, pno, strings, vc]
+        T = {}
 
-    return build, end, dict(room=0.85, wet=0.38)
+        def tr(name, prog, pan, gain, lp=12000, human=0.012, drums=False, hp=40.0):
+            T[name] = Track(prog, pan=pan, gain_db=gain, lp=lp, human=human, drums=drums, hp=hp)
+            return T[name]
+        box = tr("box", MUSIC_BOX, 0.1, -2.0, 9500)
+        pno = tr("pno", 0, -0.1, -2.5, 8500, 0.016)
+        cel = tr("cel", CELESTA, 0.35, -7.0, 10000)
+        harp = tr("harp", HARP, -0.35, -4.0, 10000)
+        glk = tr("glk", GLOCK, 0.4, -15.0, 10000)
+        mar = tr("mar", MARIMBA, 0.25, -7.0, 8000, 0.004)
+        piz = tr("piz", 45, -0.25, -6.0, 8000, 0.006)
+        vln = tr("vln", 48, -0.3, -7.0, 8500, 0.0)
+        pad = tr("pad", STRINGS_SLOW, 0.1, -9.0, 5200, 0.0)
+        vla = tr("vla", 41, 0.2, -11.0, 5200, 0.0)
+        vc = tr("vc", 42, 0.28, -5.0, 5200, 0.01)
+        sv = tr("sv", 40, -0.2, -9.5, 7000, 0.012)
+        cb = tr("cb", 43, 0.15, -8.0, 2400, 0.0)
+        cho = tr("cho", CHOIR, 0.0, -11.0, 5200, 0.0)
+        ob = tr("ob", 68, 0.15, -10.0, 6500, 0.012)
+        cla = tr("cla", 71, -0.2, -7.0, 6500, 0.012)
+        flu = tr("flu", FLUTE, 0.45, -11.0, 8000, 0.01)
+        hrn = tr("hrn", 60, -0.4, -12.0, 3200, 0.0)
+        bell = tr("bell", 14, 0.0, -9.0, 6000)
+        tick = tr("tick", 115, 0.5, -17.0, 9000, 0.0)
+        kit = tr("kit", 48, 0.0, -8.0, 7000, 0.004, True, 30.0)
+
+        def mel(track, phrase, bar, vel, octave=0, n=99, start=0):
+            for bi, b, k, d in phrase:
+                if start <= bi < start + n:
+                    track.note(at(bar + bi - start, b), d * bt * 1.04, k + octave, vel)
+
+        def low(bar, vel, tr_=None):
+            (tr_ or cb).note(at(bar), BAR * 1.02, harmony[bar][0], vel)
+
+        def chord(track, bar, vel, octave=0, voices=(1, 2, 3), ln=1.06):
+            for v in voices:
+                track.note(at(bar), BAR * ln, harmony[bar][v] + octave, vel)
+
+        # --- Despertar: reloj, un acorde de aire y las primeras notas sueltas / Waking: a clock, a breath of a chord and the first loose notes
+        for k in range(9):
+            tick.note(0.6 + k * bt, 0.1, 76 if k % 2 else 72, 40 - k)
+        for n in (50, 57, 62):
+            pad.note(0.2, 8.6, n, 40)
+        for t, n in ((2.6, 81), (4.3, 77), (5.9, 79), (7.2, 74)):
+            box.note(t, 2.0, n, 50)
+        # --- 0-2 Cuarto / Bedroom
+        mel(box, phrase_a, 0, 72, 12, 3)
+        for b in range(3):
+            pno.note(at(b), BAR, harmony[b][0] + 12, 48)
+            for q, v in ((1, 1), (2, 2), (3, 3)):
+                pno.note(at(b, q), bt * 1.6, harmony[b][v], 38)
+            if b:
+                chord(pad, b, 40)
+        # --- 3-5 Ducha: gotas / Shower: drops
+        for b in range(3, 6):
+            h = harmony[b]
+            tones = [h[1], h[2], h[3], h[1] + 12, h[2] + 12, h[3] + 12, h[1] + 24, h[3] + 12]
+            for q in range(16):
+                harp.note(at(b, q / 4), bt * 0.9, tones[(q * 3) % 8 if q % 5 == 4 else (q if q < 8 else 15 - q) % 8], 50 + (10 if q % 4 == 0 else 0))
+            for q, v in ((0.75, 3), (2.25, 2), (3.5, 1)):
+                cel.note(at(b, q), 1.2, h[v] + 24, 44)
+            low(b, 46)
+            chord(pad, b, 46)
+        flu.note(at(3), BAR * 1.0, 81, 48), flu.note(at(4), BAR * 0.75, 77, 50), flu.note(at(4, 3), bt, 79, 48), flu.note(at(5), BAR * 0.9, 76, 50)
+        # --- 6-8 Colegio / School
+        mel(cla, phrase_b, 6, 70, 0, 3)
+        for b in range(6, 9):
+            h = harmony[b]
+            for q in range(8):
+                piz.note(at(b, q / 2), 0.3, (h[0] + 12) if q in (0, 4) else h[1 + q % 3], 62 if q % 4 == 0 else 46)
+            for q in (0.5, 1.5, 2.5, 3.5):
+                mar.note(at(b, q), 0.3, h[2] + 12, 42)
+            chord(pad, b, 36)
+        # La burla de siempre, en tercera menor / The age-old taunt, on a minor third
+        for t0 in (at(7, 0.5), at(8, 0.0)):
+            for q, n in ((0, 79), (0.5, 76), (0.75, 81), (1.25, 79), (1.75, 76)):
+                flu.note(t0 + q * bt, bt * 0.3, n, 50)
+                glk.note(t0 + q * bt, bt * 0.3, n, 40)
+        pno.note(35.95, 1.6, 26, 58)       # la bola de papel / the paper ball
+        # --- 9-12 Pista / Track
+        mel(ob, phrase_a, 9, 74, 0, 4)
+        for b in range(9, 13):
+            h = harmony[b]
+            v = 50 + (b - 9) * 5
+            for q in range(16):
+                piz.note(at(b, q / 4), 0.2, [h[0] + 12, h[1], h[2], h[1], h[3], h[1], h[2], h[1]][q % 8], v if q % 4 == 0 else v - 16)
+            for q in range(4):
+                kit.note(at(b, q), 0.3, 36, 40 + (b - 9) * 5)
+                kit.note(at(b, q + 0.28), 0.3, 36, 24 + (b - 9) * 4)      # como un corazón / like a heart
+            chord(vln, b, 40 + (b - 9) * 7)
+            low(b, 54 + (b - 9) * 4)
+            hrn.note(at(b), BAR, h[1], 46 + (b - 9) * 6)
+        # --- 13-15 Cama: los años / Bed: the years
+        for b in range(13, 16):
+            chord(cho, b, 44 + (b - 13) * 12), chord(pad, b, 38 + (b - 13) * 12)
+        mel(box, phrase_a, 13, 50, 12, 1)
+        t, gap = at(13, 3.4), 0.5
+        while t < 62.6:
+            tick.note(t, 0.05, 76 if int(t * 10) % 2 else 72, int(34 + (t - 57) * 7))
+            t += gap
+            gap = max(0.075, gap * 0.94)
+        for k, t0 in enumerate((58.6, 59.6, 60.4, 61.0, 61.5)):
+            run = [50, 53, 57, 60, 62, 65, 69, 72, 74, 77, 81, 84]
+            for q, n in enumerate(run if k % 2 == 0 else run[::-1]):
+                harp.note(t0 + q * (0.075 - k * 0.006), 1.0, n + (1 if k == 3 else 0), 46 + k * 6)
+        for q in range(16):
+            kit.note(61.6 + q * 0.17, 0.2, 47, 20 + q * 3)     # redoble de timbal / timpani roll
+        # --- 16-19 Ciudad: el tema entero / City: the full theme
+        mel(vln, phrase_b, 16, 92, 0), mel(vln, phrase_b, 16, 70, 12), mel(sv, phrase_b, 16, 84, 12)
+        for b in range(16, 20):
+            h = harmony[b]
+            pno.note(at(b), BAR, h[0], 82), pno.note(at(b), BAR, h[0] + 12, 72)
+            for q in range(8):
+                pno.note(at(b, q / 2), bt * 0.8, [h[1], h[2], h[3], h[1] + 12, h[3], h[2] + 12, h[3], h[2]][q], 58 if q % 2 == 0 else 48)
+            chord(pad, b, 66), chord(cho, b, 46, 0), low(b, 78)
+            hrn.note(at(b), BAR, h[2], 60)
+            kit.note(at(b), 0.5, 36, 58), kit.note(at(b, 2.5), 0.4, 36, 40)
+            harp.note(at(b, 0), 1.0, h[1] + 12, 56), harp.note(at(b, 0.25), 1.0, h[2] + 12, 52), harp.note(at(b, 0.5), 1.0, h[3] + 12, 50)
+        for bi, b, n, d in ((0, 1, 57, 1), (0, 2, 62, 2), (1, 0, 58, 1), (1, 1, 62, 1), (1, 2, 65, 1), (1, 3, 62, 1), (2, 0, 58, 2), (2, 2, 55, 1), (2, 3, 58, 1), (3, 0, 57, 2), (3, 2, 55, 2)):
+            vc.note(at(16 + bi, b), d * bt * 1.03, n, 78)
+        kit.note(at(16), 2.5, 49, 44)
+        # --- 20-22 Oficina: la máquina / Office: the machine
+        for b in range(20, 23):
+            h = harmony[b]
+            for q in range(16):
+                mar.note(at(b, q / 4), 0.16, [h[1], h[3], h[2], h[3], h[1] + 12, h[3], h[2], h[3]][q % 8], 62 if q % 4 == 0 else 46)
+                if q % 2 == 0 or q in (7, 13):
+                    tick.note(at(b, q / 4), 0.05, 77 if q % 8 == 0 else 71, 50 if q % 4 == 0 else 36)
+            for q in (0, 1.5, 2, 3.5):
+                pno.note(at(b, q), 0.18, h[0] + (0 if q in (0, 2) else 12), 66)
+                piz.note(at(b, q), 0.2, h[1], 54)
+            chord(vln, b, 34 + (b - 20) * 6, 12, (1, 3))
+            cla.note(at(b, 0.5), bt * 1.5, h[3], 52), cla.note(at(b, 2.5), bt * 1.5, h[3] - 1, 52)
+            low(b, 58)
+        glk.note(at(20), 1.0, 86, 50), glk.note(at(22), 1.0, 85, 50)
+        # --- 23-25 Su cumpleaños / His birthday
+        t = 90.6
+        song = [(60, .62), (60, .3), (62, .95), (60, .95), (65, .95), (64, 1.5), (60, .62), (60, .3)]
+        for n, d in song:
+            box.note(t, d * 1.6, n + 12, 46)
+            t += d
+        # ... y ahí se apaga la vela / ... and there the candle goes out
+        for t0, ch in ((90.6, F_), (93.4, C_), (95.9, GM)):
+            pno.note(t0, 2.8, ch[0] + 12, 40)
+            for k, v in enumerate((1, 2, 3)):
+                pno.note(t0 + 0.05 * k, 2.6, ch[v], 32)
+        for n in (38, 50, 53, 57):
+            pad.note(97.2, 3.6, n, 34)
+        pno.note(97.3, 4.0, 26, 50), pno.note(98.6, 2.0, 69, 34), pno.note(99.0, 2.0, 65, 30)
+        # --- 26-28 Otoño, en mayor / Autumn, in major
+        for bi, b, n, d in ((0, 0, 60, 1.5), (0, 1.5, 62, .5), (0, 2, 65, 2), (1, 0, 64, 1.5), (1, 1.5, 62, .5), (1, 2, 60, 1), (1, 3, 55, 1), (2, 0, 62, 1.5), (2, 1.5, 65, .5), (2, 2, 70, 1), (2, 3, 69, 1)):
+            vc.note(at(26 + bi, b), d * bt * 1.05, n, 86)
+            if bi:
+                ob.note(at(26 + bi, b), d * bt, n + 12, 50)
+        for b in range(26, 29):
+            h = harmony[b]
+            pno.note(at(b), BAR, h[0] + 12, 60)
+            for q in range(1, 8):
+                pno.note(at(b, q / 2), bt, [h[1], h[2], h[3], h[1] + 12, h[3], h[2], h[1] + 12][q - 1], 44)
+            chord(pad, b, 52), low(b, 56)
+            harp.note(at(b, 3), 1.4, h[3] + 12, 48), harp.note(at(b, 3.25), 1.4, h[1] + 24, 46), harp.note(at(b, 3.5), 1.4, h[2] + 24, 44)
+            chord(vla, b, 40, 0, (2,))
+        # --- 29-31 Invierno: todo / Winter: everything
+        mel(vln, phrase_b, 29, 100, 0, 3), mel(vln, phrase_b, 29, 88, 12, 3), mel(sv, phrase_b, 29, 92, 12, 3), mel(vc, phrase_b, 29, 78, -12, 3)
+        for b in range(29, 32):
+            h = harmony[b]
+            v = (0, 4, -12)[b - 29]
+            chord(cho, b, 70 + v), chord(cho, b, 54 + v, 12, (1, 3)), chord(pad, b, 74 + v), low(b, 84 + v)
+            pno.note(at(b), BAR, h[0], 88 + v), pno.note(at(b), BAR, h[0] + 12, 78 + v)
+            for q in range(8):
+                pno.note(at(b, q / 2), bt * 0.8, [h[1], h[2], h[3], h[1] + 12, h[2] + 12, h[1] + 12, h[3], h[2]][q], 62 + v)
+            for q in range(8):
+                cel.note(at(b, q / 2 + 0.25), 0.8, [h[3], h[1] + 12, h[2] + 12, h[3] + 12][q % 4] + 12, 42)
+            hrn.note(at(b), BAR, h[1], 74 + v), hrn.note(at(b, 2), BAR / 2, h[2], 70 + v)
+            kit.note(at(b), 1.0, 36, 72 + v), kit.note(at(b, 2.5), 0.5, 36, 48 + v)
+        kit.note(at(29), 3.0, 49, 62)
+        # --- 32-35 Cementerio / Cemetery
+        for b in range(32, 35):
+            h = harmony[b]
+            bell.note(at(b), 6.0, 50, 74), cb.note(at(b), BAR * 1.02, h[0], 58)
+            chord(cho, b, 42 - (b - 32) * 4, -12, (1, 2)), chord(pad, b, 38, -12, (1, 2))
+            pno.note(at(b), BAR, h[0], 56)
+        mel(pno, phrase_a, 32, 58, 0, 3)
+        vc.note(at(33, 2), bt * 2, 57, 50), vc.note(at(34), BAR * 0.86, 56, 46)
+        bell.note(at(35), 1.4, 50, 80)
+        # --- La caída: nada; un golpe sordo / The fall: nothing; a dull thud
+        kit.note(133.9, 2.0, 36, 110), kit.note(133.9, 2.0, 41, 70), cb.note(133.9, 4.5, 26, 88), pno.note(133.9, 5.0, 21, 74)
+        # --- Lluvia y una caja de música sin cuerda / Rain and a music box running down
+        t, gap = 137.4, 0.8
+        for k, n in enumerate((81, 79, 77, 79, 77, 74, 73)):
+            box.note(t, 3.5, n, 62 - k * 5)
+            t += gap
+            gap *= 1.17
+        for n, v in ((38, 34), (50, 32), (57, 30), (62, 26)):
+            pad.note(145.2, 4.6, n, v)
+        return list(T.values())
+
+    return build, end, dict(room=0.85, wet=0.34)
 
 
 # Los que suenan una vez, sin bucle / The ones that play once, with no loop

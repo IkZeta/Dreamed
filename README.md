@@ -190,7 +190,9 @@ Si lo derrotas o aguantas, Kroker se despierta de verdad y se acaba la partida.
 
 Al vencer a Evil Ad, el final depende de cómo hayas jugado (`Endings.pick()`, en `scripts/endings/`):
 
-- **Solo:** ninguna amistad al máximo. Un travelling sigue a Kroker por toda su vida, siempre solo, hasta su propio velatorio, al que no va nadie. Dura unos dos minutos, tiene su propio tema y se puede saltar pulsando dos veces.
+- **Solo:** ninguna amistad al máximo. Un plano cerrado sigue a Kroker, que anda cabizbajo mientras el mundo y su edad se funden a su alrededor: su cuarto, la ducha, el colegio, la pista, la ciudad, la oficina, su cumpleaños, el parque... hasta su propio velatorio, al que no va nadie. Dura dos minutos y medio, con música compuesta sobre los tiempos de la escena, y se puede saltar pulsando dos veces.
+
+  El arte lo pinta `tools/ending_art.py` (Kroker de perfil por piezas) con `tools/ending_sets.py` (decorados por capas); el esqueleto que anda es `scripts/endings/life_rig.gd`.
 - **Con alguna amistad al máximo:** de momento, el despertar tranquilo de siempre.
 
 ### Jefes
