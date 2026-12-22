@@ -178,7 +178,7 @@ func _paint_front(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 		"l_court":
 			for k in 5:        # notas en el aire / notes in the air
 				var f := fposmod(t * 0.32 + k * 0.2, 1.0)
-				_spin(ci, "l_note", _hx() + 104.0 - f * 60.0 + sin(f * 9.0 + k) * 9.0, 190.0 - f * 96.0, sin(f * 7.0 + k) * 0.3, Color(1, 1, 1, 0.85 * sin(f * PI)), 0.8 + 0.3 * (k % 2))
+				_spin(ci, "l_note", _hx() + 132.0 - f * 16.0 + sin(f * 9.0 + k) * 8.0, 190.0 - f * 96.0, sin(f * 7.0 + k) * 0.3, Color(1, 1, 1, 0.85 * sin(f * PI)), 0.8 + 0.3 * (k % 2))
 			_glow(ci, 560.0 - x, 110, 420, 260, Color(1.0, 0.8, 0.5, 0.16))
 		"l_studio":
 			var px := 470.0 + 66.0 - x
