@@ -282,7 +282,7 @@ def head(name, r, sy, hair, style, blink, bare=False, **k):
     fr = "#2b2945"
     if bare:      # durmiendo o en la ducha, sin gafas / asleep or in the shower, without his glasses
         nx, ny = -0.16 * r, 1.0 * ry + NECK[name]
-        part("head_" + name + ("_sleep" if blink else ""), -1.5 * r - nx, -1.7 * ry - ny, 2.85 * r, 2.8 * ry, "<g transform='translate(%.2f,%.2f)'>%s</g>" % (-nx, -ny, b))
+        part("head_" + name + ("_sleep" if blink else "" if name == "kidwet" else "_bare"), -1.5 * r - nx, -1.7 * ry - ny, 2.85 * r, 2.8 * ry, "<g transform='translate(%.2f,%.2f)'>%s</g>" % (-nx, -ny, b))
         return
     b += S(q("M0.36,0.03 L-0.06,0.05"), fr, 1.6)
     b += "<ellipse cx='%.1f' cy='%.1f' rx='%.1f' ry='%.1f' fill='#cfe0f0' fill-opacity='0.2' stroke='%s' stroke-width='2'/>" % (0.65 * r, 0.08 * ry, 0.28 * r, 0.28 * r, fr)
@@ -447,11 +447,16 @@ def hero():
             head(n, blink=True, **h)
         if n in ("kidpj", "kidwet", "teen", "suit"):
             head(n, blink=True, bare=True, **h)
+            if n != "kidwet":
+                head(n, blink=False, bare=True, **h)
     for n, b in BODY.items():
         body(n, **b)
     # Maletín y bastón / Briefcase and cane
     b = S("M-6,2 Q-6,-5 0,-5 Q6,-5 6,2", "#2a1c18", 2.4) + V("M-20,2 L20,2 L21,28 L-21,28 Z", "#5a3a2a", 3, 2, 0.35, 0.25, F(-24, 12, 50, 1.4, "#3a241a")) + F(-3, 9, 6, 6, "#c8a050") + F(-14, 9, 4, 5, "#3a241a") + F(10, 9, 4, 5, "#3a241a")
     part("case", -25, -9, 50, 41, b)
+    # Las gafas sueltas, con el centro en el cristal / The loose glasses, centred on the lens
+    b = S("M-10,-1 L-26,-1 q-3,0 -4,3", "#2b2945", 1.8) + S("M10,-2 q3,-1 5,0", "#2b2945", 1.6) + "<ellipse cx='0' cy='0' rx='10' ry='10' fill='none' stroke='#2b2945' stroke-width='2.2'/>" + S("M-5,3 l5,-6", "#ffffff", 1.3)
+    part("glasses", -32, -13, 50, 26, b)
     # El bastón suelto, con el centro en medio de la vara / The loose cane, centred on the middle of the shaft
     b = S("M42,0 L-34,0 C-46,0 -47,15 -36,15 L-31,14", INK, 7.4) + S("M42,0 L-34,0 C-46,0 -47,15 -36,15 L-31,14", "#8a6242", 5) + S("M40,-1.2 L-34,-1.2 C-43,-1 -46,6 -43,11", "#c09468", 1.3) + F(36, -2.6, 7, 5.2, "#2a2428") + F(-25, -2.6, 4, 5.2, "#c8a860")
     part("cane", -50, -6, 98, 28, b)

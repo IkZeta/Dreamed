@@ -168,7 +168,7 @@ class Stage extends Control:
 	]
 	const HEAD_R := {"kidpj": 36.0, "kidwet": 36.0, "kid": 36.0, "teen": 32.0, "suit": 28.0, "forty": 28.0, "mid": 27.5, "old": 27.0}
 	## Ratos en que se para: desde, hasta / Moments when he stops: from, to
-	const STOPS := [[-5.0, 8.4], [17.6, 24.0], [56.0, 63.6], [94.8, 99.4], [FALL, 999.0]]
+	const STOPS := [[-5.0, 8.4], [17.6, 24.0], [56.0, 64.7], [94.8, 99.4], [FALL, 999.0]]
 	const HZ := 60.0
 	const BED := 134.0         # (la de adolescente, 96 más allá, bajo la ventana / the teenager's, 96 further, under the window)
 	const BED2 := 230.0        # origen de la cama en el decorado / the bed's origin on the set
@@ -291,14 +291,19 @@ class Stage extends Control:
 	func _camera() -> Transform2D:
 		var o := _pose(0, minf(t, FALL - 0.06))
 		var bones: Array = o["bones"]
-		var neck: Vector2 = o["at"] + LifeRig.neck_rest(o["id"], o)
-		var lie: float = o.get("lie", 0.0)
+		# Le sigue con un poco de retraso, como quien lleva la cámara al hombro
+		# It follows with a slight delay, as if someone were carrying the camera
+		var neck := Vector2.ZERO
+		for k in 6:
+			var p := _pose(0, clampf(t - k * 0.09, 0.0, FALL - 0.06))
+			neck += (p["at"] + LifeRig.neck_rest(p["id"], p)) / 6.0
+		var lie := _key(t, [[3.5, 1.0], [5.6, 0.0], [57.5, 0.0], [59.0, 1.0], [62.1, 1.0], [63.7, 0.0]])
 		var low := size.y - 28.0
 		var zoom := Z
 		var at := Vector2(size.x * 0.44, low - float(bones[0]) * 0.5 * Z)
 		if t < 9.5:
 			at = at.lerp(Vector2(size.x * 0.52, low - 74.0), lie)
-		elif t > 56.0 and t < 64.5:
+		elif t > 56.0 and t < 65.0:
 			zoom = lerpf(Z, 1.9, lie)
 			at = at.lerp(Vector2(size.x * 0.46, low - 46.0), lie)
 		# En la ducha se abre un poco, para que se vea caer el agua / In the shower it opens up a little, so the falling water shows
@@ -367,13 +372,15 @@ class Stage extends Control:
 			var wet: bool = SCENES[_scene_at(t)][0] in ["s1", "s5", "s9"]
 			Audio.play("land", -25.0, 0.12, 1.15 if wet else 0.8)
 		_last_g = g
-		_once("up", 2.6, "blanket", -12.0, 0.85)
-		_once("off", 5.0, "blanket", -16.0, 1.0)
+		_once("up", 3.9, "blanket", -12.0, 0.85)
+		_once("off", 6.4, "blanket", -16.0, 1.0)
 		_once("bell", 30.5, "bell", -20.0, 0.9)
 		_once("ball", 35.9, "pillow", -14.0, 1.5)
-		_once("sit", 57.4, "blanket", -14.0, 0.8)
-		_once("lie", 58.4, "blanket", -12.0, 0.75)
-		_once("up2", 61.8, "blanket", -14.0, 0.85)
+		_once("sit", 56.9, "blanket", -14.0, 0.8)
+		_once("lie", 58.75, "blanket", -12.0, 0.75)
+		_once("up2", 62.3, "blanket", -14.0, 0.85)
+		_once("hop", 8.3, "land", -17.0, 0.8)
+		_once("tuck", 59.0, "blanket", -15.0, 1.0)
 		_once("puff", 97.0, "puff", -12.0, 0.8)
 		_once("trip", FALL + 0.1, "hole_fall", -12.0, 0.65)
 		_once("thud", FALL + 1.35, "land", -4.0, 0.5)
@@ -547,7 +554,7 @@ class Stage extends Control:
 		return clampf(0.5 - cos(_days() * TAU) * 0.75, 0.0, 1.0)
 
 	func _in_bed() -> bool:
-		return t > 57.6 and t < 62.7
+		return t > 57.6 and t < 63.6
 
 	## El chorro: por detrás de él y por delante. Se corta en su cabeza, salpica y arrastra la espuma
 	## The jet: behind him and in front. It breaks on his head, splashes and washes the foam away
@@ -683,8 +690,10 @@ class Stage extends Control:
 		var x := _left(i)
 		match String(SCENES[i][0]):
 			"s0":
-				var up := smoothstep(4.8, 6.2, t)
-				_quilt(ci, "quilt_kid", BED - x, 36.0, 9.0 * (1.0 - up), up)
+				# Respira debajo; al incorporarse le resbala hasta el regazo, y luego lo aparta
+				# It breathes over him; as he sits up it slides to his lap, and then he pushes it aside
+				var up := _key(t, [[3.7, 0.0], [4.7, 0.7], [6.3, 0.7], [6.9, 1.0]])
+				_quilt(ci, "quilt_kid", BED - x, 36.0, (9.0 + sin(t * 2.1) * 0.8) * (1.0 - up), up)
 			"s1":
 				_shower(ci, x, false)
 				_prop(ci, "shower_glass", SHOWER - x, 203)
@@ -706,8 +715,8 @@ class Stage extends Control:
 					_px(ci, size.x * (1.1 - f * 1.3) + sin(k) * 40.0, 120 + (k * 31) % 190 + sin(f * 9.0 + k) * 8.0, 5, 1, Color(1, 1, 1, 0.22))
 			"s4":
 				if _in_bed():
-					var o := smoothstep(57.8, 58.8, t) * (1.0 - smoothstep(61.7, 62.6, t))
-					_quilt(ci, "quilt_teen", BED2 - x, lerpf(32.0, 28.0, smoothstep(59.0, 61.4, t)), 9.0 * o, 1.0 - o)
+					var o := _key(t, [[58.5, 0.0], [59.3, 1.0], [62.1, 1.0], [62.9, 0.3], [63.5, 0.0]])
+					_quilt(ci, "quilt_teen", BED2 - x, lerpf(32.0, 28.0, smoothstep(59.0, 61.4, t)), (9.0 + sin(t * 3.0) * 0.8) * o, 1.0 - o)
 				var n := 0.42 * (1.0 - _daylight())
 				ci.draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.05, 0.16, n))
 				if _daylight() > 0.4:     # la luz de la ventana barre el cuarto / the window's light sweeps the room
@@ -781,7 +790,17 @@ class Stage extends Control:
 			out.append(lerpf(p[i], n[i], a[2]))
 		return out
 
-	## Cómo está en el momento "at" la edad q del fundido (0, la que se va; 1, la que llega). Las dos
+	## Valor de una curva de puntos [momento, valor], con entradas y salidas suaves
+	## Value of a curve of [moment, value] points, easing in and out
+	func _key(at: float, pts: Array) -> float:
+		if at <= pts[0][0]:
+			return pts[0][1]
+		for i in range(1, pts.size()):
+			if at < pts[i][0]:
+				return lerpf(pts[i - 1][1], pts[i][1], smoothstep(float(pts[i - 1][0]), float(pts[i][0]), at))
+		return pts[-1][1]
+
+	## Cómo está en el momento la edad q del fundido (0, la que se va; 1, la que llega). Las dos
 	## comparten esqueleto mientras se funden: crece de una a otra sin perder el paso
 	## How age q of the dissolve (0, the leaving one; 1, the arriving one) stands at moment "now". Both
 	## share a skeleton while they dissolve: he grows from one into the other without breaking step
@@ -797,20 +816,45 @@ class Stage extends Control:
 		var shut := fposmod(now, 4.3) < 0.16 or fposmod(now, 11.0) < 0.5
 		var sit := 0.0
 		var lie := 0.0
-		if now < 9.5:
-			# Despierta, se queda un rato mirando al suelo y se levanta / He wakes, stares at the floor for a while and gets up
-			lie = 1.0 - smoothstep(2.6, 4.4, now)
-			sit = smoothstep(2.6, 4.4, now) * (1.0 - smoothstep(7.2, 8.4, now))
-			at.x -= (300.0 - _lying(r, bones)) * (1.0 - smoothstep(4.8, 6.4, now))
-			shut = now < 3.2 or (now > 6.4 and now < 6.7)
-		elif now > 56.0 and now < 64.5:
-			# Se sienta, se tumba, pasan los años y se levanta siendo otro / He sits, lies down, years go by and he gets up as someone else
-			lie = smoothstep(57.7, 58.9, now) * (1.0 - smoothstep(61.6, 62.7, now))
-			sit = maxf(smoothstep(56.4, 57.4, now) * (1.0 - smoothstep(62.9, 63.9, now)) - lie, 0.0)
-			at.x += lerpf(-10.0 * smoothstep(56.4, 57.4, now) * (1.0 - smoothstep(62.9, 63.9, now)), _lying(r, bones) - 316.0, lie)
-			shut = now > 58.4 and now < 61.9
-			if lie > 0.02 or sit > 0.5:
-				o["hold"] = ""
+		var bare := false
+		var up: float = _mix(now, "lean")                     # de pie / standing
+		var hang: float = up * 0.5 + _mix(now, "droop")       # la cabeza, de pie / his head, standing
+		const FLAT := -PI / 2.0
+		if now < 8.6:
+			# Abre los ojos y se queda mirando al techo; levanta la cabeza, se incorpora y la deja caer.
+			# Se pone las gafas, suspira, se arrastra hasta el borde y baja de un saltito
+			# He opens his eyes and stares at the ceiling; lifts his head, sits up and lets it drop. He puts
+			# his glasses on, sighs, scoots to the edge and hops down
+			lie = 1.0 - smoothstep(7.0, 7.9, now)
+			sit = 1.0 - smoothstep(7.95, 8.35, now)
+			o["torso"] = _key(now, [[3.5, FLAT], [4.0, -1.2], [4.7, 0.2], [5.1, 0.1], [6.2, 0.12], [6.55, 0.02], [7.0, 0.2], [7.2, 0.08], [7.5, 0.24], [7.72, 0.1], [8.0, 0.3], [8.4, -0.02], [8.6, up]])
+			o["nod"] = _key(now, [[3.0, FLAT], [3.7, -1.1], [4.3, -0.45], [4.75, 0.12], [5.15, 0.42], [5.5, 0.34], [5.9, 0.16], [6.25, 0.2], [6.55, 0.04], [7.1, 0.36], [7.9, 0.24], [8.25, 0.34], [8.6, hang]])
+			at.x -= (300.0 - _lying(r, bones)) * _key(now, [[6.75, 1.0], [7.15, 0.7], [7.25, 0.7], [7.65, 0.36], [7.75, 0.36], [8.3, 0.0]])
+			at.y += _key(now, [[6.2, 0.0], [6.55, -2.6], [6.95, 0.8], [7.15, 0.0], [7.9, 0.0], [8.05, -4.0], [8.33, 2.6], [8.55, 0.0]])
+			at.y += sin(now * 2.1) * 0.5 * (1.0 - smoothstep(3.0, 3.6, now))
+			o["reach"] = _key(now, [[5.1, 0.0], [5.7, 1.0], [5.86, 1.0], [6.25, 0.0]])
+			o["specs"] = now > 5.15 and now < 5.8
+			bare = now < 5.8
+			shut = now < 2.1 or (now > 2.3 and now < 2.42) or (now > 5.62 and now < 5.9) or (now > 6.35 and now < 7.0)
+		elif now > 56.0 and now < 64.8:
+			# Se deja caer en el borde, se quita las gafas y se echa hacia atrás; la cabeza llega la última.
+			# Pasan los años. Se incorpora siendo otro, se pone las gafas y se levanta a pulso
+			# He drops onto the edge, takes his glasses off and leans back; his head gets there last. Years go
+			# by. He sits up as someone else, puts his glasses on and pushes himself up
+			var away := _key(now, [[56.4, 0.0], [56.95, 0.12], [57.6, 0.12], [58.05, 0.6], [58.6, 1.0], [62.75, 1.0], [63.15, 0.62], [63.25, 0.62], [63.75, 0.12], [63.95, 0.12], [64.5, 0.0]])
+			lie = smoothstep(57.6, 58.5, now) * (1.0 - smoothstep(62.9, 63.7, now))
+			sit = maxf(smoothstep(56.4, 56.95, now) * (1.0 - smoothstep(63.95, 64.5, now)) - lie, 0.0)
+			o["torso"] = _key(now, [[56.1, up], [56.65, 0.3], [57.05, 0.08], [57.6, 0.14], [58.1, -0.75], [58.35, -0.95], [58.8, -1.62], [58.98, FLAT], [61.95, FLAT], [62.35, -1.15], [62.95, 0.2], [63.25, 0.1], [63.7, 0.14], [64.0, 0.4], [64.45, -0.02], [64.7, up]])
+			o["nod"] = _key(now, [[56.1, hang], [56.7, 0.12], [57.0, 0.4], [57.3, 0.2], [57.6, 0.34], [58.1, -0.3], [58.4, -0.55], [58.88, -1.66], [59.05, FLAT], [61.75, FLAT], [62.15, -1.1], [62.6, -0.35], [62.98, 0.12], [63.25, 0.38], [63.5, 0.18], [63.8, 0.26], [64.15, 0.02], [64.45, 0.3], [64.7, hang]])
+			if now > 59.05 and now < 61.75:      # da vueltas mientras duerme / he tosses in his sleep
+				o["nod"] += sin((now - 59.05) / 2.7 * TAU * 2.0) * 0.07
+			at.x += lerpf(0.0, _lying(r, bones) - 316.0, away)
+			at.y += _key(now, [[56.8, 0.0], [57.0, 3.4], [57.2, -1.2], [57.4, 0.0], [58.75, 0.0], [58.88, 2.6], [59.05, 0.0], [63.9, 0.0], [64.05, 2.0], [64.4, -1.6], [64.65, 0.0]])
+			o["reach"] = _key(now, [[56.98, 0.0], [57.25, 1.0], [57.36, 1.0], [57.75, 0.0], [62.95, 0.0], [63.3, 1.0], [63.42, 1.0], [63.75, 0.0]])
+			o["specs"] = (now > 57.32 and now < 57.8) or (now > 63.0 and now < 63.38)
+			bare = now > 57.32 and now < 63.38
+			shut = (now > 57.2 and now < 57.45) or (now > 58.3 and now < 61.8) or (now > 63.2 and now < 63.45) or now > 64.6
+			o["hold"] = "" if now > 56.3 and now < 64.6 else o["hold"]
 		elif now > 94.0 and now < 100.0:
 			# Se inclina a soplar la vela / He leans in to blow out the candle
 			var b := smoothstep(96.0, 96.8, now) * (1.0 - smoothstep(97.3, 98.4, now))
@@ -819,10 +863,11 @@ class Stage extends Control:
 			shut = (now > 95.3 and now < 96.0) or (now > 98.2 and now < 99.0)
 		elif now > 34.8 and now < 37.0:
 			o["droop"] += 0.2 * smoothstep(35.88, 35.95, now) * (1.0 - smoothstep(35.95, 36.8, now))
+		o["eye"] = Vector2(0.81 * r, -0.95 * r - 6.0)
 		if sit > 0.0 or lie > 0.0:
 			o["sit"] = sit
 			o["lie"] = lie
-			o["seat"] = lerpf(maxf(58.0, float(bones[4]) + 9.0), 70.0, lie)
+			o["seat"] = lerpf(58.0, 70.0, clampf(-float(o.get("torso", 0.0)) / (PI * 0.5), 0.0, 1.0))
 		if now > FALL - 0.05:
 			# Pisa donde ya no hay suelo, y desaparece del plano / He steps where there's no ground left, and drops out of the shot
 			var f := now - FALL
@@ -838,7 +883,10 @@ class Stage extends Control:
 		# En la cama va sin gafas y en la ducha también / In bed he wears no glasses, nor in the shower
 		if id == "kidwet":
 			shut = now < 24.6
-		o["eyes"] = "" if not shut else ("_sleep" if (lie > 0.6 or id == "kidwet") and EndingParts.AT.has("head_%s_sleep" % id) else "_blink")
+		if id == "kidwet":
+			o["eyes"] = "_sleep" if shut else ""
+		else:
+			o["eyes"] = ("_sleep" if shut else "_bare") if bare and EndingParts.AT.has("head_%s_bare" % id) else ("_blink" if shut else "")
 		o["at"] = at
 		return o
 

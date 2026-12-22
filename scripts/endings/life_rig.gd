@@ -68,7 +68,7 @@ static func neck_rest(who: String, o: Dictionary) -> Vector2:
 	var sit: float = o.get("sit", 0.0)
 	var lie: float = o.get("lie", 0.0)
 	var hip := Vector2(0, -7.0 * kx - (float(bn[3]) + float(bn[4])) * 0.988).lerp(Vector2(0, -float(o.get("seat", 58.0))), maxf(sit, lie))
-	return hip + Vector2(0, -float(bn[0])).rotated(lerpf(lerpf(o["lean"], SIT_LEAN, sit), -PI / 2.0, lie))
+	return hip + Vector2(0, -float(bn[0])).rotated(o.get("torso", lerpf(lerpf(o["lean"], SIT_LEAN, sit), -PI / 2.0, lie)))
 
 
 ## o: bones [torso, brazo, antebrazo, muslo, espinilla], stride, lift, phase (0..1), mv (0..1 andando),
@@ -98,6 +98,10 @@ static func draw(ci: CanvasItem, who: String, at: Vector2, o: Dictionary) -> voi
 	hip = hip.lerp(Vector2(0, -float(o.get("seat", 58.0))), maxf(sit, lie))
 	var lean: float = lerpf(float(o.get("lean", 0.1)) + sin(g * TAU * 2.0 + 0.6) * 0.012 * mv + sin(t * 1.6) * 0.008, SIT_LEAN, sit)
 	lean = lerpf(lean, -PI / 2.0, lie)
+	# "torso" y "nod" mandan sobre el resto: para incorporarse, las piernas, la espalda y la cabeza van cada una a su ritmo
+	# "torso" and "nod" override the rest: to sit up, legs, back and head each move at their own pace
+	lean = o.get("torso", lean)
+	var back := clampf(-lean / (PI * 0.5), 0.0, 1.0)      # cuánto está recostado / how far he's lying back
 	var legs := []
 	for i in 2:
 		var f := _foot(g + 0.5 * i, stride, lift + 16.0 * run)
@@ -143,26 +147,42 @@ static func draw(ci: CanvasItem, who: String, at: Vector2, o: Dictionary) -> voi
 		"talk":
 			arm[0] = [-0.2 + sin(t * 2.1) * 0.12, -1.2 + sin(t * 2.7) * 0.3]
 	for i in 2:
-		arm[i][0] = lerpf(lerpf(arm[i][0], -0.5 + 0.08 * i, sit), -PI / 2.0 + 0.12, lie) + lean * 0.35 * (1.0 - lie)
-		arm[i][1] = lerpf(lerpf(arm[i][1], -1.15 + 0.1 * i, sit), -PI / 2.0 + 0.05, lie) + lean * 0.2 * (1.0 - lie)
+		arm[i][0] = lerpf(lerpf(arm[i][0], -0.5 + 0.08 * i, maxf(sit, lie)), -PI / 2.0 + 0.12, back) + lean * 0.35 * (1.0 - back)
+		arm[i][1] = lerpf(lerpf(arm[i][1], -1.15 + 0.1 * i, maxf(sit, lie)), -PI / 2.0 + 0.05, back) + lean * 0.2 * (1.0 - back)
 	var flail: float = o.get("flail", 0.0)
 	if flail > 0.0:
 		arm[0] = [lerpf(arm[0][0], -2.3, flail), lerpf(arm[0][1], -2.7, flail)]
 		arm[1] = [lerpf(arm[1][0], -1.5, flail), lerpf(arm[1][1], -1.9, flail)]
+
+	# La mano sube a las gafas (o las baja) / The hand goes up to his glasses (or brings them down)
+	var hs: float = o.get("hscale", 1.0)
+	var droop: float = lerpf(float(o.get("droop", 0.3)) + sin(g * TAU * 2.0 - 0.7) * 0.018 * mv, 0.0, back)
+	var nod: float = o.get("nod", lean * lerpf(0.5, 1.0, back) + droop)
+	var reach: float = o.get("reach", 0.0)
+	if reach > 0.0:
+		var up_l: float = bn[1]
+		var fo_l: float = bn[2]
+		var from := sho + Vector2(0, up_l).rotated(arm[0][0]) + Vector2(0, fo_l).rotated(arm[0][1])
+		var to: Vector2 = from.lerp(neck + (o["eye"] as Vector2).rotated(nod), reach) + side * 9.0 * sin(reach * PI) - sho
+		var d := clampf(to.length(), absf(up_l - fo_l) + 1.0, up_l + fo_l - 0.5)
+		var dir := atan2(-to.x, to.y)
+		var th := dir + acos(clampf((up_l * up_l + d * d - fo_l * fo_l) / (2.0 * up_l * d), -1.0, 1.0))
+		var fo := to.normalized() * d - Vector2(0, up_l).rotated(th)
+		arm[0] = [th, atan2(-fo.x, fo.y)]
 
 	# Orden: brazo y pierna del fondo, pierna de delante, torso, cabeza, brazo de delante
 	# Order: far arm and leg, near leg, torso, head, near arm
 	_arm(ci, who, base, sho + side * 4.0, arm[1], bn, own, kx, dark)
 	_leg(ci, who, base, hip + side * 2.0, legs[1], bn, own, kx, dark)
 	_leg(ci, who, base, hip, legs[0], bn, own, kx, tint)
-	var droop: float = lerpf(float(o.get("droop", 0.3)) + sin(g * TAU * 2.0 - 0.7) * 0.018 * mv, 0.0, lie)
-	var nod := lean * lerpf(0.5, 1.0, lie) + droop
 	# El cuello va por detrás del torso: lo tapa la ropa / The neck goes behind the torso: the clothes cover it
 	put(ci, "neck_" + who, base * Transform2D(lerpf(lean, nod, 0.4), Vector2(kx, kx), 0.0, neck), tint)
 	put(ci, "torso_" + who, base * Transform2D(lean, Vector2(kx, kx), 0.0, hip), tint)
-	var hs: float = o.get("hscale", 1.0)
 	put(ci, o.get("head", "head_" + who) + String(o.get("eyes", "")), base * Transform2D(nod, Vector2(hs, hs), 0.0, neck), tint)
 	var hand := _arm(ci, who, base, sho, arm[0], bn, own, kx, tint)
+	if o.get("specs", false):
+		put(ci, "glasses", base * Transform2D(nod, Vector2(hs, hs), 0.0, hand + Vector2(0, 7).rotated(arm[0][1])), tint)
+		_hand_over(ci, who, base, sho, arm[0], bn, own, kx, tint)
 	match o.get("hold", ""):
 		"case":
 			put(ci, "case", base * Transform2D(sw * 0.25, Vector2(kx, kx), 0.0, hand + Vector2(0, -3)), tint)
@@ -187,7 +207,8 @@ static func draw(ci: CanvasItem, who: String, at: Vector2, o: Dictionary) -> voi
 
 static func _leg(ci: CanvasItem, who: String, base: Transform2D, hip: Vector2, l: Array, bn: Array, own: Array, kx: float, mod: Color) -> void:
 	var off: Vector2 = hip * 0.0
-	put(ci, "shoe_" + who, base * Transform2D(float(l[4]), Vector2(kx, kx), 0.0, l[3] + off), mod)
+	if absf(l[4]) < 0.8:      # tumbado, descalzo / lying down, no shoes
+		put(ci, "shoe_" + who, base * Transform2D(float(l[4]), Vector2(kx, kx), 0.0, l[3] + off), mod)
 	put(ci, "shin_" + who, base * Transform2D(float(l[2]), Vector2(kx, bn[4] / own[4]), 0.0, l[1] + off), mod)
 	put(ci, "thigh_" + who, base * Transform2D(float(l[0]), Vector2(kx, bn[3] / own[3]), 0.0, hip), mod)
 
