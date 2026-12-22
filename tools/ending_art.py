@@ -141,6 +141,95 @@ HAIRS = {
 }
 
 
+def lock(r, ry, base, ctrl, tip, w, c, shine=0.0, at=(0.3, 0.52)):
+    """Un mechón: nace ancho, se curva y acaba en punta, con su sombra por debajo y su reflejo
+    A lock of hair: it starts wide, curves and ends in a point, with a shadow below and its shine"""
+    def pt(t):
+        u = 1 - t
+        x, y = (u * u * base[i] + 2 * u * t * ctrl[i] + t * t * tip[i] for i in (0, 1))
+        dx, dy = (2 * u * (ctrl[i] - base[i]) + 2 * t * (tip[i] - ctrl[i]) for i in (0, 1))
+        n = math.hypot(dx, dy) or 1
+        return x, y, -dy / n, dx / n
+    def strip(t0, t1, k0, k1, taper=False):
+        up, dn = [], []
+        for i in range(13):
+            f = i / 12
+            t = t0 + (t1 - t0) * f
+            x, y, nx, ny = pt(t)
+            h = w * (1 - t) ** 0.62 * (0.8 + 0.5 * math.sin(math.pi * min(1, t * 1.25)))
+            e = math.sin(math.pi * f) if taper else 1
+            m = (k0 + k1) / 2
+            up.append("%.2f,%.2f" % ((x + nx * h * (m + (k0 - m) * e)) * r, (y + ny * h * (m + (k0 - m) * e)) * ry))
+            dn.append("%.2f,%.2f" % ((x + nx * h * (m + (k1 - m) * e)) * r, (y + ny * h * (m + (k1 - m) * e)) * ry))
+        return "M" + " L".join(up + dn[::-1]) + " Z"
+    o = P(strip(0, 1, -0.62, 0.62), dk(c, 0.62)) + P(strip(0, 1, -0.5, 0.5), c)
+    o += P(strip(0.12, 1, 0.12, 0.5), dk(c, 0.34)) + P(strip(0.15, 0.8, -0.42, -0.28, True), lt(c, 0.09))
+    if shine:
+        o += P(strip(at[0] - 0.12, at[1] + 0.12, -0.36, 0.0, True), mix(c, "#5a68b4", shine * 0.6)) + P(strip(at[0], at[1] - 0.02, -0.28, -0.12, True), mix(c, "#8494dc", shine * 0.75))
+    return o
+
+
+SKULL = "M-0.52,0.4 C-1.0,0.2 -1.12,-0.4 -0.84,-0.8 C-0.5,-1.2 0.36,-1.22 0.76,-0.84 C0.96,-0.64 0.98,-0.46 0.92,-0.36 C0.6,-0.5 0.3,-0.4 0.1,-0.3 L0.02,-0.02 L-0.26,0.02 L-0.34,0.3 Z"
+
+
+def hairdo(r, ry, hair, style, k):
+    """El pelo, mechón a mechón: nuca, lado, flequillo y remolino / The hair, lock by lock: nape, side, fringe and cowlick"""
+    q = lambda d: scale(d, r, ry)
+    L = lambda b, c, t, w, sh=0.0, col=None, at=(0.3, 0.52): lock(r, ry, b, c, t, w, col or hair, sh, at)
+    o = ""
+    if style in ("kid", "teen", "wet"):
+        o += P(q(SKULL), dk(hair, 0.3))
+    if style == "kid":
+        # nuca despeinada / tousled nape
+        for t, c, w in (((-0.5, 0.66), (-0.92, 0.1), 0.34), ((-0.78, 0.62), (-1.02, 0.0), 0.34), ((-1.06, 0.42), (-1.02, -0.2), 0.34), ((-1.26, 0.12), (-1.0, -0.4), 0.34), ((-1.24, -0.28), (-0.98, -0.62), 0.32)):
+            o += L((-0.5, -0.82), c, t, w)
+        # por encima de la oreja / over the ear
+        for t, c, w, sh in (((-0.44, 0.44), (-0.86, -0.4), 0.42, 0), ((-0.25, 0.28), (-0.66, -0.5), 0.4, 0.5), ((-0.02, 0.12), (-0.4, -0.56), 0.36, 0.55)):
+            o += L((-0.28, -1.0), c, t, w, sh)
+        # flequillo / fringe
+        for t, c, w, sh in (((1.04, -0.12), (1.04, -0.86), 0.34, 0), ((0.84, -0.06), (0.92, -0.86), 0.38, 0.3), ((0.62, -0.16), (0.72, -0.9), 0.38, 0.5), ((0.4, -0.02), (0.5, -0.86), 0.38, 0.6), ((0.17, -0.1), (0.18, -0.8), 0.36, 0.6)):
+            o += L((-0.22, -1.04), c, t, w, sh, None, (0.4, 0.62))
+        # remolino / cowlick
+        o += L((-0.34, -1.0), (-0.62, -1.3), (-0.86, -1.18), 0.24) + L((-0.12, -1.0), (-0.32, -1.5), (0.16, -1.54), 0.3, 0.35) + L((0.06, -1.04), (0.06, -1.34), (0.42, -1.32), 0.22)
+    elif style == "teen":
+        for t, c, w in (((-0.42, 0.98), (-0.96, 0.1), 0.34), ((-0.7, 0.98), (-1.06, 0.1), 0.36), ((-0.98, 0.84), (-1.12, 0.0), 0.36), ((-1.2, 0.5), (-1.08, -0.3), 0.36), ((-1.24, 0.06), (-1.02, -0.56), 0.34)):
+            o += L((-0.4, -0.92), c, t, w)
+        for t, c, w, sh in (((-0.5, 0.74), (-0.98, -0.3), 0.42, 0), ((-0.3, 0.6), (-0.82, -0.42), 0.42, 0.5), ((-0.1, 0.42), (-0.6, -0.5), 0.4, 0.55), ((0.08, 0.3), (-0.3, -0.56), 0.36, 0.5)):
+            o += L((-0.16, -1.04), c, t, w, sh)
+        for t, c, w, sh in (((1.06, 0.12), (1.16, -0.86), 0.34, 0), ((0.88, 0.2), (1.02, -0.9), 0.4, 0.35), ((0.66, 0.02), (0.82, -0.92), 0.4, 0.5), ((0.42, 0.14), (0.58, -0.9), 0.4, 0.6), ((0.22, 0.04), (0.26, -0.82), 0.36, 0.55)):
+            o += L((-0.12, -1.06), c, t, w, sh, None, (0.36, 0.56))
+        o += L((-0.2, -1.04), (-0.4, -1.3), (-0.62, -1.24), 0.2) + L((0.0, -1.06), (0.0, -1.32), (0.34, -1.3), 0.2)
+    elif style == "wet":      # pegado a la cabeza, en puntas que gotean / stuck to his head, in dripping points
+        for t, c, w in (((-0.46, 0.86), (-0.98, 0.0), 0.3), ((-0.68, 0.9), (-1.04, 0.0), 0.32), ((-0.88, 0.7), (-1.06, -0.1), 0.34), ((-0.98, 0.4), (-1.04, -0.4), 0.34)):
+            o += L((-0.4, -0.86), c, t, w, 0.4, None, (0.4, 0.75))
+        for t, c, w in (((-0.34, 0.6), (-0.9, -0.3), 0.36), ((-0.2, 0.42), (-0.7, -0.4), 0.36), ((0.02, 0.36), (-0.4, -0.5), 0.34)):
+            o += L((-0.2, -0.98), c, t, w, 0.75, None, (0.3, 0.7))
+        for t, c, w in (((0.98, 0.0), (1.02, -0.76), 0.3), ((0.86, 0.12), (0.9, -0.8), 0.32), ((0.68, -0.06), (0.74, -0.84), 0.34), ((0.48, 0.1), (0.54, -0.84), 0.34), ((0.26, 0.02), (0.24, -0.8), 0.34)):
+            o += L((-0.16, -1.0), c, t, w, 0.75, None, (0.34, 0.72))
+    elif style in ("neat", "thin"):
+        hd = q(HAIRS[style])
+        gray = k.get("temple")
+        o += P(hd, dk(hair, 0.35))
+        inner = ""
+        # peinado hacia atrás, con raya / combed back, with a parting
+        rows = (((-0.52, 0.5), (-0.6, -0.1), (0.04, -0.3)), ((-0.7, 0.4), (-0.74, -0.24), (0.1, -0.42)), ((-0.92, 0.2), (-0.8, -0.44), (0.3, -0.54)), ((-1.04, -0.08), (-0.8, -0.66), (0.5, -0.64)), ((-1.06, -0.4), (-0.7, -0.92), (0.7, -0.72)), ((-0.86, -0.74), (-0.3, -1.16), (0.84, -0.8)))
+        if style == "thin":
+            rows = tuple((t, c, (min(b[0], 0.34), b[1] - 0.1)) for t, c, b in rows)
+        for i, (t, c, bs) in enumerate(rows):
+            col = gray if gray and i < 2 else (mix(hair, gray, 0.4) if gray and i == 2 else hair)
+            inner += L(bs, c, t, 0.36, (0.5 if i > 1 else 0.2), col, (0.2, 0.5))
+        o += clip(hd, inner)
+        o += L((-0.1, -0.44), (0.04, -0.2), (-0.03, 0.2), 0.17, 0, gray or hair)      # patilla / sideburn
+        if style == "neat":       # el tupé / the quiff
+            o += L((0.1, -0.86), (0.7, -1.34), (1.0, -0.62), 0.42, 0.5, None, (0.25, 0.55)) + L((0.0, -0.8), (0.5, -1.06), (0.86, -0.56), 0.3, 0.3, None, (0.3, 0.6))
+    else:                         # calva con pelo a los lados / bald, with hair on the sides
+        for t, c, bs, w in (((-0.5, 0.66), (-0.8, 0.3), (-0.62, -0.3), 0.32), ((-0.76, 0.6), (-1.0, 0.2), (-0.74, -0.36), 0.32), ((-1.04, 0.36), (-1.06, 0.0), (-0.8, -0.42), 0.3), ((-1.16, 0.06), (-1.06, -0.24), (-0.78, -0.48), 0.26),
+                            ((-0.38, 0.42), (-0.68, 0.1), (-0.5, -0.32), 0.32), ((-0.24, 0.24), (-0.5, 0.0), (-0.36, -0.3), 0.28), ((-0.02, 0.14), (-0.22, -0.1), (-0.2, -0.28), 0.22)):
+            o += L(bs, c, t, w)
+        o += S(q("M0.1,-0.92 Q0.42,-0.92 0.6,-0.72"), "#f6e4d6", 2)
+    return o
+
+
 NECK = {"kidpj": 4, "kid": 4, "kidwet": 4, "teen": 6, "suit": 7, "forty": 6, "mid": 5, "old": 4}     # cuánto cuello asoma / how much neck shows
 
 
@@ -188,24 +277,7 @@ def head(name, r, sy, hair, style, blink, bare=False, **k):
         b += S(q("M0.86,0.64 Q0.78,0.62 0.7,0.68"), "#7a4650", 1)
     else:
         b += S(q("M0.88,0.55 Q0.76,0.53 0.65,0.65"), "#85485a", 1.4)
-    # Pelo, con mechones y brillo / Hair, with strands and shine
-    hd = q(HAIRS[style])
-    strands = ""
-    rng = random.Random(9)
-    for i in range(16):
-        a = -2.9 + i * 0.17
-        x0, y0 = math.cos(a) * 1.04, math.sin(a) * 1.1
-        strands += S(q("M%.3f,%.3f Q%.3f,%.3f %.3f,%.3f" % (x0 * 0.35 - 0.1, y0 * 0.45 - 0.35, x0 * 0.8, y0 * 0.86, x0 + rng.uniform(-0.1, 0.1), y0 * 0.7 + 0.3)), lt(hair, 0.1) if i % 2 else dk(hair, 0.4), 1)
-    shine = S(q("M-0.62,-0.62 Q-0.2,-0.98 0.34,-0.92"), mix(hair, "#7f8ad8", 0.42), 2.6) + S(q("M-0.72,-0.4 Q-0.6,-0.6 -0.5,-0.68"), mix(hair, "#7f8ad8", 0.3), 1.6)
-    b += V(hd, hair, 3, 2, 0.4, 0.05, strands + (shine if style != "bald" else ""))
-    if style == "kid":
-        b += V(q("M-0.3,-1.08 C-0.42,-1.4 -0.1,-1.5 0.14,-1.4 C0.0,-1.32 0.0,-1.2 0.1,-1.08 Z"), hair, 1, 1, 0.3, 0.05)
-        if k.get("bed"):
-            b += P(q("M-0.86,-0.7 L-1.16,-0.92 L-0.7,-0.92 Z M-0.96,-0.2 L-1.24,-0.26 L-1.0,-0.44 Z"), hair)
-    if k.get("temple") and style != "bald":
-        b += clip(hd, P(q("M-0.6,0.5 L-0.7,-0.1 Q-0.3,-0.24 0.1,-0.24 L0.1,0.3 Z"), k["temple"], 0.85))
-    if style == "bald":
-        b += S(q("M0.1,-0.92 Q0.42,-0.92 0.6,-0.72"), lt(sk, 0.5), 2)
+    b += hairdo(r, ry, hair, style, k)
     # Gafas redondas / Round glasses
     fr = "#2b2945"
     if bare:      # durmiendo o en la ducha, sin gafas / asleep or in the shower, without his glasses
@@ -373,7 +445,7 @@ def hero():
         head(n, blink=False, bare=n == "kidwet", **h)
         if n != "kidwet":
             head(n, blink=True, **h)
-        if n in ("kidpj", "teen", "suit"):
+        if n in ("kidpj", "kidwet", "teen", "suit"):
             head(n, blink=True, bare=True, **h)
     for n, b in BODY.items():
         body(n, **b)

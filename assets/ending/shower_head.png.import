@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cq36qblgp2s6y"
-path="res://.godot/imported/shower_wall.png-ce38a4223fac42381b68fb343bd8a8ac.ctex"
+uid="uid://ckg86g27xde4s"
+path="res://.godot/imported/shower_head.png-8ef24743f4daeb6db26de9a82d83ec27.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ending/shower_wall.png"
-dest_files=["res://.godot/imported/shower_wall.png-ce38a4223fac42381b68fb343bd8a8ac.ctex"]
+source_file="res://assets/ending/shower_head.png"
+dest_files=["res://.godot/imported/shower_head.png-8ef24743f4daeb6db26de9a82d83ec27.ctex"]
 
 [params]
 

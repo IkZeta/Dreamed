@@ -168,7 +168,7 @@ class Stage extends Control:
 	]
 	const HEAD_R := {"kidpj": 36.0, "kidwet": 36.0, "kid": 36.0, "teen": 32.0, "suit": 28.0, "forty": 28.0, "mid": 27.5, "old": 27.0}
 	## Ratos en que se para: desde, hasta / Moments when he stops: from, to
-	const STOPS := [[-5.0, 8.4], [20.6, 23.4], [56.0, 63.6], [94.8, 99.4], [FALL, 999.0]]
+	const STOPS := [[-5.0, 8.4], [17.6, 24.0], [56.0, 63.6], [94.8, 99.4], [FALL, 999.0]]
 	const HZ := 60.0
 	const BED := 134.0         # (la de adolescente, 96 más allá, bajo la ventana / the teenager's, 96 further, under the window)
 	const BED2 := 230.0        # origen de la cama en el decorado / the bed's origin on the set
@@ -301,7 +301,10 @@ class Stage extends Control:
 		elif t > 56.0 and t < 64.5:
 			zoom = lerpf(Z, 1.9, lie)
 			at = at.lerp(Vector2(size.x * 0.46, low - 46.0), lie)
-		at.y += 32.0 * smoothstep(17.6, 20.2, t) * (1.0 - smoothstep(24.6, 27.0, t))     # sube un poco, hacia la ducha / tips up a little, towards the shower
+		# En la ducha se abre un poco, para que se vea caer el agua / In the shower it opens up a little, so the falling water shows
+		var wet := smoothstep(17.7, 18.9, t) * (1.0 - smoothstep(24.6, 27.4, t))
+		zoom -= 0.5 * wet
+		at.y = lerpf(at.y, low - 44.0, wet)
 		if t > REVEAL:
 			var k := smoothstep(0.0, 1.0, clampf((t - REVEAL) / 9.0, 0.0, 1.0))
 			zoom = Z * pow(0.5, k)
@@ -435,6 +438,7 @@ class Stage extends Control:
 				_layer(ci, "s1_mid", x)
 				for k in 3:
 					_glow(ci, 106 + k * 130 - x, 104, 110, 100, Color(1, 1, 1, 0.05 + 0.03 * sin(t * 1.3 + k)))
+				_prop(ci, "shower_head", SHOWER + 2.0 - x, 98)
 				_shower(ci, x, true)
 			"s2":
 				_layer(ci, "s2_mid", x)
@@ -446,7 +450,7 @@ class Stage extends Control:
 				_layer(ci, "s4_mid", x)
 				_prop(ci, "bed_front", BED2 - x)
 				if not _in_bed():
-					_prop(ci, "quilt_teen", BED2 - x, GY, Color.WHITE, Vector2(0.45, 1.0))
+					_quilt(ci, "quilt_teen", BED2 - x, 30.0, 0.0, 1.0)
 			"s5":
 				_layer(ci, "s5_mid", x)
 				_rain(ci, 200, 0.25, 7.0, 0.7)
@@ -545,28 +549,39 @@ class Stage extends Control:
 	func _in_bed() -> bool:
 		return t > 57.6 and t < 62.7
 
+	## El chorro: por detrás de él y por delante. Se corta en su cabeza, salpica y arrastra la espuma
+	## The jet: behind him and in front. It breaks on his head, splashes and washes the foam away
 	func _shower(ci: CanvasItem, x: float, behind: bool) -> void:
-		var on := smoothstep(20.0, 20.6, t) * (1.0 - smoothstep(23.3, 23.9, t))
-		if on <= 0.0:
-			return
-		var sx := SHOWER + 1.0 - x
-		for k in 56:
-			if (k % 2 == 0) != behind:
-				continue
-			var f := fposmod(t * 2.7 + k * 0.618, 1.0)
-			var spread := ((k * 7) % 27 - 13) * (0.9 + f * 1.1)
-			# El agua se corta en su cabeza / The water breaks on his head
-			if behind or absf(spread) > 27.0 or f * 110.0 < 22.0 + absf(spread) * 0.5:
-				_px(ci, sx + spread, 106 + f * 110.0, 1.2, 9, Color(0.86, 0.95, 1.0, 0.6 * on))
+		var on := 1.0 - smoothstep(23.6, 24.1, t)
+		var sx := SHOWER + 2.0 - x
+		if on > 0.0:
+			for k in 240:
+				if (k % 2 == 0) != behind:
+					continue
+				var f := fposmod(t * 2.9 + k * 0.618, 1.0)
+				var side := ((k * 7) % 41 - 20) / 20.0
+				var px := side * (21.0 + f * 24.0)
+				var stop := 1.0 if behind or absf(px) > 37.0 else (0.27 + 0.2 * side * side)
+				if f < stop:
+					var a := Vector2(sx + px, 101.0 + f * 130.0 + _y())
+					ci.draw_line(a, a + Vector2(side * 2.4, 13.0), Color(0.88, 0.96, 1.0, (0.5 if behind else 0.75) * on), 1.0)
 		if behind:
 			return
-		for k in 22:      # salpica / it splashes
-			var f := fposmod(t * 2.6 + k * 0.21, 1.0)
-			var a := -PI * (0.08 + 0.84 * fposmod(k * 0.37, 1.0))
-			_px(ci, _hx() + 6 + cos(a) * (24.0 + f * 22.0), 142 + sin(a) * (16.0 + f * 14.0) + f * f * 40.0, 1.2, 1.2, Color(0.9, 0.97, 1.0, 0.8 * (1.0 - f) * on))
-		for k in 7:       # y le resbala por la cara / and runs down his face
-			var f := fposmod(t * 0.9 + k * 0.29, 1.0)
-			_px(ci, _hx() - 16 + k * 8.0 + sin(f * 5.0 + k) * 1.5, 150 + f * 46.0, 0.8, 4, Color(0.9, 0.97, 1.0, 0.65 * on))
+		if on > 0.0:
+			for k in 40:      # la corona de salpicaduras / the crown of splashes
+				var f := fposmod(t * 2.4 + k * 0.21, 1.0)
+				var a := -PI * (0.04 + 0.92 * fposmod(k * 0.37, 1.0))
+				_px(ci, sx + cos(a) * (30.0 + f * 24.0), 146 + sin(a) * (24.0 + f * 15.0) + f * f * 44.0, 1.5, 1.5, Color(0.94, 0.99, 1.0, 0.9 * (1.0 - f) * on))
+		# La espuma, que se va deshaciendo y le resbala / The foam, dissolving and sliding down
+		var foam := 1.0 - smoothstep(20.6, 23.2, t)
+		if foam > 0.0:
+			_prop(ci, "foam", sx + 4.0, 146.0 + 6.0 * (1.0 - foam), Color(1, 1, 1, minf(1.0, foam * 1.6)), Vector2(1.0, 0.45 + 0.55 * foam))
+			for k in 5:
+				var f := fposmod(t * 0.55 + k * 0.2, 1.0)
+				ci.draw_circle(Vector2(sx - 34.0 + k * 15.0 + sin(k * 3.0) * 3.0, 138.0 + f * 66.0 + _y()), 2.6 * (1.0 - f * 0.5), Color(0.95, 0.98, 1.0, 0.9 * foam))
+		for k in 9:           # y el agua le corre por la cara / and the water runs down his face
+			var f := fposmod(t * 1.1 + k * 0.29, 1.0)
+			_px(ci, sx - 22 + k * 7.0 + sin(f * 5.0 + k) * 1.5, 150 + f * 50.0, 1.0, 5, Color(0.92, 0.98, 1.0, 0.7 * on))
 
 	func _rain(ci: CanvasItem, n: int, slant: float, len_px: float, speed: float) -> void:
 		for k in n:
@@ -658,7 +673,6 @@ class Stage extends Control:
 				_walker(ci, i, "teen", 0, 820, 33.0, -90.0, {"stride": 26.0, "y": 372.0, "size": 1.5})
 				_walker(ci, i, "kid", 1, 900, 33.0, -90.0, {"stride": 24.0, "y": 372.0, "size": 1.5})
 			"s5":
-				_walker(ci, i, "suit", 2, 760, 67.0, -110.0, {"stride": 28.0, "y": 392.0, "size": 1.55, "hold": "umbrella"})
 				_walker(ci, i, "suit", 0, 1700, 67.0, -110.0, {"stride": 28.0, "y": 392.0, "size": 1.55, "hold": "case"})
 				_walker(ci, i, "forty", 1, 1790, 67.0, -110.0, {"stride": 28.0, "y": 392.0, "size": 1.5})
 			"s6":
@@ -669,13 +683,14 @@ class Stage extends Control:
 		var x := _left(i)
 		match String(SCENES[i][0]):
 			"s0":
-				_prop(ci, "quilt_kid", BED - x, GY - 9.0 * (1.0 - smoothstep(4.8, 6.0, t)), Color.WHITE, Vector2(lerpf(1.0, 0.45, smoothstep(4.8, 6.0, t)), 1.0))
+				var up := smoothstep(4.8, 6.2, t)
+				_quilt(ci, "quilt_kid", BED - x, 36.0, 9.0 * (1.0 - up), up)
 			"s1":
 				_shower(ci, x, false)
-				_prop(ci, "shower_wall", SHOWER - x, 205)
+				_prop(ci, "shower_glass", SHOWER - x, 203)
 				for k in 9:
 					var f := fposmod(t * 0.11 + k * 0.111, 1.0)
-					_glow(ci, 560 + (k * 67) % 260 - x + sin(t * 0.5 + k) * 20.0, 310 - f * 260.0, 190 + f * 130.0, 130 + f * 60.0, Color(0.9, 0.96, 0.98, 0.2 * sin(f * PI)))
+					_glow(ci, 540 + (k * 67) % 220 - x + sin(t * 0.5 + k) * 20.0, 310 - f * 260.0, 190 + f * 130.0, 130 + f * 60.0, Color(0.9, 0.96, 0.98, 0.3 * sin(f * PI)))
 			"s2":
 				# Una bola de papel, por la espalda / A paper ball, from behind
 				var b := (t - 35.0) / 0.9
@@ -692,7 +707,7 @@ class Stage extends Control:
 			"s4":
 				if _in_bed():
 					var o := smoothstep(57.8, 58.8, t) * (1.0 - smoothstep(61.7, 62.6, t))
-					_prop(ci, "quilt_teen", BED2 - x, GY - 9.0 * o, Color.WHITE, Vector2(lerpf(0.45, 1.0, o), 1.0))
+					_quilt(ci, "quilt_teen", BED2 - x, lerpf(32.0, 28.0, smoothstep(59.0, 61.4, t)), 9.0 * o, 1.0 - o)
 				var n := 0.42 * (1.0 - _daylight())
 				ci.draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.05, 0.16, n))
 				if _daylight() > 0.4:     # la luz de la ventana barre el cuarto / the window's light sweeps the room
@@ -786,13 +801,13 @@ class Stage extends Control:
 			# Despierta, se queda un rato mirando al suelo y se levanta / He wakes, stares at the floor for a while and gets up
 			lie = 1.0 - smoothstep(2.6, 4.4, now)
 			sit = smoothstep(2.6, 4.4, now) * (1.0 - smoothstep(7.2, 8.4, now))
-			at.x -= (300.0 - (104.0 + r + float(bones[0]))) * (1.0 - smoothstep(4.8, 6.4, now))
+			at.x -= (300.0 - _lying(r, bones)) * (1.0 - smoothstep(4.8, 6.4, now))
 			shut = now < 3.2 or (now > 6.4 and now < 6.7)
 		elif now > 56.0 and now < 64.5:
 			# Se sienta, se tumba, pasan los años y se levanta siendo otro / He sits, lies down, years go by and he gets up as someone else
 			lie = smoothstep(57.7, 58.9, now) * (1.0 - smoothstep(61.6, 62.7, now))
 			sit = maxf(smoothstep(56.4, 57.4, now) * (1.0 - smoothstep(62.9, 63.9, now)) - lie, 0.0)
-			at.x += lerpf(-10.0 * smoothstep(56.4, 57.4, now) * (1.0 - smoothstep(62.9, 63.9, now)), 104.0 + r + float(bones[0]) - 316.0, lie)
+			at.x += lerpf(-10.0 * smoothstep(56.4, 57.4, now) * (1.0 - smoothstep(62.9, 63.9, now)), _lying(r, bones) - 316.0, lie)
 			shut = now > 58.4 and now < 61.9
 			if lie > 0.02 or sit > 0.5:
 				o["hold"] = ""
@@ -821,9 +836,22 @@ class Stage extends Control:
 			o["droop"] = lerpf(o["droop"], -0.12, trip)
 			shut = false
 		# En la cama va sin gafas y en la ducha también / In bed he wears no glasses, nor in the shower
-		o["eyes"] = "" if id == "kidwet" or not shut else ("_sleep" if lie > 0.6 and EndingParts.AT.has("head_%s_sleep" % id) else "_blink")
+		if id == "kidwet":
+			shut = now < 24.6
+		o["eyes"] = "" if not shut else ("_sleep" if (lie > 0.6 or id == "kidwet") and EndingParts.AT.has("head_%s_sleep" % id) else "_blink")
 		o["at"] = at
 		return o
+
+	## Dónde quedan las caderas tumbado: la cabeza cabe en la almohada, sin tocar el cabecero
+	## Where his hips lie: his head fits on the pillow, clear of the headboard
+	func _lying(r: float, bones: Array) -> float:
+		return BED - 42.0 + r * 2.3 + float(bones[0])
+
+	## El edredón, desde el pecho hasta los pies de la cama; "back" es cuánto está retirado
+	## The quilt, from his chest to the foot of the bed; "back" is how far it's folded away
+	func _quilt(ci: CanvasItem, prop: String, bed: float, r: float, lie_y: float, back: float) -> void:
+		var from := lerpf(-46.0 + r * 2.3, 60.0, back)
+		_prop(ci, prop, bed + from, GY - lie_y, Color.WHITE, Vector2((207.0 - from) / 172.0 * (1.0 - 0.25 * back), 1.0))
 
 	func _paint_hero(ci: CanvasItem, q: int) -> void:
 		var i := _scene_at(t)

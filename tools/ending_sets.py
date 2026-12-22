@@ -177,10 +177,10 @@ def build(A):
     b += shaft(338, 50, 60, 300, 130, "#ffd0b0", 0.34) + shaft(408, 50, 60, 300, 130, "#ffd0b0", 0.34) + GLOW(560, 326, 130, 24, "#ffcfa8", 0.3)
     A.layer("s0_mid", W, b)
     # Colchón y edredón, por delante / Mattress and quilt, in front
-    b = B(-60, -58, 230, 20, "#c8c4d8", 4, 3) + B(-62, -40, 236, 30, "#5e4a68", 4, 4, F(-62, -26, 236, 2, "#3e3048"))
-    b += B(-54, -12, 10, 12, "#4a3a54") + B(156, -12, 10, 12, "#4a3a54") + B(168, -92, 10, 94, "#5e4a68") + E(173, -95, 7, 7, "#7a6286")
-    b += V("M-56,-58 q-6,-22 12,-24 h38 q14,2 10,24 Z", "#e4e0ee", 4, 3) + S("M-40,-70 q14,6 30,0", "#a8a4bc", 1)
-    prop("bed_front", -66, -104, 248, 108, b)
+    b = B(-60, -58, 258, 20, "#c8c4d8", 4, 3) + B(-62, -40, 264, 30, "#5e4a68", 4, 4, F(-62, -26, 264, 2, "#3e3048"))
+    b += B(-54, -12, 10, 12, "#4a3a54") + B(184, -12, 10, 12, "#4a3a54") + B(196, -92, 10, 94, "#5e4a68") + E(201, -95, 7, 7, "#7a6286")
+    b += V("M-56,-58 q-6,-22 12,-24 h64 q14,2 10,24 Z", "#e4e0ee", 4, 3) + S("M-36,-70 q22,6 50,0", "#a8a4bc", 1)
+    prop("bed_front", -66, -104, 276, 108, b)
     def quilt(c, m):
         d = "M4,-60 Q14,-84 46,-80 Q100,-86 160,-72 Q172,-70 172,-52 L172,-16 Q150,-10 120,-15 Q80,-8 40,-15 Q18,-10 4,-16 Z"
         pat = "".join(P("M%d,%d l2,4 4,2 -4,2 -2,4 -2,-4 -4,-2 4,-2 Z" % (x, y), m) for x in range(18, 172, 26) for y in range(-74 + (x // 26 % 2) * 12, -12, 24))
@@ -206,10 +206,7 @@ def build(A):
     b += "".join(S("M%d,34 a5,5 0 1 0 0.1,0" % x, "#8a96a0", 1.6) for x in range(462, 560, 14))
     cd = "M452,40 H556 Q548,160 560,292 H452 Z"
     b += V(cd, "#8aa8b8", 5, 2, 0.28, 0.2, "".join(S("M%d,40 Q%d,160 %d,292" % (x, x - 5, x + 3), "#66869a", 3) + S("M%d,40 Q%d,160 %d,292" % (x + 5, x, x + 8), "#b4ccd8", 1.4) for x in range(464, 560, 16)) + "".join(E(x, y, 4, 4, "#c8dce4", 0.7) for x in range(470, 560, 22) for y in range(60 + x % 3 * 12, 290, 40))) + S(cd, INK, 1.2)
-    b += "<g transform='translate(0 20)'>"
-    for x in (624,):
-        b += S("M%d,70 h-20 v14" % (x + 40), "#7a8690", 5) + S("M%d,69 h-20" % (x + 40), "#dce8ec", 1) + V("M%d,84 h36 l-6,-8 h-24 Z" % (x + 2), "#a8b4bc", 2, 1) + S("M%d,120 V74" % (x + 40), "#7a8690", 3) + E(x + 40, 126, 7, 7, "#a85a50") + E(x + 40, 126, 3, 3, "#e8d8d0")
-    b += "</g>" + B(828, 90, 8, 60, "#8a7a6a") + V("M812,96 h42 v92 q-21,6 -42,0 Z", "#a8606a", 4, 2, 0.3, 0.2, F(812, 168, 60, 4, "#d8a8a8") + F(812, 176, 60, 2, "#d8a8a8")) + S("M812,96 h42 v92 q-21,6 -42,0 Z", INK, 1.2)
+    b += B(828, 90, 8, 60, "#8a7a6a") + V("M812,96 h42 v92 q-21,6 -42,0 Z", "#a8606a", 4, 2, 0.3, 0.2, F(812, 168, 60, 4, "#d8a8a8") + F(812, 176, 60, 2, "#d8a8a8")) + S("M812,96 h42 v92 q-21,6 -42,0 Z", INK, 1.2)
     b += GR(0, FL, W, 74, [(0, "#2e444c", 1), (0.4, "#5a7680", 1), (1, "#3e565e", 1)])
     for i, y in enumerate((286, 294, 306, 322, 342)):
         b += F(0, y, W, 1, "#2e444c")
@@ -217,15 +214,30 @@ def build(A):
             b += S("M%d,286 L%d,360" % (x, x + (x - 450) * 0.5), "#2e444c", 1, 0.4) if i == 0 else ""
     b += F(0, FL - 2, W, 3, INK) + GLOW(660, 322, 130, 16, "#c8e4ec", 0.4) + GLOW(250, 320, 200, 14, "#e8f4f0", 0.25)
     A.layer("s1_mid", W, b)
-    # Murete de la ducha, por delante de él: solo asoma la cabeza / The shower's half wall, in front of him: only his head shows
-    b = GR(-240, 0, 344, 70, [(0, "#7a9aa2", 1), (1, "#4e6c76", 1)])
-    for j, y in enumerate(range(6, 70, 16)):
-        for x in range(-240 - (j % 2) * 13, 104, 26):
-            b += F(x + 1, y + 1, 24, 14, rng.choice(["#8ab0b8", "#7ea4ac", "#94b8be", "#7498a2"])) + F(x + 1, y + 1, 24, 1, "#c8e0e4", 0.7) + F(x + 1, y + 14, 24, 1, "#4a6670", 0.6)
-    b += B(-246, 0, 356, 7, "#c4d4d6", 3, 2) + "".join(E(x, 9 + (x * 7) % 11, 1.2, 1.8, "#dceef2", 0.8) for x in range(-236, 100, 13))
-    b += V("M-96,0 v-20 q0,-4 4,-4 h8 q4,0 4,4 v20 Z", "#c88a5a", 2, 1, 0.3, 0.3, F(-96, -15, 16, 8, "#e8dcc4")) + B(-91, -29, 6, 6, "#e8e4dc") + V("M-134,0 v-14 q0,-3 3,-3 h9 q3,0 3,3 v14 Z", "#6a8a5a", 2, 1, 0.3, 0.3, F(-134, -10, 15, 5, "#d8e0c0"))
-    b += V("M-64,0 q-10,-1 -9,-8 q2,-6 9,-5 q-1,-9 7,-10 q8,1 7,9 q-1,4 2,5 q8,1 7,-3 q3,9 -6,12 Z", "#e8c050", 2, 2, 0.28, 0.3) + P("M-64,-17 l-6,2 6,2 Z", "#d87a3a") + F(-60, -19, 1.8, 1.8, INK)
-    prop("shower_wall", -248, -34, 364, 106, b)
+    # Mampara de la ducha, por delante de él: cristal claro arriba y esmerilado hasta el cuello
+    # The shower screen, in front of him: clear glass at the top and frosted up to his neck
+    b = GR(-88, 0, 172, 78, [(0, "#b4ccd4", 1), (0.5, "#9ab8c2", 1), (1, "#86a6b2", 1)])
+    for _ in range(70):
+        x, y = rng.uniform(-84, 80), rng.uniform(6, 70)
+        b += E(x, y, rng.uniform(0.8, 1.6), rng.uniform(1.2, 2.6), rng.choice(["#dceef4", "#c8dee6", "#7c9caa"])) + (F(x - 0.4, y - 16, 0.9, 15, "#c4dae2", 0.8) if rng.random() < 0.3 else "")
+    b += "".join(P("M%g,2 h12 l-26,76 h-12 Z" % x, "#d4e6ec", 0.45) for x in (-50, 20, 38))
+    b += B(-92, -3, 180, 6, "#aab8c0", 2, 2) + F(-90, -2, 176, 1, "#eef6f8")
+    for x in (-94, 84):
+        b += B(x, -160, 8, 240, "#aab8c0", 3, 1) + F(x + 1.6, -158, 1.4, 236, "#eef6f8")
+    b += B(-94, -152, 186, 7, "#aab8c0", 2, 2) + B(68, 14, 5, 34, "#d4dee2", 2, 1)
+    prop("shower_glass", -98, -162, 196, 242, b)
+    # Alcachofa grande, con su brazo / A big shower head, with its arm
+    b = S("M44,-30 H10 q-10,0 -10,10 v8", "#6a7680", 6) + S("M44,-31 H10 q-9,0 -10,9", "#dce8ec", 1.4) + V("M-8,-14 h16 l16,12 v4 h-48 v-4 Z", "#aebac2", 4, 3, 0.35, 0.4) + F(-23, 0, 46, 3, "#5a6670") + "".join(F(x, 1, 2, 2, "#dceaf0") for x in range(-20, 21, 5)) + B(40, -40, 7, 20, "#aebac2", 2, 1)
+    prop("shower_head", -28, -44, 78, 52, b)
+    # Espuma del champú / Shampoo foam
+    b = ""
+    fr = random.Random(8)
+    pts = [(-30, 0), (-24, -9), (-14, -16), (-3, -20), (9, -19), (19, -13), (26, -5), (-18, -4), (-6, -8), (6, -8), (15, -3), (-28, 9), (-10, 3), (3, 2)]
+    for x, y in pts:
+        q = fr.uniform(6.5, 9.5)
+        b += E(x, y, q, q * 0.9, "#c4d6e4") + E(x - 0.8, y - 1.4, q * 0.86, q * 0.74, "#f4f9fc") + E(x - q * 0.35, y - q * 0.4, q * 0.24, q * 0.2, "#ffffff")
+    b += "".join(E(x, y, 2, 2, "#dcebf4") + E(x - 0.5, y - 0.6, 0.8, 0.8, "#ffffff") for x, y in ((-36, -14), (32, -18), (-20, -27), (14, -30)))
+    prop("foam", -44, -36, 84, 58, b)
 
     # ================================================================ 2 · Pasillo del colegio / School corridor
     rng = random.Random(3)
