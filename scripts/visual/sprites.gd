@@ -65,6 +65,21 @@ static func draw_top(ci: CanvasItem, sprite: String, top_y: float, bottom_y: flo
 	ci.draw_texture_rect_region(t, Rect2(r.position.x, top_y, r.size.x, h), Rect2(0, 0, t.get_width(), src_h), modulate)
 
 
+## Dibuja solo lo que queda por debajo de «from_y», en su sitio y con el destello de daño
+## Draws only what's below "from_y", in place and with the damage flash
+static func draw_below(ci: CanvasItem, sprite: String, from_y: float, modulate := Color.WHITE) -> void:
+	var r: Rect2 = SpriteRects.RECTS[sprite]
+	var cut := clampf(from_y - r.position.y, 0.0, r.size.y)
+	var t := tex(sprite)
+	var src_y := t.get_height() * cut / r.size.y
+	var dst := Rect2(r.position.x, r.position.y + cut, r.size.x, r.size.y - cut)
+	var src := Rect2(0, src_y, t.get_width(), t.get_height() - src_y)
+	var f := clampf(minf(modulate.r, minf(modulate.g, modulate.b)) - 1.0, 0.0, 1.0)
+	ci.draw_texture_rect_region(t, dst, src, Color(minf(modulate.r, 1.0), minf(modulate.g, 1.0), minf(modulate.b, 1.0), modulate.a) if f > 0.01 else modulate)
+	if f > 0.01:
+		ci.draw_texture_rect_region(white_tex(sprite), dst, src, Color(1, 1, 1, f * modulate.a))
+
+
 ## Color para el destello de daño: por encima de 1 (el renderizador lo recortaría), así que draw()
 ## lo reconoce y pone encima la silueta blanca. Con destello 1 el blanco es total.
 ## Damage-flash colour: above 1 (the renderer would clamp it), so draw() recognises it and lays the

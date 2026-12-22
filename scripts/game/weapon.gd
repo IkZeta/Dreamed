@@ -84,7 +84,7 @@ func attack() -> bool:
 ## Centro del cuerpo de Kroker (no los pies); las dos armas atacan desde ahí.
 ## Kroker's body centre (not his feet); both weapons attack from there.
 func origin() -> Vector2:
-	return player.global_position + Vector2(0, -44)
+	return player.global_position + Vector2(0, -30)
 
 
 func nearest(max_range: float, from := Vector2.INF, exclude: Array = []) -> Node2D:

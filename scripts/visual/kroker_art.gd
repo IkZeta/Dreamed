@@ -59,7 +59,13 @@ static var _local := Transform2D.IDENTITY
 const SQUASH_Y := 0.82
 const SQUASH_X := 1.06
 const BODY_SQ := Transform2D(0.0, Vector2(SQUASH_X, SQUASH_Y), 0.0, Vector2(100.0 * (1.0 - SQUASH_X), 288.0 * (1.0 - SQUASH_Y)))
-const HEAD_SQ := Transform2D(0.0, Vector2(1.02, 1.0), 0.0, Vector2(-2.0, (288.0 - 184.0) * (1.0 - SQUASH_Y)))
+## Piernas a la mitad: a la pernera se le quita este trozo por arriba (lo tapa el pijama) y todo lo
+## que va encima baja lo mismo. Las zapatillas no se tocan.
+## Legs at half length: this much is taken off the top of the trouser leg (the pajama top hides the
+## cut) and everything above moves down by the same amount. The slippers are untouched.
+const LEG_CUT := 29.0
+const UPPER_SQ := Transform2D(0.0, Vector2(SQUASH_X, SQUASH_Y), 0.0, Vector2(100.0 * (1.0 - SQUASH_X), 288.0 * (1.0 - SQUASH_Y) + LEG_CUT * SQUASH_Y))
+const HEAD_SQ := Transform2D(0.0, Vector2(1.02, 1.0), 0.0, Vector2(-2.0, (288.0 - 184.0) * (1.0 - SQUASH_Y) + LEG_CUT * SQUASH_Y))
 static var _sq := Transform2D.IDENTITY
 ## Intro con la pistola de dedos: la levanta junto a la cara, hace girar el dedo, "recarga" y
 ## sopla el humo (1 → 0) / Finger-gun intro: raises it by his face, twirls the finger, "reloads"
@@ -88,10 +94,14 @@ static func _sp(name: String) -> String:
 ## hacia atrás, el cuerpo inclinado hacia delante y las manos apoyadas, alternando brazo y pierna.
 ## Crawling pose ("crawl" 0..1, "crawl_phase" in radians): knees on the floor with the legs going
 ## back, the body tilted forward and the hands on the floor, alternating arm and leg.
-const CRAWL_TILT := 1.15
-const CRAWL_LEG := 1.0
-const CRAWL_DROP := 28.0
-const HIP := Vector2(100, 227)
+const CRAWL_TILT := 0.8
+const CRAWL_LEG := 0.5
+const CRAWL_DROP := -3.0
+## Con las piernas cortas, las manos se apoyan más adelante / With short legs, the hands rest further ahead
+const CRAWL_REACH := 0.75
+const HIP := Vector2(100, 288.0 - (61.0 - LEG_CUT) * SQUASH_Y)
+## Donde empieza lo que se ve de la pernera / Where the visible trouser leg starts
+const LEG_TOP := 222.0 + LEG_CUT
 
 
 static func draw(ci: CanvasItem, xf: Transform2D, outfit: String, t: float, opts := {}) -> void:
@@ -188,8 +198,8 @@ static func draw(ci: CanvasItem, xf: Transform2D, outfit: String, t: float, opts
 	# Gateando, los brazos van rectos al suelo (contra la inclinación del cuerpo) y se turnan
 	# Crawling, the arms go straight to the floor (against the body's tilt) and take turns
 	if crawl > 0.0:
-		arm_l = lerpf(arm_l, -CRAWL_TILT + sin(cph) * 0.35, crawl)
-		arm_r = lerpf(arm_r, -CRAWL_TILT - sin(cph) * 0.35, crawl)
+		arm_l = lerpf(arm_l, -CRAWL_TILT - CRAWL_REACH + sin(cph) * 0.35, crawl)
+		arm_r = lerpf(arm_r, -CRAWL_TILT - CRAWL_REACH - sin(cph) * 0.35, crawl)
 	# Kroker es bajito: hombros y caderas más abajo, brazos y piernas cortos
 	# Kroker is short: shoulders and hips sit lower, arms and legs are short
 	const SH_L := Vector2(75, 184)
@@ -198,8 +208,8 @@ static func draw(ci: CanvasItem, xf: Transform2D, outfit: String, t: float, opts
 	var hand_r := SH_R + Vector2(5, 53.3).rotated(arm_r)
 	# Las manos, ya en el cuerpo achatado (ahí se dibujan las armas, sin deformar)
 	# The hands, already on the squashed body (weapons are drawn there, undeformed)
-	var whand_l := BODY_SQ * hand_l
-	var whand_r := BODY_SQ * hand_r
+	var whand_l := UPPER_SQ * hand_l
+	var whand_r := UPPER_SQ * hand_r
 	_sq = BODY_SQ
 
 	# Piernas (con las botas steampunk, patadas y llamas de los motores)
@@ -208,15 +218,16 @@ static func draw(ci: CanvasItem, xf: Transform2D, outfit: String, t: float, opts
 	var thrust: float = opts.get("thrust", 0.0)
 	var leg_c := CRAWL_LEG * crawl
 	var leg_sw := sin(cph) * 0.22 * crawl
-	_limb(swing - 1.25 * float(opts.get("kick_l", 0.0)) + leg_c - leg_sw, Vector2(87, 227), lift_l * (1.0 - crawl))
-	Sprites.draw(ci, _sp("kroker_leg_l_" + o + _skin), mod)
+	_limb(swing - 1.25 * float(opts.get("kick_l", 0.0)) + leg_c - leg_sw, Vector2(87, 227 + LEG_CUT), lift_l * (1.0 - crawl))
+	Sprites.draw_below(ci, _sp("kroker_leg_l_" + o + _skin), LEG_TOP, mod)
 	if boots:
 		_boot("l", t, thrust, mod)
-	_limb(-swing - 1.25 * float(opts.get("kick_r", 0.0)) + leg_c + leg_sw, Vector2(113, 227), lift_r * (1.0 - crawl))
-	Sprites.draw(ci, _sp("kroker_leg_r_" + o + _skin), mod)
+	_limb(-swing - 1.25 * float(opts.get("kick_r", 0.0)) + leg_c + leg_sw, Vector2(113, 227 + LEG_CUT), lift_r * (1.0 - crawl))
+	Sprites.draw_below(ci, _sp("kroker_leg_r_" + o + _skin), LEG_TOP, mod)
 	if boots:
 		_boot("r", t, thrust, mod)
 
+	_sq = UPPER_SQ
 	# Gateando, de cintura para arriba se inclina hacia delante / Crawling, from the waist up he tilts forward
 	if crawl > 0.0:
 		_xf = _xf * Transform2D(CRAWL_TILT * crawl, HIP) * Transform2D(0.0, -HIP)
@@ -239,7 +250,7 @@ static func draw(ci: CanvasItem, xf: Transform2D, outfit: String, t: float, opts
 		_weapon(ci, w_l, t, whand_l, arm_l, Vector2(-5, 53.3).rotated(arm_l).normalized(), a_l,
 			aim_2 * Vector2(facing, 1), suck_2, mod, true)
 		# Cada arma deja puesta su transformación: el torso va sin ella / Each weapon leaves its transform set: the torso goes without it
-		_sq = BODY_SQ
+		_sq = UPPER_SQ
 		_use(Transform2D.IDENTITY)
 
 	# Pijama / Pajamas
@@ -602,7 +613,7 @@ static func _ball(t: float, attack: float, hand: Vector2, mod: Color) -> void:
 static func _yoyo(t: float, attack: float, hand: Vector2, mod: Color) -> void:
 	if yoyo_out:
 		return
-	var drop := 18.0 + 10.0 * (0.5 + 0.5 * sin(t * 3.4)) - attack * 14.0
+	var drop := 6.0 + 8.0 * (0.5 + 0.5 * sin(t * 3.4)) - attack * 14.0
 	var at := hand + Vector2(4, drop)
 	# Sin enemigos a tiro y quieto, hace «la vuelta al mundo»: el yoyó gira alrededor de la mano
 	# With no enemies in reach and standing still, he does "around the world": the yo-yo circles the hand
@@ -635,8 +646,8 @@ static func _vacuum_nozzle(t: float, aim: Vector2, sucking: bool, hand: Vector2,
 	var dir := aim.normalized() if aim.length() > 0.01 else Vector2(1, 0.5).normalized()
 	var tip := hand + dir * 52.0
 	# Manguera de la cisterna a la mano / Hose from the tank to the hand
-	var a := Vector2(150, 226)
-	var mid := Vector2(166, 232)
+	var a := BODY_SQ * Vector2(150, 226)
+	var mid := Vector2(168, 246)
 	var pts := PackedVector2Array()
 	for i in 17:
 		var s := i / 16.0

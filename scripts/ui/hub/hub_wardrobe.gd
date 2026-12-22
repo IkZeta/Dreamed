@@ -145,14 +145,12 @@ func _draw_pajama_stand(ci: CanvasItem, o: String, side: float) -> void:
 			ci.draw_rect(Rect2(Vector2(sin(k * 2.0 + hub._t) * 8.0, -30.0 - ph * 24.0), Vector2(1, 1)), Color(1, 1, 1, 1.0 - ph))
 	elif unlocked:
 		ci.draw_set_transform_matrix(xf)
-		for part in ["kroker_leg_l_", "kroker_leg_r_", "kroker_arm_l_", "kroker_arm_r_", "kroker_torso_"]:
-			Sprites.draw(ci, part + o)
+		_hung_suit(ci, xf, o, Color.WHITE)
 		ci.draw_set_transform(Vector2.ZERO)
 	else:
 		# Aún no es tuyo: silueta oscura con una etiqueta «?» / Not yours yet: a dark silhouette with a "?" tag
 		ci.draw_set_transform_matrix(xf)
-		for part in ["kroker_leg_l_", "kroker_leg_r_", "kroker_arm_l_", "kroker_arm_r_", "kroker_torso_"]:
-			Sprites.draw(ci, part + o, Color(0.08, 0.05, 0.16, 0.85))
+		_hung_suit(ci, xf, o, Color(0.08, 0.05, 0.16, 0.85))
 		ci.draw_set_transform(Vector2.ZERO)
 		ci.draw_rect(Rect2(-4, -40, 8, 9), Color("efe6cf"))
 		ci.draw_rect(Rect2(-1, -38, 2, 3), Color("4a3a6a"))
@@ -162,6 +160,17 @@ func _draw_pajama_stand(ci: CanvasItem, o: String, side: float) -> void:
 		for x in [-4.0, 3.0]:
 			ci.draw_rect(Rect2(x - 2.5, 1, 5, 2), Color(pj["slippers"]).darkened(0.3))
 			ci.draw_rect(Rect2(x - 2.5, 0, 4, 2), pj["slippers"])
+
+
+## Pijama colgado, con las perneras igual de cortas que las de Kroker
+## Hung pajamas, with trouser legs as short as Kroker's
+func _hung_suit(ci: CanvasItem, xf: Transform2D, o: String, mod: Color) -> void:
+	ci.draw_set_transform_matrix(xf * Transform2D(0.0, Vector2(0, -KrokerArt.LEG_CUT)))
+	for part in ["kroker_leg_l_", "kroker_leg_r_"]:
+		Sprites.draw_below(ci, part + o, KrokerArt.LEG_TOP, mod)
+	ci.draw_set_transform_matrix(xf)
+	for part in ["kroker_arm_l_", "kroker_arm_r_", "kroker_torso_"]:
+		Sprites.draw(ci, part + o, mod)
 
 
 func _draw_laundry(ci: CanvasItem) -> void:
