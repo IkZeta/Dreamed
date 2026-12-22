@@ -806,12 +806,12 @@ def evil_ad_boss_theme() -> tuple:
 def ending_alone_theme() -> tuple:
     """Final solitario (scripts/endings/lonely_ending.gd): una sola melodía, de principio a fin. Ocho
     compases en re menor que suben y se rinden, y que se repiten a lo largo de una vida con cada vez
-    más orquesta: piano solo · violonchelo · violines y un pulso de timbal · trompas y coro · todo, en
+    más orquesta: caja de música, sobre un colchón de cuerda · violonchelo con arpa · violines y un pulso de timbal · trompas y coro · todo, en
     la nieve. En la niebla se va quedando sola y calla cuando él cae. Tras el silencio, al abrirse el
     plano sobre su velatorio, vuelve entera por última vez, en lo más alto, y se apaga en un piano.
     Compases de 3,35 s: el 0 empieza en 1,2 y el 40 cae en 135,2, cuando la cámara se aleja.
     Lonely ending: a single melody, from beginning to end. Eight bars in D minor that climb and give
-    up, repeated across a lifetime with more and more orchestra: solo piano · cello · violins and a
+    up, repeated across a lifetime with more and more orchestra: music box, over a bed of strings · cello with harp · violins and a
     timpani pulse · horns and choir · everything, in the snow. In the fog it is left alone, and falls
     silent when he falls. After the silence, as the shot opens on his wake, it returns whole one last
     time, at its highest, and dies away on a piano. 3.35 s bars: bar 0 starts at 1.2 and bar 40 lands
@@ -861,17 +861,22 @@ def ending_alone_theme() -> tuple:
             for q, n in enumerate(pat):
                 pno.note(at(bar, q * (0.5 if eighths else 1)), bt * (1.6 if q else 3.6), n + octave, vel + (6 if q == 0 else 0))
 
-        # 1 · Piano solo: el niño / Solo piano: the boy
+        # 1 · Una caja de música: el niño / A music box: the boy
+        lead = tr(MUSIC_BOX, 0.08, -3.0, 9000, 0.014)
         for i in range(8):
-            mel(pno, i, i, 62), arp(i, i, 36 + i, 0, i > 3)
-            if i > 3:
-                chord(pad, i, i, 30 + i * 2, 0, (1, 2))
-        # 2 · El violonchelo la recoge / The cello picks it up
+            mel(lead, i, i, 62 + i, 12, 1.6)
+            chord(pad, i, i, 38 + i * 2, 0, (1, 2, 3) if i > 1 else (1, 2)), vcs.note(at(i), BAR * 1.04, H[i][0] + (12 if H[i][0] < 36 else 0), 34 + i * 2)
+            for b, v in ((0, 1), (1.5, 2), (2.5, 3)) if i > 1 else ((0, 1), (2, 3)):
+                harp.note(at(i, b), bt * 2.4, H[i][v], 42 + i)
+        # 2 · El violonchelo la recoge, con el arpa / The cello picks it up, with the harp
         for i in range(8):
             b = 8 + i
-            mel(vc, b, i, 82, -12), arp(b, i, 46), chord(pad, b, i, 44 + i), cb.note(at(b), BAR, H[i][0], 48 + i)
+            mel(vc, b, i, 82, -12), chord(pad, b, i, 48 + i), cb.note(at(b), BAR, H[i][0], 48 + i)
+            for q, v in enumerate((0, 1, 2, 3, 4, 3, 2, 1)):
+                n = H[i][1] + 12 if v == 4 else H[i][v] + (12 if v == 0 and H[i][0] < 40 else 0)
+                harp.note(at(b, q / 2), bt * 1.6, n, 54 + (8 if q == 0 else 0))
             if i > 3:
-                mel(pno, b, i, 58, 0), chord(vln, b, i, 34 + i * 2, 12, (1, 3))
+                mel(lead, b, i, 50, 12, 1.6), chord(vln, b, i, 34 + i * 2, 12, (1, 3))
         # 3 · Violines, y un pulso / Violins, and a pulse
         for i in range(8):
             b = 16 + i
