@@ -803,7 +803,73 @@ def evil_ad_boss_theme() -> tuple:
     return build, bar_len * EPIC_BARS, dict(room=0.75, wet=0.26)
 
 
-THEMES = {"music_dream1": dream_theme, "music_boss": boss_theme, "music_chef": chef_boss_theme,
+def ending_alone_theme() -> tuple:
+    """Final solitario (scripts/endings/lonely_ending.gd): el leitmotiv del primer sueño, muy lento,
+    a la medida de la escena. Empieza en una caja de música (la infancia), pasa al piano y a las
+    cuerdas mientras Kroker crece, se va quedando sin instrumentos al envejecer, y en el cementerio
+    la caja de música se queda sin cuerda a mitad de la melodía. No se repite.
+    Lonely ending: the first dream's leitmotif, very slow, cut to fit the scene. It starts on a music
+    box (childhood), moves to piano and strings as Kroker grows, loses its instruments as he ages, and
+    in the cemetery the music box winds down halfway through the tune. It doesn't loop."""
+    beat = 60.0 / 54
+    bar_len = beat * 4
+    piano, cello = 0, 42
+    chords = [[50, 57, 62, 65], [46, 53, 58, 62], [43, 50, 58, 62], [45, 52, 57, 61]]     # re m, si b, sol m, la
+    mel = [(0, 0, 69, 3), (0, 3, 67, 1), (1, 0, 65, 4), (2, 0, 67, 2), (2, 2, 62, 2), (3, 0, 64, 4),
+           (4, 0, 69, 2), (4, 2, 70, 2), (5, 0, 65, 4), (6, 0, 65, 3), (6, 3, 62, 1), (7, 0, 61, 4)]
+    end = 124.0
+
+    def build():
+        box = Track(MUSIC_BOX, pan=0.1, gain_db=-3.0, lp=9000)
+        pno = Track(piano, pan=-0.12, gain_db=-3.0, lp=7000, human=0.018)
+        strings = Track(STRINGS_SLOW, pan=0.15, gain_db=-10.0, lp=4800, human=0.0)
+        vc = Track(cello, pan=-0.2, gain_db=-7.0, lp=4200)
+        for i in range(23):
+            ch = chords[i % 4]
+            s = i * bar_len
+            if i < 4:
+                # Infancia: caja de música casi desnuda / Childhood: an almost bare music box
+                for b, k in ((0, 1), (2, 2)):
+                    box.note(s + b * beat, beat * 2, ch[k] + 12, 46)
+            elif i < 20:
+                old = i >= 16
+                pno.note(s, bar_len, ch[0] - 12, 58 if not old else 46)
+                for b, k in (((1, 1), (2, 2), (3, 3)) if not old else ((2, 2),)):
+                    pno.note(s + b * beat, beat * (4 - b), ch[k], 46 if not old else 38)
+                if 6 <= i < 17:
+                    for n in ch[1:]:
+                        strings.note(s, bar_len + 0.3, n, 40 + min(i - 6, 5) * 4 - max(0, i - 13) * 6)
+            else:
+                pno.note(s, bar_len, ch[0] - 12, 40)
+        for bi, b, n, d in mel:
+            if bi < 4:
+                box.note(bi * bar_len + b * beat, d * beat, n + 12, 70)
+            t = (bi + 4) * bar_len + b * beat
+            pno.note(t, d * beat, n, 66)
+            # El violonchelo canta la vida adulta / The cello sings through adulthood
+            t = (bi + 9) * bar_len + b * beat
+            if bi + 9 < 17:
+                vc.note(t, d * beat, n - 12, 66)
+            # De viejo, el piano solo recuerda trozos / In old age the piano only remembers fragments
+            t = (bi + 17) * bar_len + b * beat
+            if bi in (0, 1, 3):
+                pno.note(t, d * beat, n, 48)
+        # En el cementerio: la caja de música, cada vez más despacio, y no llega a acabar
+        # In the cemetery: the music box, slower and slower, and it never gets to finish
+        t, gap = 105.5, beat * 0.95
+        for k, n in enumerate([81, 81, 79, 77, 79, 74, 76]):
+            box.note(t, 3.0, n, 58 - k * 5)
+            t += gap
+            gap *= 1.2
+        return [box, pno, strings, vc]
+
+    return build, end, dict(room=0.85, wet=0.38)
+
+
+# Los que suenan una vez, sin bucle / The ones that play once, with no loop
+ONCE = {"music_ending_alone"}
+
+THEMES = {"music_ending_alone": ending_alone_theme, "music_dream1": dream_theme, "music_boss": boss_theme, "music_chef": chef_boss_theme,
           "music_ufo": ufo_boss_theme, "music_evil_ad": evil_ad_boss_theme}
 
 
@@ -817,7 +883,7 @@ def main() -> None:
         make_audio.OUT = Path(a.out)
     for name in a.themes or THEMES:
         build, length, kw = THEMES[name]()
-        x = loop(build, length, a.sf2, **kw)
+        x = mixdown(build(), length, a.sf2, **kw) if name in ONCE else loop(build, length, a.sf2, **kw)
         make_audio.save(name, x, peak=0.6, room=0.0)
 
 

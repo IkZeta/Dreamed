@@ -1457,5 +1457,9 @@
  "ACCESS_SPEED": "Vitesse des rêves",
  "ACCESS_DAMAGE": "Dégâts subis par Kroker",
  "ACCESS_MOUSE": "Se déplacer en maintenant le clic",
- "ACCESS_POPUPS": "Les pubs d'Evil Ad se ferment toutes seules"
+ "ACCESS_POPUPS": "Les pubs d'Evil Ad se ferment toutes seules",
+ "ENDING_SKIP": "Appuie encore pour passer",
+ "ENDING_ALONE_NOBODY": "Personne n'est venu.",
+ "ENDING_ALONE_TITLE": "Fin : Seul",
+ "ENDING_ALONE_HINT": "Tout aurait peut-être été différent si quelqu'un t'avait vraiment connu."
 }

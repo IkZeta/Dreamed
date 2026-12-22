@@ -1258,6 +1258,10 @@ func _startle() -> void:
 		Audio.play("hurt", -6.0))
 
 
+## Qué final ha tocado ("" = el de siempre) / Which ending came up ("" = the usual one)
+var ending := ""
+
+
 func _show_victory() -> void:
 	var act := GameState.act()
 	var m := int(GameState.run_time) / 60
@@ -1267,7 +1271,10 @@ func _show_victory() -> void:
 		tr("SUM_KILLS") % GameState.run_kills,
 		tr("SUM_DIFFICULTY") % tr("DIFF_" + GameState.difficulty.to_upper()),
 	]
-	_show_end("ACT%d_CLEAR_TITLE" % act, "ACT%d_CLEAR_SUB" % act, [["BTN_DREAM_AGAIN", _restart], ["BTN_TO_HUB", _to_menu]], lines)
+	# Con un final propio, el resumen lleva su nombre y una pista / With an ending of its own, the summary carries its name and a hint
+	var title := "ENDING_%s_TITLE" % ending.to_upper() if ending != "" else "ACT%d_CLEAR_TITLE" % act
+	var sub := "ENDING_%s_HINT" % ending.to_upper() if ending != "" else "ACT%d_CLEAR_SUB" % act
+	_show_end(title, sub, [["BTN_DREAM_AGAIN", _restart], ["BTN_TO_HUB", _to_menu]], lines)
 	_end_records(true)
 	_overlay.add_side(DreamDiary.make(true))
 	_overlay.add_under(RunResults.make())

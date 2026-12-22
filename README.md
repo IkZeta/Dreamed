@@ -186,6 +186,13 @@ Evil Ad flota sobre la ciudad y va cambiando de "programa":
 
 Si lo derrotas o aguantas, Kroker se despierta de verdad y se acaba la partida.
 
+#### Los finales
+
+Al vencer a Evil Ad, el final depende de cómo hayas jugado (`Endings.pick()`, en `scripts/endings/`):
+
+- **Solo:** ninguna amistad al máximo. Un travelling sigue a Kroker por toda su vida, siempre solo, hasta su propio velatorio, al que no va nadie. Dura unos dos minutos, tiene su propio tema y se puede saltar pulsando dos veces.
+- **Con alguna amistad al máximo:** de momento, el despertar tranquilo de siempre.
+
 ### Jefes
 
 Los jefes tienen **tiempo límite**: 2:30 los muebles, 2:00 El Chef, 2:30 el Ovni y 3:30 Evil Ad. Si aguantas, el jefe se retira y pasas; si lo derrotas antes, te llevas **un nivel de regalo**. Todos son un 25 % más duros en las dos dificultades.

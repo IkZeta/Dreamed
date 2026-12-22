@@ -1457,5 +1457,9 @@
  "ACCESS_SPEED": "Velocitat dels somnis",
  "ACCESS_DAMAGE": "Dany que rep en Kroker",
  "ACCESS_MOUSE": "Moure's mantenint el clic",
- "ACCESS_POPUPS": "Els anuncis d'Evil Ad es tanquen sols"
+ "ACCESS_POPUPS": "Els anuncis d'Evil Ad es tanquen sols",
+ "ENDING_SKIP": "Prem una altra vegada per saltar",
+ "ENDING_ALONE_NOBODY": "No va venir ningú.",
+ "ENDING_ALONE_TITLE": "Final: Sol",
+ "ENDING_ALONE_HINT": "Potser hauria estat diferent si algú t'hagués conegut de debò."
 }

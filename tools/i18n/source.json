@@ -2767,6 +2767,22 @@
 		"es": "Los anuncios de Evil Ad se cierran solos",
 		"en": "Evil Ad's pop-ups close by themselves"
 	},
+	"ENDING_SKIP": {
+		"es": "Pulsa otra vez para saltar",
+		"en": "Press again to skip"
+	},
+	"ENDING_ALONE_NOBODY": {
+		"es": "No vino nadie.",
+		"en": "Nobody came."
+	},
+	"ENDING_ALONE_TITLE": {
+		"es": "Final: Solo",
+		"en": "Ending: Alone"
+	},
+	"ENDING_ALONE_HINT": {
+		"es": "Quizá habría sido distinto si alguien te hubiera conocido de verdad.",
+		"en": "Maybe it would have been different if someone had truly known you."
+	},
 	"ACCESS_FLASHES": {
 		"es": "Reducir destellos y parpadeos",
 		"en": "Reduce flashes and flicker"

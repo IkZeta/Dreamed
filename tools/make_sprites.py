@@ -3847,6 +3847,8 @@ def build():
     import hub_props
     hub_props.build(sys.modules[__name__])
     hub_props.dummy(sys.modules[__name__])
+    import ending_props
+    ending_props.build(sys.modules[__name__])
     import ui_icons
     ui_icons.build(sys.modules[__name__])
     ui_icons.wares(sys.modules[__name__])

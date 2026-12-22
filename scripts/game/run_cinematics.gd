@@ -505,6 +505,13 @@ func play_wake_up(depth: int) -> void:
 ## Kroker se despierta en su cama de verdad: sobresaltado al morir o tranquilo al ganar.
 ## Kroker wakes up in his real bed: startled when he dies, peaceful when he wins.
 func wake_scene(won: bool) -> void:
+	# Tras Evil Ad, el final que te hayas ganado / After Evil Ad, whichever ending you've earned
+	if won and GameState.act() == 4:
+		var id := Endings.pick()
+		var scene := Endings.make(id)
+		if scene:
+			_play_ending(id, scene)
+			return
 	var layer := CanvasLayer.new()
 	layer.layer = 30
 	run.add_child(layer)
@@ -530,6 +537,35 @@ func wake_scene(won: bool) -> void:
 		tw.tween_callback(run._startle)
 		tw.tween_interval(2.2)
 		tw.tween_callback(run._show_loss)
+
+
+## Funde a negro, pasa la cinemática del final, luego los créditos y el resumen
+## Fades to black, plays the ending's cutscene, then the credits and the summary
+func _play_ending(id: String, scene: LonelyEnding) -> void:
+	run.ending = id
+	Progress.stats["ending_" + id] = int(Progress.stats.get("ending_" + id, 0)) + 1
+	Progress.save_progress()
+	var layer := CanvasLayer.new()
+	layer.layer = 36
+	run.add_child(layer)
+	var black := ColorRect.new()
+	black.color = Color.BLACK
+	black.modulate.a = 0.0
+	layer.add_child(black)
+	black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var tw := run.create_tween()
+	tw.tween_property(black, "modulate:a", 1.0, 1.2)
+	tw.tween_callback(func() -> void:
+		build_real_room(true)
+		run.add_child(scene)
+		layer.queue_free())
+	await scene.finished
+	Audio.play_music("music_menu", 2.0)
+	if not Progress.stats.has("credits_seen") and not GameState.god_mode:
+		_roll_credits()
+	else:
+		run._show_victory()
+	scene.queue_free()
 
 
 func _roll_credits() -> void:
