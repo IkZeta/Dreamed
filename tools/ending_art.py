@@ -311,11 +311,11 @@ def head(name, r, sy, hair, style, blink, bare=False, **k):
     # Boca hacia abajo / Downturned mouth
     if k.get("moustache"):
         b += V(q("M0.96,0.3 C0.84,0.28 0.62,0.36 0.5,0.62 C0.66,0.62 0.86,0.6 0.95,0.5 Z"), hair, 1, 2)
-        b += S(q("M0.86,0.64 Q0.78,0.62 0.7,0.68"), "#7a4650", 1)
+        b += S(q("M0.86,0.66 Q0.79,0.64 0.72,0.68"), dk(sk, 0.6), 1)
     elif k.get("smile"):
-        b += S(q("M0.9,0.5 Q0.8,0.68 0.58,0.57"), "#85485a", 1.6) + S(q("M0.55,0.52 L0.58,0.6"), dk(sk, 0.3), 1)
+        b += S(q("M0.88,0.56 Q0.8,0.62 0.69,0.54"), dk(sk, 0.62), 1.2)
     else:
-        b += S(q("M0.88,0.55 Q0.76,0.53 0.65,0.65"), "#85485a", 1.4)
+        b += S(q("M0.88,0.57 Q0.79,0.54 0.7,0.6"), dk(sk, 0.62), 1.2)
     if k.get("beard"):
         b += k["beard"](r, ry, hair)
     if k.get("scar"):

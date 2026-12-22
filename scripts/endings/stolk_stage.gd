@@ -1,14 +1,19 @@
 class_name StolkStage
 extends LifeStage
-## Final de Stolk: mala vida. De niño va con el matón del colegio y nadie se les acerca; de joven
+## Final de Stolk: mala vida. De niño se junta con el matón del colegio y entre los dos
+## acorralan a otro para quitarle el bocadillo; de joven
 ## pintan paredes de noche; luego Stolk lo deja, y Kroker sigue: rompe un escaparate, corre, le
 ## alcanzan. La ficha, la galería, la celda, los años. Cuando la cámara se aleja se ve la celda de al
 ## lado: Stolk está sentado contra el mismo muro, espalda con espalda, y ninguno de los dos lo sabe.
-## Stolk's ending: a bad life. As a boy he goes around with the school bully and nobody comes near; as
+## Stolk's ending: a bad life. As a boy he takes up with the school bully and the two of them
+## corner another kid to take his sandwich; as
 ## a teenager they paint walls at night; then Stolk quits, and Kroker carries on: he smashes a window,
 ## runs, gets caught. The mugshot, the gallery, the cell, the years. When the camera pulls away we see
 ## the cell next door: Stolk is sitting against the same wall, back to back, and neither of them knows.
 
+const CORNER := 18.6       # acorralan al niño / they corner the kid
+const SNATCH := 20.9
+const TOSS := 22.5
 const SPRAY := 640.0       # dónde pinta / where he paints
 const SMASH := 47.3        # rompe el escaparate / he smashes the window
 const CAUGHT := 53.2
@@ -43,7 +48,7 @@ func _plan() -> void:
 		{"id": "con", "at": 55.4, "stride": 20.0, "pace": 44.0, "lean": 0.03, "droop": 0.2},
 		{"id": "conold", "at": 82.0, "stride": 13.0, "pace": 30.0, "lean": 0.08, "droop": 0.24},
 	]
-	stops = [[-5.0, 8.4], [30.4, 36.6], [46.4, 48.2, 0.5], [CAUGHT, 60.8, 0.35], [72.6, 999.0]]
+	stops = [[-5.0, 8.4], [CORNER, 23.7], [30.4, 36.6], [46.4, 48.2, 0.5], [CAUGHT, 60.8, 0.35], [72.6, 999.0]]
 	rushes = [[36.8, 40.6, 2.3], [48.3, CAUGHT + 0.2, 2.7]]
 
 
@@ -55,7 +60,7 @@ func _paint_back(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 			_layer(ci, "k_alley", x)
 			# La pintada va saliendo de izquierda a derecha / The graffiti appears from left to right
 			var done := smoothstep(31.2, 36.2, t)
-			var gx := SPRAY + 6.0 - x
+			var gx := SPRAY + 46.0 - x
 			var tx := LifeRig.tex("k_graf")
 			var w := tx.get_width() * done
 			if done > 0.0:
@@ -89,7 +94,9 @@ func _paint_back(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 func _paint_pal(ci: CanvasItem, id: String, _x: float, _i: int) -> void:
 	match id:
 		"s2":
-			_pal(ci, 66.0, Color(1.0, 1.0, 0.96), 0.74, 1.0)
+			if t < SNATCH:             # su bocadillo, todavía en su mano / his sandwich, still in his hand
+				_spin(ci, "k_lunch", _kid_x() - 21.0 + _key(t, [[19.5, 0.0], [19.75, 13.0], [20.2, 11.0], [20.4, -4.0], [20.8, 0.0]]), 211.0, -0.2)
+			_pal(ci, _key(t, [[16.6, 66.0], [18.6, 124.0], [23.9, 124.0], [25.6, 70.0]]), Color(1.0, 1.0, 0.96), 0.74, 1.0)
 		"k_alley":
 			_pal(ci, -58.0, Color(0.72, 0.68, 0.92), 0.92, 1.0)
 		"k_shops":
@@ -108,7 +115,27 @@ func _pal(ci: CanvasItem, dx: float, tint: Color, grown: float, a: float) -> voi
 	if t > 30.4 and t < 36.6:         # vigila mientras él pinta / he keeps watch while the other paints
 		o["face"] = -1.0 if fposmod(t, 3.4) < 1.9 else 1.0
 		o["droop"] = -0.04
+	if t > 16.6 and t < 25.6:         # le corta el paso, le empuja y coge el bocadillo al vuelo / he blocks his way, shoves him and catches the sandwich
+		o["face"] = -1.0 if t > 18.5 and t < 23.8 else 1.0
+		o["mv"] = maxf(_go(t), smoothstep(16.6, 17.0, t) * (1.0 - smoothstep(18.3, 18.7, t)))
+		o["phase"] = t * 1.1
+		o["y"] = GY - 2.4 * absf(sin(t * 9.0)) * smoothstep(21.0, 21.4, t) * (1.0 - smoothstep(23.2, 23.6, t))
+		o["reach"] = maxf(_key(t, [[20.0, 0.0], [20.25, 1.0], [20.6, 0.0]]), _key(t, [[22.4, 0.0], [22.9, 1.0], [25.0, 1.0], [25.5, 0.0]]))
+		o["reach_to"] = Vector2(40.0, 6.0) if t < 21.0 else Vector2(26.0, -19.0).lerp(Vector2(20.0, -12.0), _key(t, [[23.2, 0.0], [23.7, 1.0], [24.1, 0.0], [24.6, 1.0]]))
+		if t > TOSS + 0.55:
+			o["item"] = "k_lunch"
+			o["item_fix"] = 0.0
 	_friend(ci, "stolk", dx, Color(tint, a), o)
+
+
+## Dónde está el niño / Where the kid is
+func _kid_x() -> float:
+	return _hx() + 63.0 + _table(_dist, 20.0) - _table(_dist, t)
+
+
+## Cuánto salta por alcanzar el bocadillo / How hard he's jumping for the sandwich
+func _hands(at: float) -> float:
+	return smoothstep(SNATCH + 0.2, SNATCH + 0.5, at) * (1.0 - smoothstep(23.0, 23.4, at))
 
 
 ## Los días en la ventana: años en unos segundos / The days at the window: years in a few seconds
@@ -147,13 +174,14 @@ func _tallies(ci: CanvasItem, x: float) -> void:
 func _paint_crowd(ci: CanvasItem, id: String, x: float, i: int) -> void:
 	match id:
 		"s2":
-			# Se pegan a las taquillas cuando pasan / They press against the lockers as they go by
-			for g: Array in [[250.0, "kid", 0], [310.0, "teen", 2], [520.0, "kid", 2], [574.0, "kid", 1]]:
-				var fear := smoothstep(120.0, 40.0, absf(float(g[0]) - x - _hx()))
-				_person(ci, g[1], g[2], float(g[0]) - x, {"mv": 0.0, "face": -1.0, "y": 294.0, "size": 0.94, "lean": -0.1 * fear, "droop": 0.02 + 0.2 * fear})
-			# A uno le tiran el bocadillo / One gets his sandwich knocked away
-			var f := t - 19.0
-			_walker(ci, i, "kid", 1, 338.0, 19.0, -26.0 if f < 0.0 else 34.0, {"stride": 13.0, "y": 300.0, "size": 0.9, "droop": 0.26 if f > 0.0 else 0.02})
+			# Los demás miran y no hacen nada / The others look on and do nothing
+			for g: Array in [[120.0, "kid", 0, 1.0], [176.0, "kid", 2, -1.0], [560.0, "teen", 2, -1.0], [620.0, "kid", 1, -1.0]]:
+				_person(ci, g[1], g[2], float(g[0]) - x, {"mv": 0.0, "face": g[3], "y": 294.0, "size": 0.94, "droop": 0.04})
+			# El niño: le zarandean entre los dos / The kid: they shove him back and forth
+			var h := _hands(t)
+			_person(ci, "kid", 1, _kid_x() + _key(t, [[19.5, 0.0], [19.75, 13.0], [20.2, 11.0], [20.4, -4.0], [20.8, 0.0]]),
+				{"mv": 0.0, "face": -1.0 if t < 22.6 or t > 23.6 else 1.0, "y": 299.0 - 7.0 * absf(sin(t * 7.0)) * h, "size": 0.82, "torso": _key(t, [[17.6, 0.02], [18.6, -0.08], [19.5, -0.1], [19.75, -0.3], [20.2, -0.2], [20.4, 0.16], [20.8, 0.0], [23.4, 0.0], [24.2, 0.14]]),
+				"nod": _key(t, [[17.4, 0.12], [18.4, -0.12], [20.9, -0.1], [21.2, -0.34], [22.9, -0.3], [23.8, 0.44]]), "reach": 1.0 if t < SNATCH else h, "reach_to": Vector2(22.0, -22.0) if t < SNATCH else Vector2(16.0, -44.0)})
 		"k_shops":
 			if t > 50.4:                # vienen detrás / they're behind him
 				var near := smoothstep(50.4, 53.4, t)
@@ -167,15 +195,13 @@ func _paint_crowd(ci: CanvasItem, id: String, x: float, i: int) -> void:
 func _paint_front(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 	match id:
 		"s2":
-			var f := t - 19.0
-			if f > 0.0 and f < 1.6:
-				ci.draw_set_transform(Vector2(338.0 - x + 46.0 * f, 196.0 - 170.0 * f + 210.0 * f * f + _y()), f * 9.0, Vector2.ONE / EndingParts.D)
-				ci.draw_texture(LifeRig.tex("k_lunch"), EndingParts.AT["k_lunch"])
-				ci.draw_set_transform(Vector2.ZERO)
+			var f := (t - TOSS) / 0.55      # se lo pasan por encima de su cabeza / they throw it over his head
+			if f > 0.0 and f < 1.0:
+				_spin(ci, "k_lunch", _hx() + lerpf(40.0, 94.0, f), lerpf(176.0, 192.0, f) - 52.0 * sin(f * PI), f * 7.0)
 		"k_alley":
 			# La nube del espray / The spray's cloud
 			if t > 31.2 and t < 36.2:
-				var gx := SPRAY + 6.0 + 88.0 * smoothstep(31.2, 36.2, t) - x
+				var gx := SPRAY + 46.0 + 88.0 * smoothstep(31.2, 36.2, t) - x
 				var c := Color("e8486a") if fposmod(t, 1.9) < 1.1 else Color("48c8d8")
 				for k in 16:
 					var f := fposmod(t * 2.4 + k * 0.13, 1.0)
@@ -239,7 +265,17 @@ func _light(c: Color) -> Color:
 
 
 func _act(o: Dictionary, now: float) -> void:
-	if now > 30.4 and now < 36.9:            # pinta / he paints
+	if now > CORNER - 0.6 and now < 24.4:    # él también: empuja, quita y se burla / him too: he shoves, snatches and taunts
+		o["hold"] = "strap" if now < CORNER - 0.2 or now > 24.0 else ""
+		o["reach"] = maxf(_key(now, [[19.3, 0.0], [19.55, 1.0], [20.0, 0.0]]), _key(now, [[20.5, 0.0], [SNATCH, 1.0], [TOSS + 0.1, 1.0], [23.1, 0.0]]))
+		o["reach_to"] = Vector2(43.0, 4.0) if now < 20.2 else Vector2(43.0, -7.0).lerp(Vector2(46.0, -44.0), _key(now, [[SNATCH, 0.0], [SNATCH + 0.45, 1.0]]))
+		if now >= SNATCH and now < TOSS:
+			o["item"] = "k_lunch"
+			o["item_fix"] = 0.25 * sin(now * 8.0)
+		o["torso"] = float(o["lean"]) + 0.12 * _key(now, [[19.3, 0.0], [19.6, 1.0], [20.1, 0.0]])
+		o["at"].y -= 2.4 * absf(sin(now * 9.0)) * smoothstep(21.4, 21.8, now) * (1.0 - smoothstep(23.2, 23.6, now))      # se ríe / he laughs
+		o["nod"] = _key(now, [[CORNER - 0.6, 0.06], [CORNER + 0.2, 0.12], [21.0, 0.08], [21.5, -0.1], [23.0, -0.1], [24.4, 0.06]])
+	elif now > 30.4 and now < 36.9:            # pinta / he paints
 		var k := _key(now, [[30.6, 0.0], [31.1, 1.0], [36.2, 1.0], [36.7, 0.0]])
 		o["hold"] = ""
 		o["reach"] = k
@@ -261,9 +297,9 @@ func _act(o: Dictionary, now: float) -> void:
 		o["reach_to"] = Vector2(-34.0, -44.0) if wind > 0.0 else Vector2(66.0, -10.0)
 		if now < SMASH - 0.35:
 			o["item"] = "k_brick"
-	elif now > CAUGHT - 0.3 and now < 55.0:  # manos arriba / hands up
+	elif now > CAUGHT - 0.3 and now < 55.4:  # manos arriba / hands up
 		o["hold"] = ""
-		o["flail"] = smoothstep(CAUGHT - 0.1, CAUGHT + 0.4, now) * 0.9
+		o["flail"] = smoothstep(CAUGHT - 0.1, CAUGHT + 0.4, now) * (1.0 - smoothstep(54.2, 55.3, now)) * 0.9
 		o["droop"] = -0.06
 	elif now > 48.4 and now < CAUGHT:
 		o["hold"] = ""
@@ -282,6 +318,9 @@ func _act(o: Dictionary, now: float) -> void:
 
 func _frame(c: Dictionary) -> void:
 	# En la celda el muro queda a su espalda / In the cell the wall is at his back
+	var gang := smoothstep(16.8, 18.8, t) * (1.0 - smoothstep(23.8, 26.0, t))      # caben los tres / room for all three
+	c["zoom"] -= 0.32 * gang
+	c["at"].x = lerpf(c["at"].x, size.x * 0.32, gang)
 	var k := smoothstep(70.0, 73.6, t)
 	c["at"].x = lerpf(c["at"].x, size.x * 0.34, k)
 	var jolt := t - SMASH
@@ -291,7 +330,11 @@ func _frame(c: Dictionary) -> void:
 
 func _noises() -> void:
 	_once("bell", 14.5, "bell", -20.0, 0.9)
-	_once("lunch", 19.0, "knuckles", -14.0, 1.0)
+	_once("push1", 19.55, "punch", -20.0, 1.2)
+	_once("push2", 20.25, "punch", -20.0, 1.1)
+	_once("snatch", SNATCH, "paper", -14.0, 1.2)
+	_once("toss", TOSS, "throw", -20.0, 1.2)
+	_once("catch", TOSS + 0.55, "fluff", -16.0, 1.0)
 	for k in 5:
 		_once("spray%d" % k, 31.2 + k * 1.0, "steam_shot", -27.0, 1.7 + (k % 2) * 0.2)
 	_once("torch", 36.3, "ui_click", -14.0, 0.7)

@@ -216,7 +216,7 @@ const AT := {
 	"k_gallery": Vector2(0, 50),
 	"k_graf": Vector2(-30, -60),
 	"k_hole": Vector2(-185, -175),
-	"k_lunch": Vector2(-35, -40),
+	"k_lunch": Vector2(-55, -40),
 	"k_mass": Vector2(0, 0),
 	"k_mug": Vector2(0, 50),
 	"k_plate": Vector2(-125, -80),

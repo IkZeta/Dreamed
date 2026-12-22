@@ -95,7 +95,7 @@ func _ad(ci: CanvasItem, r: Rect2, seed_: int, on: float) -> void:
 		_glyphs(ci, c + Vector2(-15.0 * u, -8.0 * u), "-90%" if n % 2 == 0 else "-50%", 2.0 * u, Color("c8283c"))
 	else:
 		var c := r.get_center()
-		_glyphs(ci, c + Vector2(-11.0 * u, -9.0 * u), "$$$", 2.4 * u, Color("fff0a0") if fposmod(beat * 4.0, 1.0) < 0.6 else Color.WHITE)
+		_glyphs(ci, c + Vector2(-20.4 * u, -10.0 * u), "$$$", 2.4 * u, Color("fff0a0") if fposmod(beat * 4.0, 1.0) < 0.6 else Color.WHITE)
 	# La barra de abajo: lo que falta para que vuelva a empezar / The bar at the bottom: what's left until it starts again
 	ci.draw_rect(Rect2(r.position + Vector2(0, r.size.y - 5.0 * u), Vector2(r.size.x, 5.0 * u)), Color(0.08, 0.07, 0.12))
 	ci.draw_rect(Rect2(r.position + Vector2(1, r.size.y - 4.0 * u), Vector2((r.size.x - 2.0) * f, 3.0 * u)), Color("fff4d0"))
@@ -105,15 +105,15 @@ func _ad(ci: CanvasItem, r: Rect2, seed_: int, on: float) -> void:
 
 ## Letras de píxeles, para carteles / Pixel letters, for signs
 func _glyphs(ci: CanvasItem, at: Vector2, txt: String, s: float, c: Color) -> void:
-	const G := {"-": ["000", "000", "111", "000", "000"], "9": ["111", "101", "111", "001", "111"], "0": ["111", "101", "101", "101", "111"], "5": ["111", "100", "111", "001", "111"], "%": ["101", "001", "010", "100", "101"], "$": ["011", "100", "010", "001", "110"]}
+	const G := {"-": ["000", "000", "111", "000", "000"], "9": ["111", "101", "111", "001", "111"], "0": ["111", "101", "101", "101", "111"], "5": ["111", "100", "111", "001", "111"], "%": ["101", "001", "010", "100", "101"], "$": ["00100", "01111", "10100", "01110", "00101", "11110", "00100"]}
+	var from := 0.0
 	for k in txt.length():
 		var g: Array = G[txt[k]]
-		for y in 5:
-			for x in 3:
+		for y in g.size():
+			for x in g[y].length():
 				if g[y][x] == "1":
-					ci.draw_rect(Rect2(at + Vector2(k * 4 + x, y) * s, Vector2(s, s)), c)
-		if txt[k] == "$":
-			ci.draw_rect(Rect2(at + Vector2(k * 4 + 1.2, -0.9) * s, Vector2(0.6, 6.8) * s), c)
+					ci.draw_rect(Rect2(at + Vector2(from + x, y) * s, Vector2(s, s)), c)
+		from += g[0].length() + 1.0
 
 
 func _paint_crowd(ci: CanvasItem, id: String, x: float, _i: int) -> void:
