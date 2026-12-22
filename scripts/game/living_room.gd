@@ -80,13 +80,7 @@ func wall_holes_list() -> Array[Rect2]:
 
 
 func crack_zones() -> Array[Rect2]:
-	return [
-		Rect2(20, 20, 1880, 260),
-		Rect2(470, 200, 160, 140),     # sillón / armchair
-		Rect2(800, 120, 320, 180),     # chimenea / fireplace
-		Rect2(1440, 120, 280, 200),    # tele / TV
-		Rect2(60, 340, 1800, 680),
-	]
+	return [Rect2(20, 6, 1880, 288), Rect2(60, 340, 1800, 680)]
 
 
 ## El fuego se aviva al sacrificar y luego se apaga / The fire flares up on a sacrifice, then goes out
@@ -119,6 +113,7 @@ func drawing_slots() -> Dictionary:
 
 func _draw() -> void:
 	Sprites.draw(self, "lroom_wall_%d" % clampi(weird, 0, 3))
+	_draw_cracks(false)
 	_draw_window_l()
 	_draw_wall_holes()
 	Sprites.draw(self, "lroom_photos")
@@ -127,6 +122,7 @@ func _draw() -> void:
 	Sprites.draw(self, "lroom_floor")
 	draw_polygon(PackedVector2Array([Vector2(0, WALL_BOTTOM), Vector2(1920, WALL_BOTTOM), Vector2(1920, WALL_BOTTOM + 60), Vector2(0, WALL_BOTTOM + 60)]),
 		PackedColorArray([Color(0.05, 0.03, 0.2, 0.45), Color(0.05, 0.03, 0.2, 0.45), Color(0.05, 0.03, 0.2, 0), Color(0.05, 0.03, 0.2, 0)]))
+	_draw_cracks(true)
 	# La chimenea va encima del suelo por su losa / The fireplace goes over the floor because of its slab
 	Sprites.draw(self, "lroom_fireplace")
 	_draw_fire()

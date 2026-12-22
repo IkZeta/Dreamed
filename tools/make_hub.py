@@ -328,17 +328,41 @@ def floor_charo(lx, ly, rng, irx, iry):
 
 
 def floor_magnus(lx, ly, rng, irx, iry):
-    W = [night("#6a3e2a"), night("#5a3424"), night("#7a4a32")]
-    u = (lx + 400) // 6
-    v = (ly + 400) // 6
-    herr = ((u + v) % 2 == 0)
-    out = np.where(herr[..., None], W[0], W[1])
-    out[(((lx + 400) % 12 == 0) & herr) | (((ly + 400) % 12 == 0) & ~herr)] = W[2]
-    # Alfombra granate con ribete dorado / Burgundy carpet with gold trim
-    car = (np.abs(lx) <= 58) & (np.abs(ly - 4) <= 32)
-    out[car] = night("#6a1e30")
-    trim = car & ((np.abs(np.abs(lx) - 54) < 1) & (np.abs(ly - 4) <= 28) | (np.abs(np.abs(ly - 4) - 28) < 1) & (np.abs(lx) <= 54))
-    out[trim] = night("#c9961e")
+    """Despacho de Magnus: mármol verde oscuro en losas con filete de latón y una alfombra granate
+    con cenefa y el emblema del ojo-moneda en el centro.
+    Magnus's office: dark green marble slabs with a brass inlay and a burgundy carpet with a border
+    and a coin emblem in the middle."""
+    A, B, V = night("#24584a", 0.4), night("#1c483e", 0.4), night("#3f7a66", 0.4)
+    BR = night("#c9961e", 0.35)
+    u, v = (lx + 400) // 20, (ly + 400) // 14
+    mu, mv = (lx + 400) % 20, (ly + 400) % 14
+    out = np.where(((u + v) % 2 == 0)[..., None], A, B)
+    # Vetas: líneas quebradas por losa / Veins: broken lines per slab
+    vein = ((mu * 2 + mv * 3 + (u * 7 + v * 5) % 23 + ((mv // 4) % 2) * 3) % 31 == 0) & ((u * 3 + v * 7) % 3 != 0)
+    out[vein] = V
+    out[(mu == 0) | (mv == 0)] = night("#12302a", 0.4)
+    out[((mu <= 1) | (mu >= 19)) & ((mv <= 1) | (mv >= 13))] = BR
+    # Alfombra / Carpet
+    ax, ay = np.abs(lx), np.abs(ly - 21)
+    car = (ax <= 66) & (ay <= 31)
+    out[car] = night("#7a2036")
+    out[car & ((ax + ay) % 8 == 0)] = night("#882a40")
+    band = car & ((ax > 56) | (ay > 23))
+    out[band] = night("#54142a")
+    dia = band & ((((lx + 400) % 10) - 5).__abs__() + ((ly + 400) % 8 - 4).__abs__() <= 2)
+    out[dia] = night("#e0b04a")
+    for (dx, dy) in ((65, 30), (56, 23)):
+        out[car & (((ax == dx) & (ay <= dy)) | ((ay == dy) & (ax <= dx)))] = night("#e0b04a")
+    # Emblema: una moneda con estrella / Emblem: a coin with a star
+    d = np.sqrt(lx.astype(float) ** 2 + ((ly - 32) * 1.5) ** 2)
+    out[(d <= 19) & (d > 17)] = night("#e0b04a")
+    out[(d <= 15) & (d > 14)] = night("#c9961e")
+    an = np.arctan2((ly - 32) * 1.5, lx.astype(float)) + np.pi / 2
+    star = d < 6 + 6 * (np.abs(((an * 5 / (2 * np.pi)) % 1) - 0.5) * 2)
+    out[star] = night("#f0c860")
+    # Flecos a los lados / Fringe at the sides
+    fr = (ax > 66) & (ax <= 70) & (ay <= 31) & ((ly + 400) % 3 != 0)
+    out[fr] = night("#e0b04a")
     return out
 
 

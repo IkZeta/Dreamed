@@ -22,7 +22,7 @@ func _ready() -> void:
 	add_child(center)
 	center.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(1500, 900)
+	panel.custom_minimum_size = Vector2(minf(1500.0, get_viewport_rect().size.x - 80.0), 900)
 	center.add_child(panel)
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 14)
@@ -79,7 +79,11 @@ func _ready() -> void:
 func _row(a: Dictionary) -> Control:
 	var done := Progress.has_achieved(a["id"])
 	var box := PanelContainer.new()
-	box.custom_minimum_size = Vector2(700, 128)
+	# Las dos columnas se reparten el ancho y los textos saltan de línea: con «Texto grande» la tarjeta
+	# crece hacia abajo, nunca hacia los lados
+	# Both columns share the width and texts wrap: with "Big text" the card grows downwards, never sideways
+	box.custom_minimum_size = Vector2(0, 128)
+	box.size_flags_horizontal = SIZE_EXPAND_FILL
 	var normal := UITheme.box(Color(UITheme.SLATE, 0.6 if done else 0.25),
 		Color(UITheme.GOLD, 0.7) if done else Color(UITheme.LINE, 0.3), 2, 10, 14)
 	var lit := UITheme.box(Color(UITheme.SLATE, 0.75), UITheme.BONE, 3, 10, 14)
@@ -102,13 +106,17 @@ func _row(a: Dictionary) -> Control:
 	v.size_flags_horizontal = SIZE_EXPAND_FILL
 	h.add_child(v)
 	var id := String(a["id"]).to_upper()
-	v.add_child(UITheme.label("ACH_%s_NAME" % id, 24, UITheme.GOLD if done else UITheme.BONE, "display"))
+	var name_l := UITheme.label("ACH_%s_NAME" % id, 24, UITheme.GOLD if done else UITheme.BONE, "display")
+	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(name_l)
 	var desc := UITheme.label("ACH_%s_DESC" % id, 24, UITheme.ASH, "body")
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(desc)
 	if a.has("drawing"):
 		var where := "ACH_DRAWING_LIVING" if LivingRoom.LIVING_DRAWINGS.has(a["drawing"]) else ("ACH_DRAWING_HALL" if Act3Room.has_drawing(a["drawing"]) else "ACH_DRAWING")
-		v.add_child(UITheme.label(where, 24, Color(UITheme.ROSE, 0.9 if done else 0.5), "italic"))
+		var where_l := UITheme.label(where, 24, Color(UITheme.ROSE, 0.9 if done else 0.5), "italic")
+		where_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(where_l)
 	var p := Progress.achievement_progress(a)
 	if int(p[1]) > 1:
 		var bar := ProgressBar.new()

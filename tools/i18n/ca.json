@@ -51,7 +51,6 @@
  "NOIR_PAGES_1": "A la butxaca de la gavardina hi duia deu fulls arrugats. Me'ls havia llegit tots.",
  "NOIR_PAGES_2": "Ara sabia d'on sortia cada ombra d'aquesta ciutat. De casa meva.",
  "DIARY_ALL_PAGES": "He aplegat totes les pàgines perdudes i les he tornat a enganxar al diari, en ordre. Ara ja sé d'on surten tots. Ja no em fan por.",
- "MENU_TAGLINE": "Un somni dins d'un altre somni",
  "MENU_ACT_1": "Acte 1 · L'habitació",
  "MENU_ACT_2": "Acte 2 · La sala d'estar",
  "MENU_ACT_3": "Acte 3 · L'escola",
@@ -1444,5 +1443,19 @@
  "DUO_AD_PINCHE_DESC": "Collaret de druida. El voltor remata els que sagnen amb un {pct}% més de vida, i cada remat té un {chance}% de deixar anar 1 de Realitat Fragmentada.",
  "DUO_AD_PINCHE_LINE": "«Del bosc a la teva TAULA!!» «Amb un toc de sang fresca!»",
  "DUO_AD_PINCHE_TALK": "Mr. Ad: «Nou menú SALVATGE!! Carn de malson de caça pròpia!!» El Marmitó: «Jo la marino i el voltor la remata.» Mr. Ad: «I eL vOlToR cObRa??» El Marmitó: «En sobres.»",
- "SHOP_TIP_THANKS": "«Ai, quin detall, criatura! Això no se m'oblida, ja veuràs la propera vegada.»"
+ "SHOP_TIP_THANKS": "«Ai, quin detall, criatura! Això no se m'oblida, ja veuràs la propera vegada.»",
+ "ACCESS_SEC_VISION": "Visió",
+ "ACCESS_SEC_SOUND": "So i vibració",
+ "ACCESS_SEC_PLAY": "Ajudes en jugar",
+ "ACCESS_CONTRAST": "Alt contrast (escenari apagat, anelles als peus)",
+ "ACCESS_FILTER": "Filtre de color",
+ "FILTER_OFF": "Cap",
+ "FILTER_PROTAN": "Protanopia (vermell)",
+ "FILTER_DEUTAN": "Deuteranopia (verd)",
+ "FILTER_TRITAN": "Tritanopia (blau)",
+ "ACCESS_MONO": "So en mono",
+ "ACCESS_SPEED": "Velocitat dels somnis",
+ "ACCESS_DAMAGE": "Dany que rep en Kroker",
+ "ACCESS_MOUSE": "Moure's mantenint el clic",
+ "ACCESS_POPUPS": "Els anuncis d'Evil Ad es tanquen sols"
 }

@@ -17,11 +17,18 @@ var x1 := 0.0             # hasta donde ha llegado / how far it has got
 var _t := 0.0
 var _tick := 0.0
 var _blots: Array = []    # [x, tamaño, tono] de cada mancha / [x, size, tone] of each blot
+const MARGIN_X := 34.0    # medio ancho de la mancha mayor / half width of the largest blot
+const MARGIN_TOP := 14.0
+var _floor := Rect2()     # suelo donde puede haber quemadura / floor where there can be scorching
 var _last := 0.0          # x de la última mancha / x of the last blot
 
 
 func _ready() -> void:
 	z_index = -1
+	# Solo se quema el suelo: ni el vacío de alrededor ni por encima de la pared
+	# Only the floor burns: not the void around it, nor up the wall
+	_floor = run.arena_rect().grow_individual(-MARGIN_X, -MARGIN_TOP, -MARGIN_X, -HALF_H)
+	global_position.y = clampf(global_position.y, _floor.position.y, maxf(_floor.position.y, _floor.end.y))
 	x1 = x0
 	_last = x0
 
@@ -32,6 +39,8 @@ func extend_to(x: float) -> void:
 	# Una mancha nueva cada ~22 px de surco nuevo / A new blot every ~22 px of new furrow
 	while absf(x - _last) >= 22.0:
 		_last += 22.0 * signf(x - _last)
+		if _last < _floor.position.x or _last > _floor.end.x or run.hole_at(Vector2(_last, global_position.y), 10.0, Vector2.ZERO) != Vector2.INF:
+			continue
 		_blots.append([_last - global_position.x + randf_range(-6, 6), randf_range(0.8, 1.3), randf()])
 
 

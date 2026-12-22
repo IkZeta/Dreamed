@@ -71,6 +71,8 @@ var _modal: Node
 
 
 func _ready() -> void:
+	Settings.in_dream = true
+	Settings.apply_speed()
 	var depth := GameState.dream_depth
 	_wave = GameState.wave_for(depth)
 	# Fiebre: más enemigos a la vez y más seguidos / Fever: more enemies at once and more often
@@ -188,6 +190,7 @@ func _ready() -> void:
 		room.glasses_on_stand = false
 		room.weapon_taken = true
 	world.add_child(room)
+	apply_contrast()
 
 	_camera = Camera2D.new()
 	_camera.position = Vector2(960, 540)
@@ -207,6 +210,9 @@ func _ready() -> void:
 		_camera.tree_entered.connect(_camera.make_current, CONNECT_ONE_SHOT)
 
 	# Actores ordenados por altura / Actors sorted by height
+	var rings := ContrastRings.new()
+	rings.run = self
+	world.add_child(rings)
 	var actors := Node2D.new()
 	actors.y_sort_enabled = true
 	world.add_child(actors)
@@ -878,8 +884,16 @@ func _blocked(p: Vector2, margin: float) -> bool:
 
 ## Mantiene a alguien dentro del suelo y fuera de los muebles.
 ## Keeps someone on the floor and out of the furniture.
-func clamp_to_arena(p: Vector2, margin: float, over_blockers := false) -> Vector2:
+## "to_edge": para Kroker, que puede arrimarse al borde mismo del suelo (los pies, justo en el filo)
+## "to_edge": for Kroker, who can get right up to the floor's very edge (his feet right on the rim)
+func clamp_to_arena(p: Vector2, margin: float, over_blockers := false, to_edge := false) -> Vector2:
 	var r := arena_rect().grow(-margin * 0.5)
+	if to_edge and not room is Act4Room:
+		r.end.y = Bedroom.to_world(Vector2(0, Bedroom.FLOOR_BOTTOM)).y - 5.0
+		if not room.follows_camera():
+			var left := Bedroom.to_world(Vector2.ZERO).x + 26.0
+			var right := Bedroom.to_world(Vector2(1920, 0)).x - 26.0
+			r = Rect2(left, r.position.y, right - left, r.size.y)
 	p = Vector2(clampf(p.x, r.position.x, r.end.x), clampf(p.y, r.position.y, r.end.y))
 	# Volando (Kroker con el buitre): por encima de muebles y escombros / Flying (Kroker as the vulture): over furniture and rubble
 	if over_blockers:
@@ -914,11 +928,11 @@ var _stop_at := -1000
 func hit_stop(duration := 0.05, slow := 0.15) -> void:
 	var now := Time.get_ticks_msec()
 	# Con el temblor quitado en ajustes, tampoco hay micro-pausas / With shake turned off in settings, no hit stops either
-	if not Settings.screen_shake or not is_equal_approx(Engine.time_scale, 1.0) or now - _stop_at < 400 or not running:
+	if not Settings.screen_shake or not is_equal_approx(Engine.time_scale, Settings.base_speed()) or now - _stop_at < 400 or not running:
 		return
 	_stop_at = now
-	Engine.time_scale = slow
-	get_tree().create_timer(duration, true, false, true).timeout.connect(func() -> void: Engine.time_scale = 1.0)
+	Engine.time_scale = slow * Settings.base_speed()
+	get_tree().create_timer(duration, true, false, true).timeout.connect(func() -> void: Engine.time_scale = Settings.base_speed())
 
 
 func shake(amount: float) -> void:
@@ -1475,6 +1489,8 @@ func _open_settings() -> void:
 	var menu := SETTINGS_SCENE.instantiate()
 	_overlay.add_child(menu)
 	menu.closed.connect(_overlay.refocus)
+	menu.closed.connect(apply_contrast)
+	menu.closed.connect(Settings.apply_speed)
 
 
 func _restart() -> void:
@@ -1495,5 +1511,19 @@ func _to_menu() -> void:
 	GameState.change_scene(HUB)
 
 
+## Un punto del mundo, en coordenadas de la pantalla (las del ratón) / A world point, in screen coordinates (the mouse's)
+func to_screen(p: Vector2) -> Vector2:
+	return world.get_viewport().get_canvas_transform() * p * float(PIXEL_SHRINK)
+
+
+## Alto contraste: el escenario se apaga para que se distinga lo que se mueve
+## High contrast: the scenery dims so whatever moves stands out
+func apply_contrast() -> void:
+	if is_instance_valid(room):
+		room.self_modulate = Color(0.5, 0.5, 0.58) if Settings.high_contrast else Color.WHITE
+
+
 func _exit_tree() -> void:
+	Settings.in_dream = false
+	Settings.apply_speed()
 	Audio.stop_loops()

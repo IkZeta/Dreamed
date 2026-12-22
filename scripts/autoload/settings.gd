@@ -25,6 +25,14 @@ var damage_numbers := true    # números de daño sobre los enemigos / damage nu
 var vibration := true         # vibración del mando / gamepad rumble
 var reduce_flashes := false   # destellos y parpadeos más suaves / softer flashes and flickers
 var big_text := false         # texto más grande / bigger text
+## Filtro de color: 0 nada, 1 protanopia, 2 deuteranopia, 3 tritanopia / Colour filter: 0 off, 1 protanopia, 2 deuteranopia, 3 tritanopia
+var color_filter := 0
+var high_contrast := false    # escenario apagado y personajes marcados / dimmed scenery, marked characters
+var mono := false             # mismo sonido por los dos lados / same sound on both sides
+var game_speed := 1.0         # 0,5..1, velocidad de las oleadas / wave speed
+var damage_taken := 1.0       # 0,25..1, daño que recibe Kroker / damage Kroker takes
+var mouse_move := false       # moverse manteniendo el clic / move by holding the mouse button
+var auto_popups := false      # los pop-ups de Evil Ad se cierran solos / Evil Ad's pop-ups close by themselves
 var tips := true              # consejos la primera vez que pasa algo / tips the first time something happens
 var show_perf := false        # contador de rendimiento en pantalla (F3) / on-screen performance counter (F3)
 
@@ -117,6 +125,13 @@ func reset_defaults(apply := true) -> void:
 	reduce_flashes = false
 	big_text = false
 	tips = true
+	color_filter = 0
+	high_contrast = false
+	mono = false
+	game_speed = 1.0
+	damage_taken = 1.0
+	mouse_move = false
+	auto_popups = false
 	show_perf = false
 	if apply:
 		apply_all()
@@ -128,6 +143,55 @@ func apply_all() -> void:
 	apply_audio()
 	apply_locale()
 	apply_display()
+	apply_filter()
+	apply_speed()
+
+
+## Pone o quita el filtro de color, por encima de todo / Turns the colour filter on or off, above everything
+var _filter: CanvasLayer
+func apply_filter() -> void:
+	if color_filter <= 0:
+		if _filter:
+			_filter.queue_free()
+			_filter = null
+		return
+	if _filter == null:
+		_filter = CanvasLayer.new()
+		_filter.layer = 119
+		var r := ColorRect.new()
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://assets/shaders/color_filter.gdshader")
+		r.material = m
+		_filter.add_child(r)
+		r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(_filter)
+	((_filter.get_child(0) as ColorRect).material as ShaderMaterial).set_shader_parameter("kind", color_filter)
+
+
+## La velocidad elegida solo cuenta dentro de los sueños / The chosen speed only counts inside dreams
+var in_dream := false
+func base_speed() -> float:
+	return game_speed if in_dream else 1.0
+
+
+func apply_speed() -> void:
+	# A velocidad normal no se toca (el bot y las pruebas ponen la suya) / At normal speed it's left alone (the bot and tests set their own)
+	if in_dream or Engine.time_scale < 1.0:
+		if game_speed < 1.0 or Engine.time_scale < 1.0:
+			Engine.time_scale = base_speed()
+
+
+## Hacia dónde quiere ir el jugador: teclas, mando o, si está activado, el clic mantenido
+## "from" es dónde está Kroker en la pantalla
+## Where the player wants to go: keys, gamepad or, if enabled, the held mouse button
+## "from" is where Kroker is on screen
+func move_vector(from := Vector2.INF) -> Vector2:
+	var v := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if v != Vector2.ZERO or not mouse_move or from == Vector2.INF or not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		return v
+	var to := get_viewport().get_mouse_position() - from
+	return Vector2.ZERO if to.length() < 24.0 else to.normalized() * clampf(to.length() / 90.0, 0.35, 1.0)
 
 
 func apply_audio() -> void:
@@ -139,6 +203,10 @@ func apply_audio() -> void:
 		AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(v, 0.0001)))
 		AudioServer.set_bus_mute(idx, v <= 0.0)
 	AudioServer.set_bus_mute(0, muted or float(volumes["Master"]) <= 0.0)
+	# Mono: sin separación entre izquierda y derecha / Mono: no left-right separation
+	for i in AudioServer.get_bus_effect_count(0):
+		if AudioServer.get_bus_effect(0, i) is AudioEffectStereoEnhance:
+			AudioServer.set_bus_effect_enabled(0, i, mono)
 
 
 func apply_locale() -> void:
@@ -203,6 +271,8 @@ func save_settings() -> void:
 	cfg.set_value("access", "reduce_flashes", reduce_flashes)
 	cfg.set_value("access", "big_text", big_text)
 	cfg.set_value("access", "tips", tips)
+	for k in ACCESS_EXTRA:
+		cfg.set_value("access", k, get(k))
 	cfg.set_value("display", "show_perf", show_perf)
 	cfg.save(PATH)
 
@@ -228,6 +298,14 @@ func load_settings() -> void:
 	big_text = bool(cfg.get_value("access", "big_text", big_text))
 	tips = bool(cfg.get_value("access", "tips", tips))
 	show_perf = bool(cfg.get_value("display", "show_perf", show_perf))
+	for k in ACCESS_EXTRA:
+		set(k, cfg.get_value("access", k, get(k)))
+	color_filter = clampi(color_filter, 0, 3)
+	game_speed = clampf(game_speed, 0.5, 1.0)
+	damage_taken = clampf(damage_taken, 0.25, 1.0)
+
+
+const ACCESS_EXTRA: Array[String] = ["color_filter", "high_contrast", "mono", "game_speed", "damage_taken", "mouse_move", "auto_popups"]
 
 
 ## Cuánto se ven los destellos (1 = normal) / How strong flashes look (1 = normal)
@@ -399,6 +477,10 @@ func _ensure_buses() -> void:
 		var lim := AudioEffectHardLimiter.new()
 		lim.ceiling_db = -0.8
 		AudioServer.add_bus_effect(ma, lim)
+		var st := AudioEffectStereoEnhance.new()
+		st.pan_pullout = 0.0
+		AudioServer.add_bus_effect(ma, st)
+		AudioServer.set_bus_effect_enabled(ma, 1, false)
 	# Filtro de la música para apagarla («bajo el agua») en pausa y en las pantallas de elegir
 	# Music filter to muffle it ("underwater") while paused and on choice screens
 	var mi := AudioServer.get_bus_index("Music")

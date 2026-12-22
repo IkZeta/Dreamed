@@ -288,7 +288,7 @@ func _physics_process(delta: float) -> void:
 	# En sigilo se vuelve casi una sombra / In stealth he turns almost into a shadow
 	modulate = Color(0.75, 0.68, 1.0, 0.55) if stealth_t > 0.0 and alive else Color(1, 1, 1, 1.0 if alive else clampf(1.0 - (_dead_t - 0.35) / 0.55, 0.0, 1.0))
 	if alive and run.running:
-		var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		var input := Settings.move_vector(run.to_screen(global_position + Vector2(0, -20)) if Settings.mouse_move else Vector2.INF)
 		root_t = maxf(0.0, root_t - delta)
 		if root_t > 0.0:
 			input = Vector2.ZERO
@@ -310,7 +310,7 @@ func _physics_process(delta: float) -> void:
 				_vel = _dash_vel.normalized() * spd
 				# Un poco de invulnerabilidad al acabar (parpadea) / A little invulnerability when it ends (he blinks)
 				_invuln = maxf(_invuln, DASH_INVULN)
-		position = run.clamp_to_arena(position + (_vel + _shove) * delta, 24.0, form_hover)
+		position = run.clamp_to_arena(position + (_vel + _shove) * delta, 24.0, form_hover, true)
 		_shove = _shove.move_toward(Vector2.ZERO, 2400.0 * delta)
 		if absf(_vel.x) > 10.0:
 			if signf(_vel.x) != _facing:
@@ -506,6 +506,8 @@ func take_damage(amount: float, source: Node2D = null) -> void:
 			Progress.tip("stolk_grudge")
 		grudge = source
 		_grudge_t = GRUDGE_TIME
+	# Ajuste de accesibilidad / Accessibility setting
+	dmg *= Settings.damage_taken
 	# Tiritas de Doc: paran lo que pueden / Doc's plasters: soak what they can
 	if plasters >= 1.0:
 		var soak := minf(floorf(plasters), dmg)
@@ -534,7 +536,7 @@ func take_damage(amount: float, source: Node2D = null) -> void:
 	_flash = 1.0
 	Settings.rumble(0.5, 0.7, 0.2)
 	hurt_lean = -0.18
-	run.fx.text(global_position + Vector2(0, -88), "-%d" % roundi(dmg), UITheme.EMBER, 26)
+	run.fx.text(global_position + Vector2(0, -88), "-%d" % maxi(1, roundi(dmg)), UITheme.EMBER, 26)
 	run.on_player_hit(dmg)
 	stealth_t = 0.0
 	if dr and not weapon_stunk(dr):

@@ -227,12 +227,45 @@ def build(ms):
     b += R(-11, -44, 22, 14, ng("#e8eaf4", 0.2))
     b += F(-2, -41, 4, 8, ng("#e2434f")) + F(-5, -39, 10, 4, ng("#e2434f"))
     put("hub_cabinet", -13, -46, 26, 48, b)
-    b = R(-1, -30, 2, 30, ng("#8a5a3e")) + R(-8, -2, 16, 2, ng("#8a5a3e"))
-    b += R(-10, -40, 20, 26, ng("#f4f1e6", 0.15))
-    b += hs("M-4,-20 L-4,-34 Q-2,-37 2,-35 L5,-28 Q7,-24 5,-20 Z", SK)
-    for k, (x, y) in enumerate(((-3, -37), (0, -38), (3, -36.5))):
-        b += E(x, y, 1.4, 1.4, SK, stroke=False)
-    put("hub_poster", -12, -42, 24, 44, b)
+    # Lámina de reflexología: la planta del pie por zonas de colores, con sus etiquetas, enrollable
+    # y colgada de un pie metálico con ruedas
+    # Reflexology chart: the sole of the foot in coloured zones, with its labels, a roll-up sheet
+    # hanging from a metal stand on wheels
+    STEEL = ng("#9aa0c0")
+    b = R(-1, -10, 2, 10, STEEL) + R(-11, -3, 22, 2, STEEL)
+    b += F(-11, -1, 2, 2, "#1a1430") + F(9, -1, 2, 2, "#1a1430")
+    b += R(-17, -60, 34, 50, ng("#f7f3e8", 0.12), sh=0.15)
+    b += R(-19, -62, 38, 4, ng("#8a5a3e")) + R(-19, -12, 38, 3, ng("#8a5a3e"))
+    b += F(-13, -56, 26, 4, ng("#4a9ac0", 0.12)) + F(-9, -55, 5, 2, ng("#f7f3e8", 0.12)) + F(-2, -55, 10, 2, ng("#f7f3e8", 0.12))
+    sole = "M-5,-15 Q-8,-17 -7,-23 Q-6,-29 -8,-35 Q-10,-42 -4,-44 Q4,-46 7,-42 Q9,-37 6,-30 Q4,-25 5,-20 Q5,-15 0,-14 Q-3,-14 -5,-15 Z"
+    i = ms.uid()
+    b += "<defs><clipPath id='s%s'><path d='%s'/></clipPath></defs><path d='%s' fill='%s'/>" % (i, sole, sole, ng("#f0c4a4", 0.1))
+    b += "<g clip-path='url(#s%s)'>" % i
+    b += F(-12, -48, 24, 9, ng("#ff8f9e", 0.1)) + F(-12, -39, 24, 6, ng("#f6d06a", 0.1)) + F(-12, -33, 11, 8, ng("#7fd49a", 0.1))
+    b += F(-1, -33, 12, 8, ng("#f0c4a4", 0.1)) + F(-12, -21, 24, 9, ng("#8fb8ff", 0.1)) + "</g>"
+    b += "<path d='%s' fill='none' stroke='%s' stroke-width='1.1'/>" % (sole, ng("#8a4a3a", 0.1))
+    for (x, y, r) in ((-6, -48, 2.5), (-1, -49, 1.7), (2.5, -48.5, 1.5), (5.5, -47, 1.4), (8, -44.5, 1.2)):
+        b += E(x, y, r, r, ng("#ff8f9e", 0.1), rim=0, sh=0)
+    # Líneas a las etiquetas / Leader lines to the labels
+    for (y, c) in ((-42, "#c84a5e"), (-36, "#b8861e"), (-18, "#3f62b8")):
+        b += F(8, y, 4, 1, ng(c, 0.1)) + F(12, y - 1, 3, 3, ng(c, 0.1))
+    b += F(-14, -30, 6, 1, ng("#3f9a5e", 0.1)) + F(-15, -31, 3, 3, ng("#3f9a5e", 0.1))
+    put("hub_poster", -21, -64, 42, 66, b)
+    # Maqueta anatómica: un pie de perfil con media piel levantada que deja ver los huesos, en una
+    # peana de madera con plaquita
+    # Anatomical model: a foot in profile with half the skin lifted to show the bones, on a wooden
+    # plinth with a little plaque
+    b = R(-18, -7, 36, 7, ng("#7a4a30")) + R(-16, -10, 32, 3, ng("#9a6240")) + R(-6, -6, 12, 4, ng("#e0b04a", 0.1), rim=0.2)
+    foot = "M-13,-10 Q-16,-13 -14,-18 L-12,-36 L-1,-36 L0,-25 Q6,-21 13,-17 Q18,-14 16,-10 Z"
+    b += hs(foot, ng("#f0c09c", 0.12))
+    cut = "M-10,-36 L-2,-36 L-1,-24 Q5,-20 12,-16 Q14,-14 12,-13 L-9,-13 Q-12,-15 -11,-20 Z"
+    b += hs(cut, ng("#b84a52", 0.12), rim=0, sh=0.2)
+    BONE_ = ng("#fbf4e0", 0.06)
+    b += R(-9, -36, 3, 13, BONE_, rim=0, sh=0.15) + R(-5, -36, 2, 13, BONE_, rim=0, sh=0.15)       # tibia y peroné / tibia and fibula
+    b += E(-6, -21, 4, 2.6, BONE_, rim=0, sh=0.15) + E(-8, -16, 3.4, 2.6, BONE_, rim=0, sh=0.15)   # astrágalo y calcáneo / talus and heel
+    b += "<path d='M-2,-20 L5,-16.5 M-2,-17.5 L5,-14.5' stroke='%s' stroke-width='1.8'/>" % BONE_
+    b += F(6, -17, 3, 2, BONE_) + F(6, -14, 3, 1.5, BONE_) + F(10, -15, 2, 1.5, BONE_)
+    put("hub_footmodel", -20, -40, 40, 42, b)
 
     # --- Mr. Ad: escaparate de teles / TV shop window ---
     WALL, WALL_D = ng("#6a4a6a"), ng("#4a3450")
@@ -396,35 +429,112 @@ def build(ms):
     # --- Magnus: despacho / office ---
     WOOD, WOOD_D, WOOD_L = ng("#6a3424"), ng("#4a2418"), ng("#8a4a32")
     GOLD2 = ng("#c9961e", 0.15)
-    b = hs("M-12,-14 L-12,-40 Q-12,-46 0,-46 Q12,-46 12,-40 L12,-14 Z", ng("#2a1d22"))
-    for y in (-40, -32, -24):
-        b += F(-9, y, 18, 1, ng("#3a2a32"))
-    put("hub_bigchair", -16, -50, 32, 38, b)
-    b = R(-36, -24, 72, 6, WOOD_L)
-    b += R(-34, -18, 68, 18, WOOD)
-    b += F(-34, -18, 68, 2, GOLD2)
-    b += R(-30, -15, 18, 12, WOOD_D) + R(12, -15, 18, 12, WOOD_D)
-    b += F(-22, -10, 3, 2, GOLD2) + F(19, -10, 3, 2, GOLD2)
-    b += R(-6, -28, 12, 4, GOLD2)      # placa con su nombre / nameplate
-    b += R(-28, -27, 12, 3, ng("#f4f1e6", 0.2))  # papeles / papers
-    b += R(18, -29, 10, 5, "#2b2945")  # teléfono / phone
-    b += R(19, -32, 8, 2, "#2b2945")
-    put("hub_desk", -40, -36, 80, 38, b)
-    b = R(-11, -24, 22, 24, ng("#4a4f72"))
-    b += R(-8, -21, 16, 18, ng("#3a3f5c"))
-    b += E(0, -12, 4, 4, ng("#9aa0c0"))
-    b += F(6, -14, 2, 4, ng("#9aa0c0"))
-    put("hub_safe", -13, -26, 26, 28, b)
-    b = "<path d='M-8,0 L0,-36 L8,0 M0,-36 L0,-2' fill='none' stroke='%s' stroke-width='1.6'/>" % WOOD_D
-    b += R(-13, -38, 26, 22, GOLD2)
-    b += F(-10, -35, 20, 16, ng("#2f6e4a"))
-    b += "<path d='M-8,-21 L-3,-25 L1,-23 L8,-32' fill='none' stroke='%s' stroke-width='1.4'/>" % ng("#f2c94c")
-    b += P([(8, -32), (5, -32), (8, -29)], ng("#f2c94c"), stroke=False, rim=0)
-    put("hub_chart", -15, -40, 30, 42, b)
-    b = P([(-6, 0), (-7, -9), (7, -9), (6, 0)], ng("#a85a3e"))
-    for (x, y, rx, ry) in ((-4, -15, 4, 7), (4, -16, 4, 7), (0, -21, 4, 8), (-6, -12, 3, 5), (6, -12, 3, 5)):
-        b += E(x, y, rx, ry, ng("#3f8a4a"))
-    put("hub_plant", -10, -32, 20, 34, b)
+    GREEN, GREEN_D = ng("#1f5a48"), ng("#174236")
+    CREAM = ng("#f4f1e6", 0.15)
+    # Pared del despacho: paneles de caoba, dos librerías y un ventanal con la ciudad de noche
+    # Office wall: mahogany panels, two bookcases and a picture window over the city at night
+    b = R(-92, -92, 184, 92, WOOD)
+    for x in (-34, 28):
+        b += R(x, -84, 6, 80, WOOD_D)
+    b += R(-95, -98, 190, 7, WOOD_L) + F(-95, -91, 190, 1, GOLD2)
+    b += R(-95, -7, 190, 7, WOOD_D) + F(-95, -8, 190, 1, GOLD2)
+    # Ventanal / Picture window
+    b += R(-27, -80, 54, 64, GOLD2)
+    b += F(-25, -78, 50, 60, "#1c2a5e") + F(-25, -58, 50, 16, "#2c3a78") + F(-25, -44, 50, 26, "#4a4a92")
+    b += E(14, -68, 5, 5, "#f6e6b8", stroke=False, rim=0, sh=0) + E(11.5, -69.5, 4, 4, "#1c2a5e", stroke=False, rim=0, sh=0)
+    for (x, h, w) in ((-25, 26, 8), (-17, 38, 7), (-10, 22, 9), (-1, 44, 8), (7, 30, 7), (14, 36, 6), (20, 24, 5)):
+        b += F(x, -18 - h, w, h, "#141c44")
+        for wy in range(int(-18 - h + 3), -20, 4):
+            for wx in range(int(x + 1), int(x + w - 1), 3):
+                if (wx * 7 + wy * 5) % 4 != 0:
+                    b += F(wx, wy, 1.4, 1.6, "#f2c94c" if (wx + wy) % 3 else "#8fd8ff")
+    b += F(-1, -78, 2, 60, GOLD2) + F(-25, -56, 50, 2, GOLD2)
+    # Librerías con libros, un trofeo y una carpeta / Bookcases with books, a trophy and folders
+    BOOKS = ["#a8384a", "#2f6e8a", "#c9961e", "#3f7a52", "#6a4a9a", "#d8d0bc", "#8a4a32"]
+    for side, x0 in enumerate((-88, 38)):
+        b += R(x0, -84, 50, 76, WOOD_D) + F(x0 + 2, -82, 46, 72, "#1c1018")
+        for row in range(3):
+            base = -60 + row * 24
+            b += F(x0 + 2, base, 46, 3, WOOD_L)
+            x = x0 + 4
+            n = row * 5 + side * 3
+            while x < x0 + 43:
+                if (row, side) in ((0, 1), (1, 0)) and x0 + 18 <= x < x0 + 32:
+                    x += 1
+                    continue
+                w = 3 + (n * 5) % 3
+                h = 13 + (n * 7) % 6
+                b += R(x, base - h, w, h, ng(BOOKS[n % 7], 0.15), rim=0.2) + F(x + 1, base - h + 3, w - 2, 1, GOLD2)
+                x += w + 1
+                n += 1
+        # Trofeo / Trophy
+        if side == 1:
+            b += E(x0 + 26, -73, 5, 5, GOLD2) + R(x0 + 25, -69, 2, 5, GOLD2) + R(x0 + 21, -64, 10, 4, WOOD_L)
+        else:
+            b += R(x0 + 19, -50, 14, 14, GOLD2) + F(x0 + 21, -48, 10, 10, CREAM) + E(x0 + 26, -44, 3, 3, ng("#e8b89a"), stroke=False, rim=0) + F(x0 + 23, -41, 6, 3, ng("#2b3a78"))
+    put("hub_mg_wall", -98, -102, 196, 104, b)
+    # Caja fuerte abierta, llena de lingotes / Open safe, full of gold bars
+    IRON, IRON_D, IRON_L = ng("#5a6088"), ng("#3a3f62"), ng("#8a90b4")
+    b = R(-16, -38, 30, 36, IRON) + F(-13, -35, 24, 30, "#15122a")
+    b += F(-13, -20, 24, 2, IRON_L)
+    for (x, y) in ((-12, -9), (-4, -9), (4, -9), (-8, -13), (0, -13), (-4, -17)):
+        b += R(x, y, 7, 4, GOLD2, rim=0.6)
+    for (x, y) in ((-11, -23), (-5, -23), (2, -23)):
+        b += R(x, y, 5, 3, ng("#5fae7a", 0.1), rim=0.3)
+    b += R(-14, -2, 5, 2, IRON_D) + R(8, -2, 5, 2, IRON_D)
+    b += P([(14, -38), (27, -33), (27, 2), (14, -2)], IRON_L)      # la puerta / the door
+    b += E(20.5, -17, 4, 5, IRON_D) + E(20.5, -17, 1.5, 2, GOLD2, stroke=False, rim=0)
+    b += F(16, -30, 2, 3, IRON_D) + F(16, -7, 2, 3, IRON_D)
+    put("hub_safe", -19, -41, 49, 46, b)
+    # Teletipo de bolsa bajo su campana de cristal; la cinta la pinta el juego
+    # Stock ticker under its glass dome; the game paints the tape
+    b = R(-9, -18, 18, 18, WOOD) + R(-11, -21, 22, 4, WOOD_L) + R(-11, -2, 22, 2, WOOD_D) + F(-6, -14, 12, 8, WOOD_D)
+    b += R(-7, -25, 14, 4, GOLD2)
+    b += hs("M-8,-25 L-8,-36 Q-8,-43 0,-43 Q8,-43 8,-36 L8,-25 Z", ng("#8fb8d8", 0.35), rim=0.8)
+    b += R(-4, -33, 8, 8, GOLD2) + E(0, -35, 3, 3, ng("#a86a1e")) + F(-5, -40, 2, 9, "#dff0ff") + E(0, -44, 1.5, 1.5, GOLD2)
+    put("hub_mg_ticker", -14, -48, 28, 50, b)
+    # Bola del mundo en su pie de latón / Globe on its brass stand
+    b = E(0, -2, 9, 3, WOOD_D) + R(-1.5, -12, 3, 10, GOLD2)
+    b += "<path d='M-9,-32 A13,13 0 1 0 9,-32' fill='none' stroke='%s' stroke-width='2'/>" % GOLD2
+    b += E(0, -23, 10, 10, ng("#3f7ab8", 0.2))
+    b += P([(-7, -28), (-2, -31), (1, -28), (-1, -24), (-4, -22), (-7, -24)], ng("#6fb87a", 0.2), rim=0, sh=0.2)
+    b += P([(2, -24), (7, -26), (8, -21), (5, -16), (2, -18)], ng("#6fb87a", 0.2), rim=0, sh=0.2)
+    put("hub_mg_globe", -15, -37, 30, 40, b)
+    # Butacón de cuero para las visitas, de espaldas / Leather visitor's armchair, seen from behind
+    b = R(-13, -4, 3, 4, WOOD_D) + R(10, -4, 3, 4, WOOD_D)
+    b += hs("M-16,-4 L-16,-17 Q-16,-21 -12,-21 L12,-21 Q16,-21 16,-17 L16,-4 Z", GREEN_D)
+    b += hs("M-12,-5 L-12,-26 Q-12,-31 -6,-31 L6,-31 Q12,-31 12,-26 L12,-5 Z", GREEN)
+    for y in (-25, -18, -11):
+        for x in ((-6, 0, 6) if y != -18 else (-3, 3)):
+            b += F(x - 0.5, y, 1.4, 1.4, GOLD2)
+    put("hub_mg_chair", -19, -34, 38, 36, b)
+    # La hucha: un cerdo de oro en su pedestal de mármol / The piggy bank: a golden pig on its marble pedestal
+    MRB, MRB_D = ng("#dcd6ea", 0.2), ng("#a49cc4", 0.2)
+    b = R(-12, -4, 24, 4, MRB_D) + R(-9, -16, 18, 12, MRB) + R(-12, -19, 24, 4, MRB) + R(-5, -13, 10, 5, GOLD2)
+    G1 = ng("#eab83a", 0.08)
+    b += R(-8, -23, 3, 5, G1) + R(4, -23, 3, 5, G1)
+    b += E(-1, -29, 11, 8, G1, rim=0.8) + E(9, -30, 5, 5, G1) + R(12, -31, 3, 4, ng("#f6d272", 0.08), rim=0)
+    b += P([(4, -35), (8, -39), (9, -34)], G1) + F(9, -32, 1.5, 1.5, "#2a1810") + F(-4, -37, 6, 1.4, "#5a3a10")
+    b += F(-13, -31, 2, 2, G1)
+    put("hub_mg_pig", -16, -42, 34, 44, b)
+    # Lámpara art déco / Art deco lamp
+    b = R(-6, -2, 12, 2, GOLD2) + R(-1, -44, 2, 42, GOLD2) + R(-3, -24, 6, 2, GOLD2)
+    b += P([(-9, -44), (-6, -56), (6, -56), (9, -44)], ng("#ffe6a8", 0.05)) + F(-9, -45, 18, 1.4, GOLD2) + F(-3, -55, 1, 10, GOLD2) + F(2, -55, 1, 10, GOLD2)
+    put("hub_mg_lamp", -12, -59, 24, 61, b)
+    # Palmera de interior en maceta de latón / Indoor palm in a brass pot
+    b = R(-7, -10, 14, 10, GOLD2) + F(-7, -8, 14, 1.4, ng("#8a5a10")) + R(-1, -22, 2, 12, ng("#6a4a2a"))
+    for (x1, y1, x2, y2, c) in ((-7, -36, -16, -24, 0), (7, -36, 16, -24, 1), (-4, -42, -10, -38, 1), (5, -42, 11, -37, 0), (0, -38, 1, -44, 0)):
+        b += "<path d='M0,-22 Q%g,%g %g,%g' fill='none' stroke='%s' stroke-width='3.4'/>" % (x1, y1, x2, y2, ng(("#3f8a4a", "#2f6e3e")[c]))
+        b += "<path d='M0,-22 Q%g,%g %g,%g' fill='none' stroke='%s' stroke-width='1'/>" % (x1, y1, x2, y2, ng("#7fc46a"))
+    put("hub_plant", -19, -46, 38, 48, b)
+    # Pizarra de Stolk: blanca, con marco, bandeja de rotuladores y ruedas. Los números los pinta el juego
+    # Stolk's board: white, framed, with a marker tray and wheels. The game paints the figures
+    b = R(-20, -52, 2, 50, ng("#6a6484")) + R(18, -52, 2, 50, ng("#6a6484"))
+    b += R(-24, -3, 10, 2, ng("#6a6484")) + R(14, -3, 10, 2, ng("#6a6484"))
+    b += F(-24, -1, 2, 2, "#1a1430") + F(-16, -1, 2, 2, "#1a1430") + F(14, -1, 2, 2, "#1a1430") + F(22, -1, 2, 2, "#1a1430")
+    b += R(-24, -54, 48, 38, ng("#8a86a8")) + R(-22, -52, 44, 34, ng("#fbfaff", 0.06), rim=0, sh=0.12)
+    b += R(-18, -17, 36, 3, ng("#6a6484")) + F(-14, -18, 7, 2, "#e85d75") + F(-5, -18, 7, 2, "#3f7ae0") + F(7, -19, 7, 3, "#2b2945")
+    put("hub_repboard", -26, -56, 52, 58, b)
 
     # --- Armario / Wardrobe ---
     WD, WD_D, WD_L = ng("#7a5236", 0.2), ng("#5a3a2a", 0.2), ng("#9a6a46", 0.2)

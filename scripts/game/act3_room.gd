@@ -58,7 +58,6 @@ var _holes: Array[Rect2] = []
 var _doors: Array[Rect2] = []
 var _props: Array[Rect2] = []
 var _sig: Array = []
-var _crack_segs := PackedVector2Array()
 var _live: Node2D
 var _live_t := 0.0
 var _locker_t := 0.0
@@ -273,8 +272,7 @@ func obstacles_list() -> Array[Rect2]:
 
 
 func crack_zones() -> Array[Rect2]:
-	var wall := Rect2(20, 30, 1880, 250)
-	return [wall, wall, wall, wall, Rect2(60, 340, 1800, 680)]
+	return [Rect2(20, 30, 1880, 262), Rect2(60, 340, 1800, 680)]
 
 
 func _draw() -> void:
@@ -285,6 +283,11 @@ func _draw() -> void:
 		_draw_piece("hall_floor", off)
 		_draw_piece("hall_wall_%d" % posmod(i, 3), off)
 	_draw_floor_shine(k)
+	# Las grietas de cada tramo (su luz, los copos y las estrellas van en la capa animada)
+	# Each stretch's cracks (their light, the flakes and the stars go on the animated layer)
+	for i: int in pieces:
+		_draw_cracks(true, Vector2(i * PERIOD, 0))
+		_draw_cracks(false, Vector2(i * PERIOD, 0))
 	# Dibujos de los logros del Acto 3, repetidos en cada tramo de su tipo de pared
 	# Act 3 achievement drawings, repeated on every piece of their wall type
 	for i: int in pieces:
@@ -302,22 +305,6 @@ func _draw() -> void:
 		var base: Vector2 = pr[1]
 		draw_colored_polygon(_ellipse(base + Vector2(i * PERIOD, 0), Vector2(30, 9)), Color(0, 0, 0, 0.3))
 		Sprites.draw(self, pr[0], DUSK, base + Vector2(i * PERIOD, 0))
-	# Las grietas de cada trozo (su luz, los copos y las estrellas van en la capa animada)
-	# Each piece's cracks (their light, the flakes and the stars go on the animated layer)
-	# Todas de una vez, como segmentos sueltos: con una línea suavizada por grieta eran cientos de
-	# órdenes de dibujo / All at once, as loose segments: one antialiased line per crack meant
-	# hundreds of draw calls
-	if weird > 0:
-		if _crack_segs.is_empty():
-			for line in _cracks:
-				for j in line.size() - 1:
-					_crack_segs.append(line[j])
-					_crack_segs.append(line[j + 1])
-		for i: int in pieces:
-			draw_set_transform(Vector2(i * PERIOD, 0))
-			draw_multiline(_crack_segs, Color(0.03, 0.02, 0.1, 0.85), 3.0)
-			draw_multiline(_crack_segs, Color("8d7ff0", 0.25), 1.0)
-		draw_set_transform(Vector2.ZERO)
 	_draw_edges(k)
 
 
@@ -332,7 +319,7 @@ func _draw_live() -> void:
 	if weird > 0:
 		for i in range(k - 1, k + 2):
 			var off := Vector2(i * PERIOD, 0)
-			for j in range(0, _cracks.size(), 4):
+			for j in range(0, _cracks.size(), 2):
 				var line: PackedVector2Array = _cracks[j]
 				if line.size() > 3:
 					var mid := line[line.size() / 2] + off

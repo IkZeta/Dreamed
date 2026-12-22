@@ -222,58 +222,102 @@ func _build_display() -> Control:
 # --- Pestaña Accesibilidad / Accessibility tab --------------------------------
 
 func _build_access() -> Control:
+	# Son muchas opciones: van por apartados y con desplazamiento (rueda, foco o stick derecho)
+	# There are many options: they go in sections and scroll (wheel, focus or right stick)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	scroll.custom_minimum_size.y = 560
+	scroll.size_flags_vertical = SIZE_EXPAND_FILL
+	var pad := PadScroll.new()
+	pad.auto = false
+	pad.active = true
+	scroll.add_child(pad)
+	var margin := MarginContainer.new()
+	margin.size_flags_horizontal = SIZE_EXPAND_FILL
+	margin.add_theme_constant_override("margin_right", 24)
+	scroll.add_child(margin)
 	var page := _page()
+	page.add_theme_constant_override("separation", 8)
+	margin.add_child(page)
+
+	page.add_child(_section("ACCESS_SEC_VISION"))
+	page.add_child(_toggle("ACCESS_BIG_TEXT", "big_text", func() -> void: _show_tab.call_deferred(_current_tab)))
+	page.add_child(_toggle("ACCESS_CONTRAST", "high_contrast"))
+	page.add_child(_toggle("ACCESS_COLORBLIND", "colorblind"))
+	var filt := OptionButton.new()
+	for key in ["FILTER_OFF", "FILTER_PROTAN", "FILTER_DEUTAN", "FILTER_TRITAN"]:
+		filt.add_item(key)
+	filt.select(Settings.color_filter)
+	filt.custom_minimum_size.x = 360
+	filt.item_selected.connect(func(i: int) -> void:
+		Settings.color_filter = i
+		Settings.apply_filter())
+	page.add_child(_row("ACCESS_FILTER", filt))
+	page.add_child(_toggle("ACCESS_FLASHES", "reduce_flashes"))
+	page.add_child(_percent("DISPLAY_SHAKE", 0, 5, Settings.shake_amount, func(v: float) -> void:
+		Settings.shake_amount = v
+		Settings.screen_shake = v > 0.0))
+	page.add_child(_toggle("ACCESS_DAMAGE_NUMBERS", "damage_numbers"))
+
+	page.add_child(_section("ACCESS_SEC_SOUND"))
+	page.add_child(_toggle("ACCESS_MONO", "mono", Settings.apply_audio))
+	page.add_child(_toggle("ACCESS_VIBRATION", "vibration", func() -> void: Settings.rumble(0.4, 0.4, 0.2)))
+
+	page.add_child(_section("ACCESS_SEC_PLAY"))
+	page.add_child(_percent("ACCESS_SPEED", 50, 10, Settings.game_speed, func(v: float) -> void: Settings.game_speed = v))
+	page.add_child(_percent("ACCESS_DAMAGE", 25, 25, Settings.damage_taken, func(v: float) -> void: Settings.damage_taken = v))
+	page.add_child(_toggle("ACCESS_MOUSE", "mouse_move"))
+	page.add_child(_toggle("ACCESS_POPUPS", "auto_popups"))
+	page.add_child(_toggle("ACCESS_TIPS", "tips"))
+	page.add_child(UITheme.label("ACCESS_HINT", 22, UITheme.ASH, "italic"))
+	return scroll
+
+
+## Título de un apartado, con su raya / A section's title, with its rule
+func _section(key: String) -> Control:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 10
+	v.add_child(gap)
+	v.add_child(UITheme.label(key, 24, UITheme.GOLD, "caps"))
+	v.add_child(UITheme.rule())
+	return v
+
+
+## Interruptor ligado a un ajuste / A switch tied to a setting
+func _toggle(key: String, prop: String, after := Callable()) -> Control:
+	var b := CheckButton.new()
+	b.button_pressed = bool(Settings.get(prop))
+	b.toggled.connect(func(on: bool) -> void:
+		Settings.set(prop, on)
+		if after.is_valid():
+			after.call())
+	return _row(key, b)
+
+
+## Deslizador en tanto por ciento, hasta el 100 / Percentage slider, up to 100
+func _percent(key: String, low: int, step: int, now: float, apply: Callable) -> Control:
 	var box := HBoxContainer.new()
 	box.add_theme_constant_override("separation", 20)
 	var slider := HSlider.new()
-	slider.min_value = 0
+	slider.min_value = low
 	slider.max_value = 100
-	slider.step = 5
-	slider.value = Settings.shake_amount * 100.0
-	slider.custom_minimum_size = Vector2(380, 40)
+	slider.step = step
+	slider.value = now * 100.0
+	slider.custom_minimum_size = Vector2(320, 40)
 	slider.size_flags_vertical = SIZE_SHRINK_CENTER
-	var value := UITheme.label("%d%%" % slider.value, 22, UITheme.GOLD, "light")
+	var value := UITheme.label("%d%%" % roundi(slider.value), 22, UITheme.GOLD, "light")
 	value.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
 	value.custom_minimum_size.x = 80
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	slider.value_changed.connect(func(v: float) -> void:
-		value.text = "%d%%" % v
-		Settings.shake_amount = v / 100.0
-		Settings.screen_shake = v > 0.0)
+		value.text = "%d%%" % roundi(v)
+		apply.call(v / 100.0))
 	box.add_child(slider)
 	box.add_child(value)
-	page.add_child(_row("DISPLAY_SHAKE", box))
-	var cb := CheckButton.new()
-	cb.button_pressed = Settings.colorblind
-	cb.toggled.connect(func(on: bool) -> void: Settings.colorblind = on)
-	page.add_child(_row("ACCESS_COLORBLIND", cb))
-	var dn := CheckButton.new()
-	dn.button_pressed = Settings.damage_numbers
-	dn.toggled.connect(func(on: bool) -> void: Settings.damage_numbers = on)
-	page.add_child(_row("ACCESS_DAMAGE_NUMBERS", dn))
-	var vib := CheckButton.new()
-	vib.button_pressed = Settings.vibration
-	vib.toggled.connect(func(on: bool) -> void:
-		Settings.vibration = on
-		if on:
-			Settings.rumble(0.4, 0.4, 0.2))
-	page.add_child(_row("ACCESS_VIBRATION", vib))
-	var fl := CheckButton.new()
-	fl.button_pressed = Settings.reduce_flashes
-	fl.toggled.connect(func(on: bool) -> void: Settings.reduce_flashes = on)
-	page.add_child(_row("ACCESS_FLASHES", fl))
-	var bt := CheckButton.new()
-	bt.button_pressed = Settings.big_text
-	bt.toggled.connect(func(on: bool) -> void:
-		Settings.big_text = on
-		_show_tab(_current_tab))
-	page.add_child(_row("ACCESS_BIG_TEXT", bt))
-	var tp := CheckButton.new()
-	tp.button_pressed = Settings.tips
-	tp.toggled.connect(func(on: bool) -> void: Settings.tips = on)
-	page.add_child(_row("ACCESS_TIPS", tp))
-	page.add_child(UITheme.label("ACCESS_HINT", 22, UITheme.ASH, "italic"))
-	return page
+	return _row(key, box)
 
 
 # --- Utilidades / Helpers ---------------------------------------------------
@@ -290,6 +334,7 @@ func _row(key: String, control: Control) -> Control:
 	var l := UITheme.label(key, 26, UITheme.BONE, "light")
 	l.size_flags_horizontal = SIZE_EXPAND_FILL
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(l)
 	control.size_flags_vertical = SIZE_SHRINK_CENTER
 	row.add_child(control)

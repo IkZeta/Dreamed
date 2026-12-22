@@ -51,7 +51,6 @@
  "NOIR_PAGES_1": "No bolso da capa eu levava dez folhas amassadas. Tinha lido todas.",
  "NOIR_PAGES_2": "Agora eu sabia de onde vinha cada sombra desta cidade. Da minha própria casa.",
  "DIARY_ALL_PAGES": "Juntei todas as páginas perdidas e colei de volta no diário, em ordem. Agora sei de onde vêm todos. Eles não me dão mais medo.",
- "MENU_TAGLINE": "Um sonho dentro de outro sonho",
  "MENU_ACT_1": "Ato 1 · O quarto",
  "MENU_ACT_2": "Ato 2 · A sala",
  "MENU_ACT_3": "Ato 3 · A escola",
@@ -1444,5 +1443,19 @@
  "DUO_AD_PINCHE_DESC": "Colar de druida. O abutre finaliza os que sangram com {pct}% a mais de vida, e cada finalização tem {chance}% de chance de soltar 1 de Realidade Fragmentada.",
  "DUO_AD_PINCHE_LINE": "«Da floresta para a sua MESA!!» «Com um toque de sangue fresco!»",
  "DUO_AD_PINCHE_TALK": "Mr. Ad: «Novo cardápio SELVAGEM!! Carne de pesadelo de caça própria!!» O Ajudante: «Eu marino e o abutre finaliza.» Mr. Ad: «E o AbUtRe CoBrA??» O Ajudante: «Em sobras.»",
- "SHOP_TIP_THANKS": "«Ai, que gentileza, criatura! Não vou esquecer isso, você vai ver da próxima vez.»"
+ "SHOP_TIP_THANKS": "«Ai, que gentileza, criatura! Não vou esquecer isso, você vai ver da próxima vez.»",
+ "ACCESS_SEC_VISION": "Visão",
+ "ACCESS_SEC_SOUND": "Som e vibração",
+ "ACCESS_SEC_PLAY": "Ajudas ao jogar",
+ "ACCESS_CONTRAST": "Alto contraste (cenário escurecido, anéis nos pés)",
+ "ACCESS_FILTER": "Filtro de cor",
+ "FILTER_OFF": "Nenhum",
+ "FILTER_PROTAN": "Protanopia (vermelho)",
+ "FILTER_DEUTAN": "Deuteranopia (verde)",
+ "FILTER_TRITAN": "Tritanopia (azul)",
+ "ACCESS_MONO": "Som em mono",
+ "ACCESS_SPEED": "Velocidade dos sonhos",
+ "ACCESS_DAMAGE": "Dano que Kroker recebe",
+ "ACCESS_MOUSE": "Mover-se segurando o clique",
+ "ACCESS_POPUPS": "Os anúncios do Evil Ad fecham sozinhos"
 }

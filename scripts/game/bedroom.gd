@@ -92,6 +92,13 @@ var sit := 0.0                  # 0 tumbado → 1 sentado / lying → sitting
 var stretch := 0.0              # se estira / stretches
 var slide := 0.0                # se desliza hasta el borde de la cama / shuffles to the edge of the bed
 var glasses_on_stand := true    # las gafas esperan en la mesilla / glasses wait on the nightstand
+## La estrellita que viene a despertarle: 0 sale de la ventana, 1 le toca la nariz; -1, no hay
+## The little star that comes to wake him: 0 leaves the window, 1 touches his nose; -1, none
+var wake_star := -1.0
+var boop := 0.0                 # arruga la nariz al tocarle / scrunches when touched
+var gaze := 1.0                 # hacia dónde mira sentado / which way he looks while sitting
+var glasses_fly := 0.0          # 0 en la mesilla → 1 en la cara / 0 on the nightstand → 1 on his face
+var quilt_off := 0.0            # aparta el edredón / throws the quilt aside
 var weapon_taken := false
 ## Lo raro que está la habitación: 0 en el Sueño 1 y sube en cada sueño
 ## How strange the room is: 0 in Dream 1, rising with each dream
@@ -101,7 +108,6 @@ var weird := 0
 var gone: Array[String] = []
 ## Grietas generadas al empezar (paredes, muebles y suelo) / Cracks generated at start (walls, furniture, floor)
 var _cracks: Array[PackedVector2Array] = []
-var _crack_lines := PackedVector2Array()
 var _flakes: Array[Dictionary] = []
 
 var _t := 0.0
@@ -211,49 +217,146 @@ func blockers() -> Array[Rect2]:
 	return _blockers
 
 
-## Zonas donde pueden salir grietas: pared, tres muebles y suelo
-## Areas where cracks can appear: wall, three pieces of furniture and floor
+## Zonas donde pueden salir grietas: la pared y el suelo / Areas where cracks can appear: the wall and the floor
 func crack_zones() -> Array[Rect2]:
-	return [
-		Rect2(20, 20, 1880, 260),            # pared / wall
-		Rect2(BED.position.x, BED.position.y + 90, BED.size.x, BED.size.y - 100),
-		Rect2(DESK.position.x, DESK.position.y, DESK.size.x, DESK.size.y),
-		Rect2(SHELF.position.x, SHELF.position.y, SHELF.size.x, SHELF.size.y),
-		Rect2(60, 340, 1800, 680),           # suelo / floor
-	]
+	return [Rect2(20, 6, 1880, 288), Rect2(60, 340, 1800, 680)]
 
 
-## Grietas: líneas quebradas que crecen desde un punto. Salen más en cada sueño.
-## Cracks: jagged lines growing from a point. More of them in each dream.
+## Grietas: cada una nace de un golpe del que salen dos o tres brazos que se van afinando, con ramas
+## y esquirlas. Se dibujan sobre la pared y el suelo, por debajo de los muebles y los cuadros, y
+## por las más anchas se cuela la luz del sueño. Salen más en cada sueño.
+## Cracks: each one starts from an impact with two or three arms that taper off, with branches and
+## chips. They're drawn on the wall and floor, under the furniture and pictures, and the dream's
+## light leaks through the widest. More of them in each dream.
+const CRACK_INK := Color(0.035, 0.02, 0.1, 0.95)
+const CRACK_LIP := Color(0.62, 0.56, 0.95, 0.4)
+const CRACK_LIGHT := Color(0.5, 0.4, 0.95, 0.8)
+## Triángulos del filo, la tinta y la luz; los tres primeros, de la pared, y los otros, del suelo
+## Triangles of the lip, the ink and the light; the first three for the wall, the others for the floor
+var _crack_layers := [[], [], [], [], [], []]
+var _crack_side := 0
+
+
 func _make_cracks() -> void:
 	if weird <= 0:
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 91
 	var zones := crack_zones()
-	var per_zone := [4, 1, 1, 1, 3]
 	for z in zones.size():
-		for i in per_zone[z] * weird:
+		# El suelo se ve tumbado: las grietas se aplastan / The floor lies flat: cracks get squashed
+		var flat := 0.5 if zones[z].position.y > WALL_BOTTOM else 1.0
+		_crack_side = 3 if flat < 1.0 else 0
+		var n := (2 if flat < 1.0 else 1) + weird
+		for i in n:
 			var zone := zones[z]
-			var p := Vector2(rng.randf_range(zone.position.x, zone.end.x), rng.randf_range(zone.position.y, zone.end.y))
-			var ang := rng.randf() * TAU
-			var line := PackedVector2Array([p])
-			var length := rng.randf_range(30, 70) * (1.0 + 0.4 * weird) * (0.6 if z in [1, 2, 3] else 1.0)
-			var steps := 6
-			for k in steps:
-				ang += rng.randf_range(-0.8, 0.8)
-				p += Vector2.from_angle(ang) * length / steps
-				p = Vector2(clampf(p.x, zone.position.x, zone.end.x), clampf(p.y, zone.position.y, zone.end.y))
-				line.append(p)
-				# Ramas pequeñas / Little branches
-				if rng.randf() < 0.3:
-					var b := p + Vector2.from_angle(ang + rng.randf_range(-1.6, 1.6)) * rng.randf_range(8, 20)
-					_cracks.append(PackedVector2Array([p, b]))
-			_cracks.append(line)
+			# Repartidas a lo ancho, y en la pared naciendo de arriba o de abajo, como las de verdad
+			# Spread across the width, and on the wall starting from the top or bottom, like real ones
+			var at := Vector2(zone.position.x + zone.size.x * (i + rng.randf_range(0.2, 0.8)) / n, rng.randf_range(zone.position.y, zone.end.y))
+			var dir := rng.randf() * TAU
+			var arms := rng.randi_range(2, 3)
+			if flat == 1.0:
+				var from_top := rng.randf() < 0.6
+				at.y = zone.position.y + 2.0 if from_top else zone.end.y - 2.0
+				dir = (PI / 2.0 if from_top else -PI / 2.0) + rng.randf_range(-0.35, 0.35)
+				arms = rng.randi_range(1, 2)
+			var big := rng.randf_range(80, 130) * (1.0 + 0.22 * weird)
+			for a in arms:
+				var ang := dir + (TAU * a / arms if flat < 1.0 else (a - (arms - 1) / 2.0) * 0.9) + rng.randf_range(-0.3, 0.3)
+				_grow_crack(rng, at, ang, big * rng.randf_range(0.6, 1.0), 7.0 + weird * 0.8, flat, zone, 0)
+			# Esquirlas alrededor del golpe / Chips around the impact
+			for k in rng.randi_range(3, 5):
+				var p := at + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(8, 24) * Vector2(1, flat)
+				if zone.has_point(p):
+					var r := rng.randf_range(2.5, 5.0)
+					var o := rng.randf() * TAU
+					_crack_tri(1, p + Vector2.from_angle(o) * r, p + Vector2.from_angle(o + 2.0) * r * 0.8, p + Vector2.from_angle(o + 4.1) * r * 0.7)
 	# Trozos de pared que se desprenden y flotan / Bits of wall breaking off and floating away
 	for i in weird * 5:
 		_flakes.append({"p": Vector2(rng.randf_range(40, 1880), rng.randf_range(30, 270)),
 			"v": rng.randf_range(6, 16), "r": rng.randf() * TAU, "s": rng.randf_range(5, 12), "ph": rng.randf() * 10.0}) 
+
+
+## Un brazo de grieta: avanza a tirones, se afina hasta acabar en punta y echa ramas
+## A crack's arm: it advances in jerks, tapers to a point and throws out branches
+func _grow_crack(rng: RandomNumberGenerator, from: Vector2, ang: float, length: float, width: float, flat: float, zone: Rect2, level: int) -> void:
+	var line := PackedVector2Array([from])
+	var p := from
+	var left := length
+	var side := 1.0 if rng.randf() < 0.5 else -1.0
+	while left > 0.0:
+		var step := rng.randf_range(9, 22) * (1.0 if level == 0 else 0.75)
+		# En zigzag: cada tramo tuerce al lado contrario / Zigzag: each stretch turns the other way
+		side = -side
+		p += Vector2.from_angle(ang + side * rng.randf_range(0.15, 0.75)) * step * Vector2(1, flat)
+		ang += rng.randf_range(-0.12, 0.12)
+		if not zone.has_point(p):
+			break
+		line.append(p)
+		left -= step
+		if level < 2 and line.size() > 2 and rng.randf() < 0.34:
+			_grow_crack(rng, p, ang + side * rng.randf_range(0.6, 1.1), left * rng.randf_range(0.35, 0.6), width * 0.55 * (left / length + 0.3), flat, zone, level + 1)
+	if line.size() < 2:
+		return
+	if level == 0:
+		_cracks.append(line)
+	# El filo iluminado, abajo a la derecha; encima la tinta; dentro, la luz / The lit lip, bottom right; the ink over it; the light inside
+	_crack_ribbon(0, line, width, Vector2(1.6, 2.2))
+	_crack_ribbon(1, line, width, Vector2.ZERO)
+	if level == 0:
+		_crack_ribbon(2, line, width * 0.26, Vector2.ZERO)
+
+
+## Tira que se afina a lo largo de la línea / A ribbon that tapers along the line
+func _crack_ribbon(layer: int, line: PackedVector2Array, width: float, off: Vector2) -> void:
+	var n := line.size()
+	var a0 := Vector2.ZERO
+	var b0 := Vector2.ZERO
+	for i in n:
+		var d := (line[mini(i + 1, n - 1)] - line[maxi(i - 1, 0)]).normalized().orthogonal()
+		var f := float(i) / (n - 1)
+		# Más ancha en los quiebros alternos: borde irregular / Wider at alternate bends: an uneven edge
+		var w := maxf(1.1, width * (1.0 - f) * (1.0 if i % 2 == 0 else 0.68)) * 0.5
+		var a := line[i] + d * w + off
+		var b := line[i] - d * w + off
+		if i > 0:
+			_crack_tri(layer, a0, b0, a)
+			_crack_tri(layer, b0, b, a)
+		a0 = a
+		b0 = b
+
+
+func _crack_tri(layer: int, a: Vector2, b: Vector2, c: Vector2) -> void:
+	(_crack_layers[layer + _crack_side] as Array).append_array([a, b, c])
+
+
+## Todas las grietas de la pared (o del suelo) en una sola orden de dibujo
+## Every crack on the wall (or the floor) in a single draw call
+var _crack_mesh: Array[ArrayMesh] = [null, null]
+func _draw_cracks(floor_ones: bool, offset := Vector2.ZERO) -> void:
+	if weird <= 0 or _cracks.is_empty():
+		return
+	var which := 1 if floor_ones else 0
+	if _crack_mesh[which] == null:
+		var pts := PackedVector2Array()
+		var cols := PackedColorArray()
+		for l in 3:
+			var c: Color = [CRACK_LIP, CRACK_INK, CRACK_LIGHT][l]
+			# En los primeros sueños casi no se cuela luz / In the first dreams hardly any light leaks through
+			if l == 2:
+				c.a *= clampf(weird * 0.2, 0.0, 0.8)
+			for p: Vector2 in _crack_layers[l + which * 3]:
+				pts.append(p)
+				cols.append(c)
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = pts
+		arr[Mesh.ARRAY_COLOR] = cols
+		if pts.is_empty():
+			return
+		_crack_mesh[which] = ArrayMesh.new()
+		_crack_mesh[which].add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+	draw_mesh(_crack_mesh[which], null, Transform2D(0.0, offset))
 
 
 func _process(delta: float) -> void:
@@ -263,6 +366,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	_draw_wall()
+	_draw_cracks(false)
 	_draw_window()
 	# Los boquetes rompen también las cortinas / The holes tear through the curtains too
 	_draw_wall_holes()
@@ -270,6 +374,7 @@ func _draw() -> void:
 		_draw_shelf()
 	_draw_wall_decor()
 	_draw_floor()
+	_draw_cracks(true)
 	_draw_moonbeam()
 	_draw_rug()
 	_draw_holes()
@@ -288,6 +393,7 @@ func _draw() -> void:
 		_draw_bed()
 	_draw_corruption()
 	_draw_zzz()
+	_draw_wake_up()
 	_draw_motes()
 	_draw_dream_stars()
 	_draw_floating_things()
@@ -421,7 +527,7 @@ func _draw_nightstand() -> void:
 	var lamp := NIGHTSTAND.position + Vector2(48, 30)
 	var pulse := 0.9 + 0.1 * sin(_t * 2.0)
 	draw_texture_rect(DreamBackground.soft_texture(), Rect2(lamp - Vector2(110, 110) * pulse, Vector2(220, 220) * pulse), false, Color("ffd89a", 0.35))
-	if glasses_on_stand:
+	if glasses_on_stand and glasses_fly <= 0.0:
 		# Las gafas de Kroker, dobladas junto a la lamparita / Kroker's glasses, folded by the lamp
 		Sprites.draw(self, "room_glasses")
 
@@ -438,26 +544,31 @@ func _draw_bed() -> void:
 	else:
 		draw_rect(pillow, Color(0.4, 0.35, 0.7, 0.12))  # hueco de la almohada / where the pillow was
 
+	var k := sitting_scale()
 	if bed_state == "sleeping":
-		# Se revuelve: la cabeza gira de un lado a otro / Tossing: the head turns side to side
-		var turn := sin(stir * TAU * 1.5) * 0.35 * stir
-		KrokerArt.draw_sleeping(self, pillow.get_center() + Vector2(0, 6), 0.9, _t, turn)
+		# Es el mismo Kroker de siempre, tumbado: la cara sobre la almohada y el cuerpo bajo el edredón
+		# It's the usual Kroker, lying down: his face on the pillow and his body under the quilt
+		var turn := sin(stir * TAU * 1.5) * 0.3 * (1.0 - stir) + sin(_t * 1.6) * 0.015
+		var head := head_at() + Vector2(0, sin(_t * 1.6) * 0.8)
+		var sq := Vector2(1.0 + 0.1 * boop, 1.0 - 0.14 * boop) * k
+		KrokerArt.draw(self, Transform2D(turn, sq, 0.0, head) * Transform2D(0.0, -HEAD_C), outfit, _t,
+			{"armed": false, "boots": false, "glasses": false, "asleep": boop < 0.5, "shadow": false})
 
-	var blanket_top := b.position.y + 88.0
+	var blanket_top := b.position.y + 84.0
 	if bed_state == "sitting":
-		blanket_top = b.position.y + lerpf(92.0, 120.0, sit) + slide * 50.0
-		# Kroker se incorpora poco a poco, sale de debajo del edredón, se estira
-		# y después se desliza hasta el borde de la cama.
-		# Kroker slowly sits up out from under the quilt, stretches, then shuffles to the edge.
-		var s := sitting_scale()
+		blanket_top = b.position.y + lerpf(84.0, 122.0, clampf(sit, 0.0, 1.0)) + slide * 40.0
+		# Se incorpora de un tirón, bosteza temblando al estirarse y se desliza hasta el borde
+		# He sits up in one go, yawns with a shiver as he stretches, and shuffles to the edge
 		var feet := sitting_feet()
-		var rise := (1.0 - sit) * 90.0
-		KrokerArt.draw(self, Transform2D(0.0, Vector2(s, s), 0.0, Vector2(feet.x - 100 * s, feet.y + rise - 288 * s)),
+		var shiver := sin(_t * 46.0) * 0.8 * stretch
+		var tall := 1.0 + 0.06 * stretch - 0.05 * boop
+		KrokerArt.draw(self, Transform2D(0.0, Vector2(k, k * tall), 0.0, Vector2(feet.x + shiver - 100 * k, feet.y - 288 * k * tall)),
 			outfit, _t, {"armed": false, "boots": false, "glasses": not glasses_on_stand, "stretch": stretch, "yawn": stretch,
-				"lean": (1.0 - sit) * -0.3 + slide * 0.12, "facing": 1.0,
-				"walk": slide * 6.0, "moving": slide * (1.0 - slide) * 2.0})
+				"lean": slide * (1.0 - slide) * 0.35 + 0.16 * sin(clampf(glasses_fly, 0.0, 1.0) * PI), "facing": gaze, "shadow": false,
+				"walk": slide * 9.0, "moving": slide * (1.0 - slide) * 2.4})
 	elif bed_state == "empty":
 		blanket_top = b.position.y + 170.0
+	blanket_top = lerpf(blanket_top, b.position.y + 170.0, quilt_off)
 
 	# Edredón de estrellas: se ve desde el embozo hasta los pies de la cama
 	# Starry quilt: shown from its folded edge down to the foot of the bed
@@ -470,6 +581,46 @@ func _draw_bed() -> void:
 		draw_texture_rect(DreamBackground.soft_texture(), Rect2(b.position.x + 30, blanket_top + 10 - rise, 140, 150), false, Color(1, 1, 1, 0.12))
 
 
+## Las gafas van de la mesilla a su cara en un arco, dando una vuelta; y la estrella que le despierta
+## The glasses go from the nightstand to his face in an arc, spinning once; and the star that wakes him
+func _draw_wake_up() -> void:
+	if glasses_on_stand and glasses_fly > 0.0:
+		var from := NIGHTSTAND.position + Vector2(30, 64)
+		var to := sitting_head()
+		var p := from.lerp(to, glasses_fly) + Vector2(0, -sin(glasses_fly * PI) * 70.0)
+		draw_set_transform(p, (1.0 - glasses_fly) * -TAU)
+		Sprites.draw(self, "room_glasses", Color.WHITE, -SpriteRects.RECTS["room_glasses"].get_center())
+		draw_set_transform(Vector2.ZERO)
+	if wake_star >= 0.0:
+		for i in range(10, -1, -1):
+			var u := clampf(wake_star - i * 0.022, 0.0, 1.0)
+			var f := 1.0 - i / 11.0
+			DreamBackground.draw_star(self, _star_path(u), 2.0 + 9.0 * f * f, Color(UITheme.GOLD, 0.15 + 0.85 * f * f))
+		var tip := _star_path(clampf(wake_star, 0.0, 1.0))
+		draw_texture_rect(DreamBackground.soft_texture(), Rect2(tip - Vector2(60, 60), Vector2(120, 120)), false, Color("ffe6a0", 0.45))
+
+
+## Entra por la ventana, hace un rizo y baja hasta la nariz / In through the window, a loop, and down to his nose
+func _star_path(u: float) -> Vector2:
+	var p := Vector2(900, 120).bezier_interpolate(Vector2(760, 30), Vector2(470, 60), head_at() + Vector2(0, 4), u)
+	var loop := clampf((u - 0.3) / 0.4, 0.0, 1.0)
+	return p + Vector2(sin(loop * TAU) * 46.0, (cos(loop * TAU) - 1.0) * -34.0)
+
+
+## Centro de la cabeza en el lienzo de Kroker / Centre of the head on Kroker's canvas
+const HEAD_C := Vector2(100, 288.0 - (288.0 - 184.0 + 38.0) + (288.0 - 184.0) * (1.0 - KrokerArt.SQUASH_Y) + KrokerArt.LEG_CUT * KrokerArt.SQUASH_Y)
+
+
+## La cabeza sobre la almohada / The head on the pillow
+func head_at() -> Vector2:
+	return Vector2(BED.get_center().x, BED.position.y + 56.0)
+
+
+## La cabeza cuando está sentado / The head when he's sitting
+func sitting_head() -> Vector2:
+	return sitting_feet() - Vector2(0, (288.0 - HEAD_C.y) * sitting_scale())
+
+
 ## Tamaño de Kroker en el lienzo de la habitación, igual que en la partida.
 ## Kroker's size on the room canvas, matching the one in play.
 static func sitting_scale() -> float:
@@ -480,17 +631,16 @@ static func sitting_scale() -> float:
 ## Where seated Kroker's feet are on the bed (room canvas).
 func sitting_feet() -> Vector2:
 	var b := BED
-	var top := b.position.y + lerpf(92.0, 120.0, sit) + slide * 50.0
-	# Kroker es bajito: los pies quedan más arriba para que asome del edredón
-	# Kroker is short: his feet sit higher so he shows above the quilt
-	return Vector2(lerpf(b.get_center().x, b.end.x - 18.0, slide), top + 48.0)
+	# Tumbado, los pies quedan donde la cabeza cae en la almohada; al sentarse, más abajo
+	# Lying down, the feet end up where the head falls on the pillow; sitting up, further down
+	var lying := head_at().y + (288.0 - HEAD_C.y) * sitting_scale()
+	return Vector2(lerpf(b.get_center().x, b.end.x - 18.0, slide), lerpf(lying, b.position.y + 156.0, sit) + slide * 40.0 - sin(clampf(sit, 0.0, 1.0) * PI) * 12.0)
 
 
 ## Pies al final del deslizamiento: desde aquí salta al suelo.
 ## Feet at the end of the shuffle: he hops down from here.
 func sitting_feet_end() -> Vector2:
-	var b := BED
-	return Vector2(b.end.x - 18.0, b.position.y + 120.0 + 50.0 + 48.0)
+	return Vector2(BED.end.x - 18.0, BED.position.y + 196.0)
 
 
 func _draw_motes() -> void:
@@ -742,19 +892,8 @@ func _draw_holes() -> void:
 func _draw_corruption() -> void:
 	if weird <= 0:
 		return
-	# Todas las grietas de una vez, como segmentos sueltos: con una línea suavizada por grieta eran
-	# cientos de órdenes de dibujo en cada fotograma / All the cracks at once, as loose segments:
-	# one antialiased line per crack meant hundreds of draw calls every frame
-	if _crack_lines.is_empty():
-		for line in _cracks:
-			for j in line.size() - 1:
-				_crack_lines.append(line[j])
-				_crack_lines.append(line[j + 1])
-	if not _crack_lines.is_empty():
-		draw_multiline(_crack_lines, Color(0.03, 0.02, 0.1, 0.85), 3.0)
-		draw_multiline(_crack_lines, Color("8d7ff0", 0.25), 1.0)
 	# Luz que se cuela por las grietas más grandes / Light leaking through the bigger cracks
-	for i in range(0, _cracks.size(), 4):
+	for i in range(0, _cracks.size(), 2):
 		var line: PackedVector2Array = _cracks[i]
 		if line.size() > 3:
 			var mid := line[line.size() / 2]

@@ -194,17 +194,16 @@ func _doc() -> void:
 			_glow(ci, Vector2(0, -39), Vector2(34, 24), Color("ffd27a", 0.25)))
 	# Planta de consulta / Waiting-room plant
 	_place("doc", Vector2(-126, -40), Vector2(6, 3), _plant.bind(Color("5fbf7a")))
-	# Maqueta de un pie en su peana, que gira despacio / Model of a foot on its stand, slowly turning
-	_place("doc", Vector2(-58, 40), Vector2(7, 3), func(ci: CanvasItem) -> void:
-		hub._shadow(ci, Vector2.ZERO, Vector2(8, 2))
-		_box(ci, Rect2(-6, -14, 12, 14), Color("dfe3f0"), Color("ffffff"))
-		var turn := sin(hub._t * 0.8)
-		var w := 8.0 * absf(turn) + 3.0
-		_blob(ci, Vector2(turn * 2.0, -19), Vector2(w, 3.5), Color("f2d2b8"))
-		_blob(ci, Vector2(-turn * 3.0, -24), Vector2(2.5, 5), Color("f2d2b8"))
-		for k in 4:
-			ci.draw_circle(Vector2(turn * (4.0 + k * 1.6), -21.5 - k * 0.3), 1.0, Color("e8b89a"))
-		ci.draw_line(Vector2(-w * 0.6 + turn, -19), Vector2(w * 0.6 + turn, -19), Color("8fc6ff", 0.8), 1.0))
+	# Maqueta anatómica de un pie en su peana, con un brillo que la recorre
+	# Anatomical model of a foot on its plinth, with a gleam running over it
+	_place("doc", Vector2(-58, 40), Vector2(17, 4), func(ci: CanvasItem) -> void:
+		hub._shadow(ci, Vector2.ZERO, Vector2(20, 3))
+		Sprites.draw(ci, "hub_footmodel")
+		var ph := fmod(hub._t, 5.0)
+		if ph < 0.6:
+			var x := roundf(-12.0 + ph / 0.6 * 24.0)
+			ci.draw_rect(Rect2(x, -14, 2, 1), Color(1, 1, 1, 0.8))
+			ci.draw_rect(Rect2(x - 1, -13, 2, 1), Color(1, 1, 1, 0.6)))
 
 
 func _plant(ci: CanvasItem, leaf: Color) -> void:
@@ -252,21 +251,31 @@ func _stolk() -> void:
 			hub._shadow(ci, Vector2(x, 0), Vector2(5, 1.5))
 			_blob(ci, Vector2(x, -4 * s), Vector2(4, 4) * s, Color(["2b2945", "ff6a8a", "8fe0ff"][k]))
 			ci.draw_arc(Vector2(x, -9 * s), 2.5 * s, PI, TAU, 8, INK, 2.0))
-	# Pizarra con las repeticiones: suma una rayita con cada levantada / Board with the reps: adds a tally with each lift
-	_place("stolk", Vector2(18, -50), Vector2(10, 3), func(ci: CanvasItem) -> void:
-		hub._shadow(ci, Vector2.ZERO, Vector2(12, 3))
-		_line(ci, Vector2(-8, 0), Vector2(-4, -36), Color("b48a5c"), 1.5)
-		_line(ci, Vector2(8, 0), Vector2(4, -36), Color("b48a5c"), 1.5)
-		_box(ci, Rect2(-15, -40, 30, 24), Color("f4f6ff"), Color("ffffff"))
-		_text(ci, Vector2(-13, -32), "REPS", Color("e85d75"), 6)
-		var n := 4 + int(t.call() / 2.6) % 12
-		for i in n:
-			var x := -11.0 + (i % 10) * 2.2 + int(i / 5) * 1.5
-			var y := -28.0 + int(i / 10) * 6.0
-			if i % 5 == 4:
-				ci.draw_line(Vector2(x - 9, y + 4), Vector2(x + 1, y), Color("2b2945"), 1.0)
-			else:
-				ci.draw_line(Vector2(x, y), Vector2(x, y + 4), Color("2b2945"), 1.0))
+	# Pizarra del gimnasio: título, una rayita por cada levantada (de cinco en cinco) y su marca
+	# The gym's board: a title, a tally per lift (in fives) and his record
+	_place("stolk", Vector2(18, -50), Vector2(22, 4), func(ci: CanvasItem) -> void:
+		hub._shadow(ci, Vector2.ZERO, Vector2(26, 3))
+		Sprites.draw(ci, "hub_repboard")
+		var red := Color("d8405e")
+		var blue := Color("2f62c8")
+		var ink := Color("2b2945")
+		tiny(ci, Vector2(-15, -50), "REPS", red, 2)
+		# Una mancuerna dibujada a rotulador / A dumbbell drawn in marker
+		ci.draw_rect(Rect2(8, -23, 11, 1), blue)
+		for x in [9, 16]:
+			ci.draw_rect(Rect2(x, -25, 2, 5), blue)
+		ci.draw_rect(Rect2(-19, -37, 37, 1), Color(ink, 0.35))
+		var n := 1 + int(t.call() / 2.6) % 20
+		for g in 4:
+			var o := Vector2(-18 + g * 9, -34)
+			var k := clampi(n - g * 5, 0, 5)
+			for i in mini(k, 4):
+				ci.draw_rect(Rect2(o + Vector2(i * 2, 0), Vector2(1, 6)), ink)
+			if k == 5:
+				for i in 8:
+					ci.draw_rect(Rect2(o + Vector2(i - 0.0, 5 - int(i * 0.75)), Vector2(1, 1)), red)
+		tiny(ci, Vector2(-18, -25), "MAX99", blue)
+		)
 	# Fuente de agua con burbujas que suben / Water cooler with rising bubbles
 	_place("stolk", Vector2(120, -22), Vector2(6, 3), func(ci: CanvasItem) -> void:
 		hub._shadow(ci, Vector2.ZERO, Vector2(7, 2))
@@ -673,3 +682,99 @@ func _charo() -> void:
 		var spin := hub._t * 5.0 * (1.0 if ph < 0.55 else 0.0)
 		ci.draw_line(p + Vector2(0, -3) + Vector2(cos(spin), sin(spin)) * 2.5, p + Vector2(0, -3) - Vector2(cos(spin), sin(spin)) * 2.5, Color("ff8fb1"), 1.0))
 	_place("charo", Vector2(-118, 14), Vector2(6, 3), _plant.bind(Color("e85d75")))
+
+
+# --- Letras diminutas y detalles animados / Tiny letters and animated details --------------------
+
+## Letras de 3 x 5 píxeles, para carteles que se leen a escala 1:1 / 3 x 5 pixel letters, for signs that read at 1:1 scale
+const TINY := {
+	"A": "757755", "B": "656566", "C": "744447", "D": "655556", "E": "746447", "F": "746444", "G": "745557", "H": "557555", "I": "722227",
+	"K": "556655", "L": "444447", "M": "577555", "N": "675555", "O": "755557", "P": "757444", "R": "756655", "S": "743117", "T": "722222",
+	"U": "555557", "V": "555552", "X": "552255", "Y": "557222", "0": "755557", "1": "262227", "2": "717447", "3": "717117", "4": "557111",
+	"5": "747117", "6": "747557", "7": "711222", "8": "757557", "9": "757117", "+": "002720", "-": "000700", ".": "000002", "%": "512445", " ": "000000",
+}
+
+
+static func tiny(ci: CanvasItem, at: Vector2, text: String, col: Color, k := 1, clip := Rect2()) -> void:
+	var x := at.x
+	for ch in text:
+		var g: String = TINY.get(ch, "000000")
+		for r in 6:
+			var bits := int(g[r])
+			for c in 3:
+				if bits & (4 >> c):
+					var px := Rect2(x + c * k, at.y + r * (1 if k == 1 else 1.5), k, 1 if k == 1 else 1.5)
+					if clip.size == Vector2.ZERO or clip.encloses(px):
+						ci.draw_rect(px, col)
+		x += 4 * k
+
+
+## Teletipo luminoso de la cornisa: los valores del plano astral suben y bajan
+## Lit ticker on the cornice: the astral plane's stocks go up and down
+const STOCKS := [["KRKR", 4.2], ["SVNH", 1.8], ["STLK", -3.1], ["SILY", 7.7], ["DOC", 0.4], ["CHEF", -1.2], ["SPRK", 9.9], ["LUNA", 2.5], ["FOOX", -8.0]]
+
+
+static func stock_ticker(ci: CanvasItem, r: Rect2, t: float) -> void:
+	ci.draw_rect(r, Color("0c0a16"))
+	ci.draw_rect(Rect2(r.position.x, r.end.y, r.size.x, 1), Color("c9961e"))
+	var total := 0.0
+	for s: Array in STOCKS:
+		total += (String(s[0]).length() + 7) * 4.0
+	var x := r.position.x - fmod(floorf(t * 16.0), total)
+	for rep in 2:
+		for s: Array in STOCKS:
+			var name_w := (String(s[0]).length() + 1) * 4.0
+			if x < r.end.x and x + name_w + 24.0 > r.position.x:
+				var up: bool = float(s[1]) >= 0.0
+				tiny(ci, Vector2(x, r.position.y + 1), s[0], Color("ffd27a"), 1, r)
+				tiny(ci, Vector2(x + name_w, r.position.y + 1), "%+.1f" % s[1], Color("5ff2a0") if up else Color("ff6a7a"), 1, r)
+			x += name_w + 24.0
+
+
+## La cinta de papel que escupe el teletipo y se amontona en el suelo
+## The paper tape the ticker spits out, piling up on the floor
+static func ticker_tape(ci: CanvasItem, t: float) -> void:
+	var paper := Color("e8e2d0")
+	var pts := PackedVector2Array()
+	for i in 15:
+		var f := i / 14.0
+		pts.append(Vector2(8.0 + sin(f * 9.0 + t * 1.6) * 2.0 * f + f * 5.0, -30.0 + f * 28.0))
+	ci.draw_polyline(pts, Color("1a1024"), 4.0)
+	ci.draw_polyline(pts, paper, 2.0)
+	# Las cifras impresas bajan por la cinta / The printed figures travel down the tape
+	for i in 5:
+		var f := fposmod(t * 0.35 + i / 5.0, 1.0)
+		var p := pts[int(f * 14.0)]
+		ci.draw_rect(Rect2(p.round() - Vector2(0, 0), Vector2(1, 1)), Color("8a5a5a"))
+	for k in 4:
+		ci.draw_arc(Vector2(13 + k * 2.0 - 2.0, -2.0 - k % 2), 3.0, 0.0, TAU, 8, Color("1a1024"), 2.4)
+		ci.draw_arc(Vector2(13 + k * 2.0 - 2.0, -2.0 - k % 2), 3.0, 0.0, TAU, 8, paper, 1.0)
+
+
+## Brillitos que aparecen y se apagan dentro de una zona / Sparkles that come and go inside an area
+static func sparkles(ci: CanvasItem, r: Rect2, t: float, col: Color) -> void:
+	for i in 3:
+		var ph := t * 0.7 + i * 0.37
+		var n := floorf(ph)
+		var k := sin((ph - n) * PI)
+		var p := (r.position + Vector2(fposmod(n * 7.31 + i * 5.1, r.size.x), fposmod(n * 3.77 + i * 8.3, r.size.y))).round()
+		ci.draw_rect(Rect2(p, Vector2(1, 1)), Color(col, k))
+		if k > 0.7:
+			for o: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
+				ci.draw_rect(Rect2(p + o, Vector2(1, 1)), Color(col, k * 0.6))
+
+
+## Cada pocos segundos cae una moneda en la hucha / Every few seconds a coin drops into the piggy bank
+static func piggy_coin(ci: CanvasItem, t: float) -> void:
+	sparkles(ci, Rect2(-10, -36, 18, 10), t, Color("fff6c8"))
+	var ph := fmod(t, 4.0)
+	if ph < 0.7:
+		var y := lerpf(-66.0, -38.0, (ph / 0.7) * (ph / 0.7))
+		var w := 1.0 + 2.0 * absf(cos(t * 12.0))
+		ci.draw_rect(Rect2(-1.0 - w / 2.0 - 1.0, y - 3.0, w + 2.0, 6), Color("1a1024"))
+		ci.draw_rect(Rect2(-1.0 - w / 2.0, y - 2.0, w, 4), Color("f2c94c"))
+	elif ph < 1.1:
+		var k := (ph - 0.7) / 0.4
+		for a in 5:
+			var d := Vector2.from_angle(-PI * (a + 0.5) / 5.0) * (4.0 + k * 9.0)
+			ci.draw_rect(Rect2((Vector2(-1, -38) + d).round(), Vector2(1, 1)), Color("fff0b0", 1.0 - k))

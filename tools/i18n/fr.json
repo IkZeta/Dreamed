@@ -51,7 +51,6 @@
  "NOIR_PAGES_1": "Dans la poche de mon imper, j'avais dix pages froissées. Je les avais toutes lues.",
  "NOIR_PAGES_2": "Maintenant, je savais d'où venait chaque ombre de cette ville. De ma propre maison.",
  "DIARY_ALL_PAGES": "J'ai rassemblé toutes les pages perdues et je les ai recollées dans le journal, dans l'ordre. Maintenant, je sais d'où viennent tous. Ils ne me font plus peur.",
- "MENU_TAGLINE": "Un rêve dans un autre rêve",
  "MENU_ACT_1": "Acte 1 · La chambre",
  "MENU_ACT_2": "Acte 2 · Le salon",
  "MENU_ACT_3": "Acte 3 · L'école",
@@ -1444,5 +1443,19 @@
  "DUO_AD_PINCHE_DESC": "Collier de druide. Le vautour achève ceux qui saignent avec {pct}% de vie en plus, et chaque achèvement a {chance}% de chances de lâcher 1 de Réalité Fragmentée.",
  "DUO_AD_PINCHE_LINE": "« De la forêt à votre TABLE !! » « Avec une touche de sang frais ! »",
  "DUO_AD_PINCHE_TALK": "Mr. Ad : « Nouveau menu SAUVAGE !! Viande de cauchemar chassée maison !! » Le Commis : « Je la fais mariner et le vautour l'achève. » Mr. Ad : « Et Le VaUtOuR eSt PaYé ?? » Le Commis : « En restes. »",
- "SHOP_TIP_THANKS": "« Oh, quelle délicatesse, mon petit ! Je ne l'oublierai pas, tu verras la prochaine fois. »"
+ "SHOP_TIP_THANKS": "« Oh, quelle délicatesse, mon petit ! Je ne l'oublierai pas, tu verras la prochaine fois. »",
+ "ACCESS_SEC_VISION": "Vision",
+ "ACCESS_SEC_SOUND": "Son et vibration",
+ "ACCESS_SEC_PLAY": "Aides de jeu",
+ "ACCESS_CONTRAST": "Contraste élevé (décor assombri, anneaux aux pieds)",
+ "ACCESS_FILTER": "Filtre de couleur",
+ "FILTER_OFF": "Aucun",
+ "FILTER_PROTAN": "Protanopie (rouge)",
+ "FILTER_DEUTAN": "Deutéranopie (vert)",
+ "FILTER_TRITAN": "Tritanopie (bleu)",
+ "ACCESS_MONO": "Son en mono",
+ "ACCESS_SPEED": "Vitesse des rêves",
+ "ACCESS_DAMAGE": "Dégâts subis par Kroker",
+ "ACCESS_MOUSE": "Se déplacer en maintenant le clic",
+ "ACCESS_POPUPS": "Les pubs d'Evil Ad se ferment toutes seules"
 }

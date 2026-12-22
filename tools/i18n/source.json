@@ -207,10 +207,6 @@
 		"es": "He juntado todas las páginas perdidas y las he vuelto a pegar en el diario, en orden. Ahora ya sé de dónde salen todos. Ya no me dan miedo.",
 		"en": "I've gathered all the lost pages and stuck them back in the diary, in order. Now I know where everyone comes from. They don't scare me any more."
 	},
-	"MENU_TAGLINE": {
-		"es": "Un sueño dentro de otro sueño",
-		"en": "A dream within a dream"
-	},
 	"MENU_ACT_1": {
 		"es": "Acto 1 · La habitación",
 		"en": "Act 1 · The bedroom"
@@ -2714,6 +2710,62 @@
 	"ACCESS_COLORBLIND": {
 		"es": "Modo daltónico (avisos amarillos, símbolos en los élites)",
 		"en": "Colourblind mode (yellow warnings, symbols on elites)"
+	},
+	"ACCESS_SEC_VISION": {
+		"es": "Visión",
+		"en": "Vision"
+	},
+	"ACCESS_SEC_SOUND": {
+		"es": "Sonido y vibración",
+		"en": "Sound and rumble"
+	},
+	"ACCESS_SEC_PLAY": {
+		"es": "Ayudas al jugar",
+		"en": "Gameplay aids"
+	},
+	"ACCESS_CONTRAST": {
+		"es": "Alto contraste (escenario apagado, aros a los pies)",
+		"en": "High contrast (dimmed scenery, rings at the feet)"
+	},
+	"ACCESS_FILTER": {
+		"es": "Filtro de color",
+		"en": "Colour filter"
+	},
+	"FILTER_OFF": {
+		"es": "Ninguno",
+		"en": "None"
+	},
+	"FILTER_PROTAN": {
+		"es": "Protanopia (rojo)",
+		"en": "Protanopia (red)"
+	},
+	"FILTER_DEUTAN": {
+		"es": "Deuteranopia (verde)",
+		"en": "Deuteranopia (green)"
+	},
+	"FILTER_TRITAN": {
+		"es": "Tritanopia (azul)",
+		"en": "Tritanopia (blue)"
+	},
+	"ACCESS_MONO": {
+		"es": "Sonido en mono",
+		"en": "Mono sound"
+	},
+	"ACCESS_SPEED": {
+		"es": "Velocidad de los sueños",
+		"en": "Dream speed"
+	},
+	"ACCESS_DAMAGE": {
+		"es": "Daño que recibe Kroker",
+		"en": "Damage Kroker takes"
+	},
+	"ACCESS_MOUSE": {
+		"es": "Moverse manteniendo el clic",
+		"en": "Move by holding the mouse button"
+	},
+	"ACCESS_POPUPS": {
+		"es": "Los anuncios de Evil Ad se cierran solos",
+		"en": "Evil Ad's pop-ups close by themselves"
 	},
 	"ACCESS_FLASHES": {
 		"es": "Reducir destellos y parpadeos",

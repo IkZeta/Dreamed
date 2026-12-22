@@ -960,22 +960,47 @@ func _build_charo() -> void:
 
 func _build_magnus() -> void:
 	var c := _isle_pos("magnus")
-	_piece(c + Vector2(0, -14), "hub_bigchair")
-	_npc_prop("magnus", c + Vector2(0, -8))
-	_blocks.append({"c": c + Vector2(0, 2), "r": Vector2(40, 8)})
+	# La pared del fondo, con el teletipo luminoso corriendo por la cornisa y las luces de la ciudad
+	# The back wall, with the lit ticker running along the cornice and the city lights
+	var wall := c + Vector2(0, -44)
+	_blocks.append({"c": wall + Vector2(0, -4), "r": Vector2(98, 7)})
+	_prop(wall, func(ci: CanvasItem) -> void:
+		Sprites.draw(ci, "hub_mg_wall")
+		HubDecor.stock_ticker(ci, Rect2(-93, -97, 186, 7), _t)
+		# Un avión que cruza el ventanal / A plane crossing the picture window
+		var ph := fmod(_t, 14.0) / 14.0
+		if ph < 0.6:
+			var x := -24.0 + ph / 0.6 * 47.0
+			ci.draw_rect(Rect2(roundf(x), -70, 2, 1), Color("ff6a6a") if fmod(_t, 0.8) < 0.4 else Color("e8f0ff"))
+		_glow_at(ci, Vector2(0, -40), Vector2(90, 90), Color("8fa8ff", 0.12)))
+	# Magnus trae su propia mesa: la de antes le tapaba y se veían dos / Magnus comes with his own desk: the old one covered him and two showed
+	_npc_prop("magnus", c + Vector2(0, -12))
+	_blocks.append({"c": c + Vector2(0, -12), "r": Vector2(24, 7)})
 	for s in _spots:
 		if s["id"] == "magnus":
-			s["pos"] = c + Vector2(0, 22)
-	_prop(c + Vector2(0, 12), func(ci: CanvasItem) -> void:
-		Sprites.draw(ci, "hub_desk")
-		if fmod(_t, 6.0) < 1.2:
-			var j := Vector2(randf_range(-1, 1), 0).round()
-			ci.draw_rect(Rect2(Vector2(18, -29) + j, Vector2(10, 5)), Color("2b2945"))
-			ci.draw_string(UITheme.font("caps"), Vector2(16, -40) + j, "RING!", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("f2c94c")))
-	_piece(c + Vector2(-92, -40), "hub_safe", Vector2(12, 4))
-	_piece(c + Vector2(88, -44), "hub_chart", Vector2(9, 3))
-	_piece(c + Vector2(-124, -6), "hub_plant", Vector2(7, 3))
-	_piece(c + Vector2(124, -6), "hub_plant", Vector2(7, 3))
+			s["pos"] = c + Vector2(0, 6)
+	_piece(c + Vector2(-46, -2), "hub_mg_ticker", Vector2(10, 4))
+	_prop(c + Vector2(-46, -1.5), func(ci: CanvasItem) -> void: HubDecor.ticker_tape(ci, _t))
+	_piece(c + Vector2(46, -4), "hub_mg_globe", Vector2(9, 4))
+	_piece(c + Vector2(-36, 42), "hub_mg_chair", Vector2(16, 5), Vector2(0, -4))
+	_piece(c + Vector2(36, 42), "hub_mg_chair", Vector2(16, 5), Vector2(0, -4))
+	var safe := c + Vector2(-116, -20)
+	_piece(safe, "hub_safe", Vector2(18, 5))
+	_prop(safe + Vector2(0, 0.5), func(ci: CanvasItem) -> void: HubDecor.sparkles(ci, Rect2(-12, -24, 20, 18), _t, Color("fff0b0")))
+	var pig := c + Vector2(112, -18)
+	_piece(pig, "hub_mg_pig", Vector2(13, 4))
+	_prop(pig + Vector2(0, 0.5), func(ci: CanvasItem) -> void: HubDecor.piggy_coin(ci, _t))
+	for side: float in [-1.0, 1.0]:
+		_prop(c + Vector2(side * 84, 8), func(ci: CanvasItem) -> void:
+			_glow_at(ci, Vector2(0, -48), Vector2(70, 60), Color("ffd890", 0.22 + 0.02 * sin(_t * 3.0 + side)))
+			Sprites.draw(ci, "hub_mg_lamp"))
+		_blocks.append({"c": c + Vector2(side * 84, 8), "r": Vector2(6, 3)})
+	_piece(c + Vector2(-134, 6), "hub_plant", Vector2(7, 3))
+	_piece(c + Vector2(136, 6), "hub_plant", Vector2(7, 3))
+
+
+func _glow_at(ci: CanvasItem, at: Vector2, sz: Vector2, col: Color) -> void:
+	ci.draw_texture_rect(DreamBackground.soft_texture(), Rect2(at - sz / 2.0, sz), false, col)
 
 # --- SuperK: en su azotea; de vez en cuando despega, da una vuelta a la isla y aterriza ---
 # --- SuperK: on his rooftop; now and then he takes off, loops round the island and lands ---
@@ -1549,7 +1574,7 @@ func _process(delta: float) -> void:
 	_poof_t = maxf(0.0, _poof_t - delta)
 	var dir := Vector2.ZERO
 	if not frozen:
-		dir = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		dir = Settings.move_vector(screen_of(_pos + Vector2(0, -16)) * 2.0 if Settings.mouse_move else Vector2.INF)
 	var step := dir * SPEED * delta
 	var moved := 0.0
 	if step != Vector2.ZERO:

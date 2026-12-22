@@ -366,14 +366,29 @@ Toda la música está escrita en código y suena con instrumentos sampleados (el
 
 ## Accesibilidad
 
-En *Ajustes → Accesibilidad*:
+En *Ajustes → Accesibilidad*, por apartados:
 
-- **Temblor de pantalla:** su fuerza; a 0 quita también las micro-pausas.
+**Visión**
+
+- **Texto grande.**
+- **Alto contraste:** apaga el escenario y pone un aro claro a los pies de Kroker y uno de aviso a los de cada enemigo.
 - **Modo daltónico:** avisos en amarillo y un símbolo sobre cada élite.
-- **Números de daño.**
-- **Vibración del mando.**
+- **Filtro de color:** corrige toda la pantalla para protanopia, deuteranopia o tritanopia.
 - **Reducir destellos:** fogonazos, glitches y fundidos a blanco suavizados.
-- **Texto grande:** un 25 % más.
+- **Temblor de pantalla:** su fuerza; a 0 quita también las micro-pausas.
+- **Números de daño.**
+
+**Sonido y vibración**
+
+- **Sonido en mono.**
+- **Vibración del mando.**
+
+**Ayudas al jugar**
+
+- **Velocidad de los sueños:** del 50 al 100 %.
+- **Daño que recibe Kroker:** del 25 al 100 %.
+- **Moverse manteniendo el clic:** Kroker va hacia el puntero, para jugar con una mano.
+- **Los anuncios de Evil Ad se cierran solos:** sin tener que pulsar el botón que piden.
 - **Consejos la primera vez:** el Gato Siniestro te explica lo nuevo la primera vez que pasa.
 
 ---

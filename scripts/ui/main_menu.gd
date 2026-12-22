@@ -54,7 +54,7 @@ func _build() -> void:
 	add_child(_ui)
 	_ui.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 
-	# Logo y lema, centrados arriba / Logo and tagline, centred at the top
+	# Logo, centrado arriba / Logo, centred at the top
 	var top := VBoxContainer.new()
 	top.alignment = BoxContainer.ALIGNMENT_BEGIN
 	top.add_theme_constant_override("separation", 0)
@@ -65,10 +65,6 @@ func _build() -> void:
 	var title := DreamTitle.new()
 	title.size_flags_horizontal = SIZE_SHRINK_CENTER
 	top.add_child(title)
-	var tagline := UITheme.label("MENU_TAGLINE", 20, Color(UITheme.ASH, 0.9), "caps")
-	tagline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	top.add_child(tagline)
-	_appear(tagline, 0.9)
 
 	# Panel de abajo / Bottom panel
 	var panel := PanelContainer.new()

@@ -376,43 +376,85 @@ func play_wake_up(depth: int) -> void:
 	var wake := Bedroom.to_world(Bedroom.WAKE_POINT)
 	var start := Bedroom.to_world(Bedroom.START_POINT)
 	var pickup := Bedroom.to_world(Bedroom.PICKUP.get(outfit, Bedroom.START_POINT))
+	var room := run.room
+	var cam := run._camera
+	var cam_pos := cam.position
+	var cam_zoom := cam.zoom
+	# La cámara empieza cerca de la cama y se va abriendo a medida que se levanta
+	# The camera starts close to the bed and opens up as he gets up
+	cam.position = Bedroom.to_world(Bedroom.BED.get_center() + Vector2(330, 40))
+	cam.zoom = cam_zoom * 1.9
 	var tw := run.create_tween()
 	intro_tw = tw
 	_offer_skip()
-	tw.tween_interval(1.5)
-	tw.tween_property(run.room, "stir", 1.0, 0.9)
+	tw.tween_interval(0.7)
+	# Una estrellita entra por la ventana y le toca la nariz / A little star comes in through the window and touches his nose
+	tw.tween_callback(Audio.play.bind("chime", -14.0, 0.0, 1.5))
+	tw.tween_property(room, "wake_star", 1.0, 1.25).from(0.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_callback(func() -> void:
-		run.room.bed_state = "sitting"
+		room.wake_star = -1.0
+		Audio.play("chime", -6.0, 0.0, 1.3)
+		var nose := Bedroom.to_world(room.head_at())
+		run.fx.dissipate(nose, UITheme.GOLD)
+		run.fx.ring(nose, 16.0, UITheme.GOLD, 0.4, 2.0))
+	tw.tween_property(room, "boop", 1.0, 0.08)
+	tw.tween_property(room, "boop", 0.0, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(room, "stir", 1.0, 0.45)
+	# Se incorpora de golpe y mira a los lados, desorientado / He sits bolt upright and looks around, dazed
+	tw.tween_callback(func() -> void:
+		room.bed_state = "sitting"
 		Audio.play("blanket"))
-	tw.tween_property(run.room, "sit", 1.0, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(room, "sit", 1.0, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.22)
+	tw.tween_property(room, "gaze", -1.0, 0.01)
+	tw.tween_interval(0.32)
+	tw.tween_property(room, "gaze", 1.0, 0.01)
+	tw.tween_interval(0.18)
 	tw.tween_callback(Audio.play.bind("yawn"))
-	tw.tween_property(run.room, "stretch", 1.0, 0.5).set_trans(Tween.TRANS_SINE)
-	tw.tween_interval(0.45)
-	tw.tween_property(run.room, "stretch", 0.0, 0.45).set_trans(Tween.TRANS_SINE)
-	tw.tween_interval(0.2)
+	tw.tween_property(room, "stretch", 1.0, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.55)
+	tw.tween_property(room, "stretch", 0.0, 0.25).set_trans(Tween.TRANS_SINE)
+	# Se pone las gafas: vuelan de la mesilla a su cara y brillan / He puts his glasses on: they fly from the nightstand to his face and gleam
+	tw.tween_callback(Audio.play.bind("dash", -16.0, 0.0, 1.5))
+	tw.tween_property(room, "glasses_fly", 1.0, 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_callback(func() -> void:
-		run.room.glasses_on_stand = false
-		Audio.play("chime")
-		run.fx.dissipate(Bedroom.to_world(Bedroom.NIGHTSTAND.position + Vector2(30, 64)), UITheme.GOLD))
-	tw.tween_interval(0.4)
-	# Se desliza hasta el borde de la cama, mirando hacia fuera
-	# Shuffles to the edge of the bed, facing out
+		room.glasses_on_stand = false
+		room.glasses_fly = 0.0
+		Audio.play("chime", -4.0)
+		var face := Bedroom.to_world(room.sitting_head())
+		run.fx.dissipate(face, UITheme.BONE)
+		run.fx.ring(face, 20.0, UITheme.BONE, 0.3, 1.6))
+	tw.tween_property(room, "boop", 1.0, 0.07)
+	tw.tween_property(room, "boop", 0.0, 0.2)
+	tw.tween_interval(0.15)
+	# Aparta el edredón y se desliza hasta el borde; la cámara se abre / Throws the quilt aside and shuffles to the edge; the camera opens up
 	tw.tween_callback(Audio.play.bind("blanket"))
-	tw.tween_property(run.room, "slide", 1.0, 0.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	# Baja de un saltito a la alfombrita / Hops down onto the little rug
-	tw.tween_callback(func() -> void:
-		run.room.bed_state = "empty"
+	tw.tween_property(room, "slide", 1.0, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(room, "quilt_off", 1.0, 0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(cam, "position", cam_pos, 1.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(cam, "zoom", cam_zoom, 1.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	# Baja de un salto a la alfombrita / Hops down onto the little rug
+	tw.parallel().tween_callback(func() -> void:
+		room.bed_state = "empty"
 		run.player.armed = false
 		run.player.set_facing(1.0)
-		run.player.position = Bedroom.to_world(run.room.sitting_feet())
-		run.player.visible = true)
-	tw.tween_method(run._hop_down.bind(Bedroom.to_world(run.room.sitting_feet_end()), wake), 0.0, 1.0, 0.55)
-	tw.tween_callback(func() -> void:
+		run.player.position = Bedroom.to_world(room.sitting_feet_end())
+		run.player.visible = true).set_delay(0.62)
+	tw.parallel().tween_method(run._hop_down.bind(Bedroom.to_world(room.sitting_feet_end()), wake), 0.0, 1.0, 0.45).set_delay(0.64)
+	tw.parallel().tween_callback(func() -> void:
 		run.player.hop = 0.0
 		run.player.land()
 		Audio.play("land")
-		run.fx.ring(wake + Vector2(0, -4), 22.0, UITheme.BONE, 0.4, 2.2))
-	tw.tween_interval(0.35)
+		for side: float in [-14.0, 14.0]:
+			run.fx.dissipate(wake + Vector2(side, -4), UITheme.MIST)
+		run.fx.ring(wake + Vector2(0, -4), 22.0, UITheme.BONE, 0.4, 2.2)).set_delay(1.1)
+	# Ve su arma: ¡ahí está! / He spots his weapon: there it is!
+	if outfit != "finger":
+		tw.tween_callback(func() -> void:
+			run.player.set_facing(1.0 if pickup.x >= wake.x else -1.0)
+			run.fx.text(wake + Vector2(0, -112), "!", UITheme.GOLD, 34)
+			Audio.play("ui_hover", -4.0, 0.0, 1.3))
+		tw.tween_interval(0.3)
 	# La pistola de dedos no hay que ir a buscarla: la "recarga" con la mano y sopla el humo
 	# The finger gun needn't be fetched: he "reloads" it with his hand and blows the smoke away
 	if outfit == "finger":
@@ -440,12 +482,18 @@ func play_wake_up(depth: int) -> void:
 	tw.tween_callback(func() -> void:
 		run.room.weapon_taken = true
 		run.player.armed = true
-		run.player.attack_anim = 1.0
-		run.player.cast_anim = 1.0
+		run.player.pose_stretch = 0.0
 		Audio.play("pickup")
 		run.fx.dissipate(pickup + Vector2(0, -80), UITheme.GOLD)
 		run.fx.ring(pickup + Vector2(0, -80), 30.0, UITheme.GOLD, 0.5, 2.0))
-	tw.tween_interval(0.6)
+	# La levanta un momento, orgulloso, y da un golpe al aire / He holds it up for a moment, proud, and takes a swing
+	tw.tween_property(run.player, "hop", 16.0, 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(run.player, "hop", 0.0, 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func() -> void:
+		run.player.land()
+		run.player.attack_anim = 1.0
+		run.player.cast_anim = 1.0)
+	tw.tween_interval(0.35)
 	tw.tween_property(run.player, "position", start, run._walk_time(pickup, start))
 	tw.tween_callback(func() -> void:
 		run.hud.visible = true

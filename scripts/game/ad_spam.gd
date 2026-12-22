@@ -160,6 +160,9 @@ class AdWindow extends Control:
 
 	func _process(delta: float) -> void:
 		_t += delta
+		# Accesibilidad: se cierra sola al rato / Accessibility: it closes by itself after a moment
+		if Settings.auto_popups and _t > 1.6 and not closing:
+			close(true)
 		_shake = maxf(0.0, _shake - delta)
 		position.x += sin(_t * 60.0) * 6.0 * _shake
 		# Se mueven un poco, para molestar más / They drift a little, to be more annoying

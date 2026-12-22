@@ -86,7 +86,7 @@ func _check_taps() -> void:
 		return
 	if _dash_cd > 0.0 or player.weapon_stunk(self) or player.root_t > 0.0:
 		return
-	var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var dir := Settings.move_vector(player.run.to_screen(player.global_position) if Settings.mouse_move else Vector2.INF)
 	if dir.length() < 0.2:
 		dir = Vector2(player._facing, 0)
 	_start_dash(dir.normalized())

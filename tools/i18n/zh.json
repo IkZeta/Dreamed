@@ -51,7 +51,6 @@
  "NOIR_PAGES_1": "风衣口袋里，我揣着十张皱巴巴的纸。每一张我都读过了。",
  "NOIR_PAGES_2": "现在我知道这座城市里每一道影子是从哪儿来的了。从我自己家里。",
  "DIARY_ALL_PAGES": "我把所有遗失的日记页都找齐了，按顺序重新贴回日记本里。现在我知道他们都是从哪儿来的了。我再也不怕他们了。",
- "MENU_TAGLINE": "梦中之梦",
  "MENU_ACT_1": "第1幕 · 卧室",
  "MENU_ACT_2": "第2幕 · 客厅",
  "MENU_ACT_3": "第3幕 · 学校",
@@ -1444,5 +1443,19 @@
  "DUO_AD_PINCHE_DESC": "德鲁伊项圈。秃鹫能终结生命多{pct}%的流血敌人，每次终结有{chance}%几率掉落1点碎裂现实。",
  "DUO_AD_PINCHE_LINE": "“从森林到你的餐桌！！”“再加一点新鲜的血！”",
  "DUO_AD_PINCHE_TALK": "Mr. Ad：“全新野味菜单！！自家猎来的噩梦肉！！”小帮厨：“我来腌，秃鹫来收尾。”Mr. Ad：“秃·鹫·收·钱·吗？？”小帮厨：“收剩菜。”",
- "SHOP_TIP_THANKS": "“哎哟，真贴心，小家伙！我不会忘的，下次你就知道了。”"
+ "SHOP_TIP_THANKS": "“哎哟，真贴心，小家伙！我不会忘的，下次你就知道了。”",
+ "ACCESS_SEC_VISION": "视觉",
+ "ACCESS_SEC_SOUND": "声音与振动",
+ "ACCESS_SEC_PLAY": "游戏辅助",
+ "ACCESS_CONTRAST": "高对比度（场景变暗，脚下光环）",
+ "ACCESS_FILTER": "色彩滤镜",
+ "FILTER_OFF": "无",
+ "FILTER_PROTAN": "红色盲",
+ "FILTER_DEUTAN": "绿色盲",
+ "FILTER_TRITAN": "蓝色盲",
+ "ACCESS_MONO": "单声道",
+ "ACCESS_SPEED": "梦境速度",
+ "ACCESS_DAMAGE": "Kroker 受到的伤害",
+ "ACCESS_MOUSE": "按住鼠标移动",
+ "ACCESS_POPUPS": "Evil Ad 的弹窗自动关闭"
 }
