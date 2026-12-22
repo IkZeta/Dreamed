@@ -1,16 +1,18 @@
 class_name LonelyEnding
 extends CanvasLayer
-## Final solitario (ninguna amistad al máximo). Un plano cerrado que no se separa de Kroker: se
-## levanta cabizbajo y echa a andar, y ya no para. El mundo se funde a su alrededor —la ducha, el
-## colegio, la pista, su cama, la calle bajo la lluvia, la oficina, su cumpleaños, el parque en otoño
-## y en invierno— y él se funde de una edad a la siguiente sin dejar de andar, siempre solo entre
-## gente que va acompañada. Acaba en su propio velatorio, donde el suelo se termina y no hay nadie.
+## Final solitario (ninguna amistad al máximo). Un primer plano, de medio torso para arriba, que no se
+## separa de Kroker: se levanta cabizbajo y echa a andar, y ya no para. El mundo se funde a su
+## alrededor —la ducha, el colegio, la pista, su cama, la calle bajo la lluvia, la oficina, su
+## cumpleaños, el parque en otoño y en invierno— y él se funde de una edad a la siguiente sin dejar de
+## andar, siempre solo entre gente que va acompañada. Al final solo queda niebla, y de pronto el suelo
+## se acaba. Entonces, por primera vez, la cámara se aleja: era su velatorio, y no ha venido nadie.
 ## Todo es función del tiempo (Stage.t): se puede saltar a cualquier punto.
-## Lonely ending (no friendship at its maximum). A close shot that never leaves Kroker: he gets up
-## downcast and starts walking, and never stops. The world dissolves around him —the shower, school,
-## the track, his bed, the street in the rain, the office, his birthday, the park in autumn and in
-## winter— and he dissolves from one age into the next without breaking step, always alone among
-## people who have company. It ends at his own wake, where the ground runs out and nobody is there.
+## Lonely ending (no friendship at its maximum). A close-up, from mid torso up, that never leaves
+## Kroker: he gets up downcast and starts walking, and never stops. The world dissolves around him
+## —the shower, school, the track, his bed, the street in the rain, the office, his birthday, the park
+## in autumn and in winter— and he dissolves from one age into the next without breaking step, always
+## alone among people who have company. In the end only fog is left, and suddenly the ground runs out.
+## Then, for the first time, the camera pulls away: it was his own wake, and nobody came.
 ## Everything is a function of time (Stage.t): it can jump to any point.
 
 signal finished
@@ -27,6 +29,7 @@ var _closing := false
 
 
 func _ready() -> void:
+	LifeRig.preload_all()
 	layer = 35
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var black := ColorRect.new()
@@ -63,6 +66,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	Audio.stop_loops()
+	LifeRig.free_all()
 
 
 func _process(delta: float) -> void:
@@ -131,16 +135,18 @@ class Stage extends Control:
 	const GY := 304.0          # línea de los pies / the feet line
 	const XF := 2.6            # segundos de cada fundido / seconds each dissolve takes
 	const FALL := 132.5
-	const END := 145.0
+	const REVEAL := 135.2      # la cámara se aleja, con el clímax de la música / the camera pulls away, on the music's climax
+	const Z := 2.5             # lo cerca que va el plano; igual que EndingParts.D, así el dibujo sale nítido / how close the shot is; same as EndingParts.D, so the art stays crisp
+	const END := 155.6
 
 	## Escenas: nombre, cuándo acaba, y en qué momento Kroker está en qué punto del decorado
 	## Scenes: name, when it ends, and at what moment Kroker stands at which point of the set
 	const SCENES := [
 		["s0", 19.0, 8.0, 300.0, Color(0.92, 0.88, 1.0)],
-		["s1", 29.5, 24.5, 640.0, Color(0.9, 1.0, 1.02)],
+		["s1", 29.5, 23.5, 640.0, Color(0.9, 1.0, 1.02)],
 		["s2", 41.0, 29.5, 170.0, Color(1.0, 1.0, 0.96)],
 		["s3", 52.0, 41.0, 260.0, Color(0.98, 0.98, 1.0)],
-		["s4", 66.0, 56.5, 316.0, Color(0.74, 0.74, 0.92)],
+		["s4", 66.0, 56.5, 412.0, Color(0.74, 0.74, 0.92)],
 		["s5", 79.0, 66.0, 120.0, Color(0.74, 0.78, 0.92)],
 		["s6", 90.0, 79.0, 60.0, Color(0.92, 1.0, 1.0)],
 		["s7", 101.5, 95.0, 662.0, Color(1.04, 0.94, 0.84)],
@@ -151,20 +157,23 @@ class Stage extends Control:
 	## Edades: cuándo acaba de fundirse, zancada, paso (px/s), espalda, cabeza caída, qué lleva
 	## Ages: when it finishes dissolving in, stride, pace (px/s), back, drooping head, what he carries
 	const AGES := [
-		{"id": "kidpj", "at": -9.0, "stride": 11.0, "pace": 33.0, "lean": 0.06, "droop": 0.3, "hold": ""},
-		{"id": "kid", "at": 30.6, "stride": 11.5, "pace": 34.0, "lean": 0.08, "droop": 0.3, "hold": "strap"},
-		{"id": "teen", "at": 42.2, "stride": 17.0, "pace": 44.0, "lean": 0.16, "droop": 0.36, "hold": "pocket"},
-		{"id": "suit", "at": 61.4, "stride": 22.0, "pace": 58.0, "lean": 0.08, "droop": 0.34, "hold": "case"},
-		{"id": "forty", "at": 86.0, "stride": 21.0, "pace": 54.0, "lean": 0.12, "droop": 0.38, "hold": "case"},
-		{"id": "mid", "at": 92.0, "stride": 18.0, "pace": 44.0, "lean": 0.15, "droop": 0.38, "hold": ""},
-		{"id": "old", "at": 112.0, "stride": 13.0, "pace": 30.0, "lean": 0.27, "droop": 0.36, "hold": "cane"},
+		{"id": "kidpj", "at": -9.0, "stride": 11.0, "pace": 33.0, "lean": 0.02, "droop": 0.21, "hold": ""},
+		{"id": "kidwet", "at": 20.2, "stride": 11.0, "pace": 33.0, "lean": 0.02, "droop": 0.23, "hold": ""},
+		{"id": "kid", "at": 30.6, "stride": 11.5, "pace": 34.0, "lean": 0.03, "droop": 0.21, "hold": "strap"},
+		{"id": "teen", "at": 42.2, "stride": 17.0, "pace": 44.0, "lean": 0.05, "droop": 0.22, "hold": "pocket"},
+		{"id": "suit", "at": 61.4, "stride": 22.0, "pace": 58.0, "lean": 0.02, "droop": 0.19, "hold": "case"},
+		{"id": "forty", "at": 86.0, "stride": 21.0, "pace": 54.0, "lean": 0.03, "droop": 0.2, "hold": "case"},
+		{"id": "mid", "at": 92.0, "stride": 18.0, "pace": 44.0, "lean": 0.04, "droop": 0.21, "hold": ""},
+		{"id": "old", "at": 112.0, "stride": 13.0, "pace": 30.0, "lean": 0.09, "droop": 0.2, "hold": "cane"},
 	]
-	const HEAD_R := {"kidpj": 36.0, "kid": 36.0, "teen": 32.0, "suit": 28.0, "forty": 28.0, "mid": 27.5, "old": 27.0}
+	const HEAD_R := {"kidpj": 36.0, "kidwet": 36.0, "kid": 36.0, "teen": 32.0, "suit": 28.0, "forty": 28.0, "mid": 27.5, "old": 27.0}
 	## Ratos en que se para: desde, hasta / Moments when he stops: from, to
-	const STOPS := [[-5.0, 8.4], [56.0, 63.6], [94.8, 99.4], [FALL, 999.0]]
+	const STOPS := [[-5.0, 8.4], [20.6, 23.4], [56.0, 63.6], [94.8, 99.4], [FALL, 999.0]]
 	const HZ := 60.0
-	const BED := 134.0         # origen de la cama en el decorado / the bed's origin on the set
-	const TABLE := 776.0
+	const BED := 134.0         # (la de adolescente, 96 más allá, bajo la ventana / the teenager's, 96 further, under the window)
+	const BED2 := 230.0        # origen de la cama en el decorado / the bed's origin on the set
+	const TABLE := 744.0
+	const SHOWER := 640.0
 	const GRAVE := 1560.0
 
 	var t := 0.0
@@ -207,7 +216,7 @@ class Stage extends Control:
 	## mid-dissolve, the parts don't show through one another
 	func _group(paint: Callable) -> CanvasGroup:
 		var g := CanvasGroup.new()
-		g.fit_margin = 40.0
+		g.fit_margin = 60.0
 		add_child(g)
 		g.add_child(Painter.new(paint))
 		return g
@@ -262,18 +271,53 @@ class Stage extends Control:
 		return lerpf(arr[int(f)], arr[int(f) + 1], f - floorf(f))
 
 	func _hx() -> float:
-		return roundf(size.x * 0.45)
+		return _r(size.x * 0.45)
 
 	## Punto del decorado i que cae en el borde izquierdo de la pantalla / Point of set i at the left edge of the screen
 	func _left(i: int) -> float:
 		var s: Array = SCENES[i]
 		var x: float = float(s[3]) + _table(_dist, t) - _table(_dist, float(s[2])) - _hx()
 		if s[0] == "s9":
-			x -= smoothstep(135.5, 143.0, t) * 310.0     # la cámara vuelve por las sillas vacías / the camera drifts back over the empty chairs
+			x -= smoothstep(REVEAL + 7.0, END, t) * 300.0     # la cámara vuelve por las sillas vacías / the camera drifts back over the empty chairs
 		return x
 
+	## Redondeo al píxel de la vista, no al de la escena: de cerca, uno de la escena son varios
+	## Rounds to the view's pixel, not the scene's: up close, one of the scene's is several
+	func _r(v: float) -> float:
+		return roundf(v * Z) / Z
+
+	## La cámara: va pegada a su cuello, sin enseñar nada por debajo de medio torso, y solo se aleja al final
+	## The camera: it sticks to his neck, showing nothing below mid torso, and only pulls away at the end
+	func _camera() -> Transform2D:
+		var o := _pose(0, minf(t, FALL - 0.06))
+		var bones: Array = o["bones"]
+		var neck: Vector2 = o["at"] + LifeRig.neck_rest(o["id"], o)
+		var lie: float = o.get("lie", 0.0)
+		var low := size.y - 28.0
+		var zoom := Z
+		var at := Vector2(size.x * 0.44, low - float(bones[0]) * 0.5 * Z)
+		if t < 9.5:
+			at = at.lerp(Vector2(size.x * 0.52, low - 74.0), lie)
+		elif t > 56.0 and t < 64.5:
+			zoom = lerpf(Z, 1.9, lie)
+			at = at.lerp(Vector2(size.x * 0.46, low - 46.0), lie)
+		at.y += 32.0 * smoothstep(17.6, 20.2, t) * (1.0 - smoothstep(24.6, 27.0, t))     # sube un poco, hacia la ducha / tips up a little, towards the shower
+		if t > REVEAL:
+			var k := smoothstep(0.0, 1.0, clampf((t - REVEAL) / 9.0, 0.0, 1.0))
+			zoom = Z * pow(0.5, k)
+			neck = neck.lerp(Vector2(_hx() + 46.0, 232.0 + _y()), k)
+			at = at.lerp(Vector2(size.x * 0.5, 180.0 + _y()), k)
+		var jolt := t - FALL - 1.35
+		if jolt > 0.0 and jolt < 0.5:
+			at.y += sin(jolt * 60.0) * 5.0 * (1.0 - jolt * 2.0)
+		return Transform2D(0.0, Vector2(zoom, zoom), 0.0, (at - neck * zoom).round())
+
+	## La niebla que esconde dónde está / The fog hiding where he is
+	func _fog() -> float:
+		return 1.0 - smoothstep(REVEAL + 0.2, REVEAL + 5.0, t)
+
 	func fade() -> float:
-		return maxf(1.0 - smoothstep(0.3, 2.6, t), smoothstep(END - 2.4, END - 0.2, t))
+		return maxf(1.0 - smoothstep(0.3, 2.6, t), smoothstep(END - 2.6, END - 0.2, t))
 
 	func advance(delta: float) -> void:
 		t += delta
@@ -293,8 +337,13 @@ class Stage extends Control:
 		# The one underneath leaves once the one on top is in: you never see through him
 		_hero[0].self_modulate.a = 1.0 - smoothstep(0.55, 1.0, float(a[2]))
 		_hero[1].self_modulate.a = smoothstep(0.0, 0.6, float(a[2]))
+		var cam := _camera()
+		# A mitad de camino los píxeles no casan: se suaviza / Halfway through the pixels don't line up: it's smoothed
+		var soft := TEXTURE_FILTER_LINEAR if cam.get_scale().x < Z - 0.01 else TEXTURE_FILTER_NEAREST
 		for arr: Array in [_back, _front, _hero]:
 			for g: CanvasGroup in arr:
+				g.transform = cam
+				g.texture_filter = soft
 				for c in g.get_children():
 					(c as Node2D).queue_redraw()
 
@@ -340,29 +389,30 @@ class Stage extends Control:
 		return size.y - 360.0
 
 	## Capa que se repite, con su profundidad / A repeating layer, with its depth
-	func _layer(ci: CanvasItem, tex_name: String, x: float, depth := 1.0, loop := true) -> void:
+	func _layer(ci: CanvasItem, tex_name: String, x: float, depth := 1.0, loop := true, mod := Color.WHITE) -> void:
 		var tx := LifeRig.tex(tex_name)
-		var w := float(tx.get_width())
-		var at := -roundf(x * depth)
+		var dim := tx.get_size() / EndingParts.D
+		var top: float = EndingParts.AT[tex_name].y / EndingParts.D
+		var at := -_r(x * depth)
 		if loop:
-			at = fposmod(at, w) - w
+			at = fposmod(at, dim.x) - dim.x
 		while at < size.x:
-			if at + w > 0.0:
-				ci.draw_texture(tx, Vector2(at, _y()))
-			at += w
+			if at + dim.x > 0.0:
+				ci.draw_texture_rect(tx, Rect2(at, top + _y(), dim.x, dim.y), false, mod)
+			at += dim.x
 			if not loop:
 				break
 
 	func _prop(ci: CanvasItem, prop: String, x: float, y := GY, mod := Color.WHITE, sc := Vector2.ONE) -> void:
-		ci.draw_set_transform(Vector2(roundf(x), roundf(y + _y())), 0.0, sc)
-		ci.draw_texture(LifeRig.tex(prop), EndingParts.AT.get(prop, Vector2(-104, -12)), mod)
+		ci.draw_set_transform(Vector2(_r(x), _r(y + _y())), 0.0, sc / EndingParts.D)
+		ci.draw_texture(LifeRig.tex(prop), EndingParts.AT[prop], mod)
 		ci.draw_set_transform(Vector2.ZERO)
 
 	func _glow(ci: CanvasItem, x: float, y: float, w: float, h: float, col: Color) -> void:
 		ci.draw_texture_rect(DreamBackground.soft_texture(), Rect2(x - w * 0.5, y - h * 0.5 + _y(), w, h), false, col)
 
 	func _px(ci: CanvasItem, x: float, y: float, w: float, h: float, col: Color) -> void:
-		ci.draw_rect(Rect2(roundf(x), roundf(y + _y()), w, h), col)
+		ci.draw_rect(Rect2(_r(x), _r(y + _y()), w, h), col)
 
 	func _which(q: int) -> int:
 		return mini(_scene_at(t) + q, SCENES.size() - 1)
@@ -376,9 +426,9 @@ class Stage extends Control:
 			"s0":
 				_layer(ci, "s0_mid", x, 1.0, false)
 				_prop(ci, "bed_front", BED - x)
-				for k in 22:      # motas en la luz / motes in the light
+				for k in 40:      # motas en la luz / motes in the light
 					var f := fposmod(t * 0.03 + k * 0.137, 1.0)
-					_px(ci, 380 + (k * 37) % 190 - x + sin(t * 0.6 + k) * 6.0, 80 + f * 200, 1, 1, Color(1, 0.9, 0.75, 0.7 * sin(f * PI)))
+					_px(ci, 380 + (k * 37) % 190 - x + sin(t * 0.6 + k) * 6.0, 80 + f * 200, 0.8, 0.8, Color(1, 0.9, 0.75, 0.7 * sin(f * PI)))
 			"s1":
 				_layer(ci, "s1_mid", x)
 				for k in 3:
@@ -392,12 +442,12 @@ class Stage extends Control:
 			"s4":
 				_window_sky(ci, 300.0 - x)
 				_layer(ci, "s4_mid", x)
-				_prop(ci, "bed_front", BED - x)
+				_prop(ci, "bed_front", BED2 - x)
 				if not _in_bed():
-					_prop(ci, "quilt_teen", BED - x, GY, Color.WHITE, Vector2(0.45, 1.0))
+					_prop(ci, "quilt_teen", BED2 - x, GY, Color.WHITE, Vector2(0.45, 1.0))
 			"s5":
 				_layer(ci, "s5_mid", x)
-				_rain(ci, 60, 0.25, 7.0, 0.7)
+				_rain(ci, 200, 0.25, 7.0, 0.7)
 			"s6":
 				_layer(ci, "s6_mid", x)
 				# Un fluorescente que parpadea / A flickering fluorescent tube
@@ -408,31 +458,29 @@ class Stage extends Control:
 				var cx := TABLE - x
 				_lamp(ci, cx)
 				for c: float in [-52.0, 6.0, 60.0]:
-					_prop(ci, "chair", cx + c, 290)
-				_prop(ci, "table", cx, 300)
+					_prop(ci, "chair", cx + c, 268)
+				_prop(ci, "table", cx, 274)
 				var lit := 1.0 - smoothstep(97.0, 97.15, t)
 				if lit > 0.0:
 					var fl := sin(t * 19.0) + sin(t * 31.0) * 0.5
 					var lean := smoothstep(96.6, 97.0, t) * 4.0
-					_glow(ci, cx, 176, 260, 210, Color(1.0, 0.76, 0.4, (0.34 + 0.02 * fl)))
-					_px(ci, cx - 2 + lean, 167 - fl * 0.6, 4, 8 + fl * 0.6, Color("f09a34"))
-					_px(ci, cx - 1 + lean, 165 - fl * 0.6, 2, 4, Color("f0b850"))
-					_px(ci, cx - 1 + lean * 0.5, 170, 2, 4, Color("fff4c8"))
+					_glow(ci, cx, 150, 260, 210, Color(1.0, 0.76, 0.4, (0.34 + 0.02 * fl)))
+					_px(ci, cx - 2 + lean, 141 - fl * 0.6, 4, 8 + fl * 0.6, Color("f09a34"))
+					_px(ci, cx - 1 + lean, 139 - fl * 0.6, 2, 4, Color("f0b850"))
+					_px(ci, cx - 1 + lean * 0.5, 144, 2, 4, Color("fff4c8"))
 				else:
 					for k in 7:
 						var f := (t - 97.0) * 0.5 - k * 0.09
 						if f > 0.0 and f < 1.0:
-							_px(ci, cx + sin(f * 8.0 + k) * 5.0 * f, 172 - f * 74.0, 2, 3, Color(0.85, 0.87, 0.95, 0.55 * (1.0 - f)))
+							_px(ci, cx + sin(f * 8.0 + k) * 5.0 * f, 146 - f * 74.0, 2, 3, Color(0.85, 0.87, 0.95, 0.55 * (1.0 - f)))
 			"s8a", "s8w":
 				_layer(ci, id + "_far", x, 0.32)
 				_layer(ci, id + "_mid", x)
-				for b: float in [560.0, 990.0]:
-					_prop(ci, "bench", b - x, 294)
-					if id == "s8w":
-						for k in 9:
-							_px(ci, b - x - 50 + k * 11, 214 + (k % 3), 12, 3, Color("f2f5fa"))
-							_px(ci, b - x - 54 + k * 12, 256 + (k % 2), 13, 3, Color("f2f5fa"))
 			"s9":
+				if t < REVEAL:      # todavía no se sabe dónde está / it isn't known yet where he is
+					_layer(ci, "s9_fog", x, 0.5)
+					_mist(ci, x, 0.7, 150.0, 0.16)
+					return
 				_layer(ci, "s9_far", x, 0.3)
 				_layer(ci, "s9_mid", x, 1.0, false)
 				_prop(ci, "headstone", GRAVE - x, 290)
@@ -440,13 +488,13 @@ class Stage extends Control:
 				_prop(ci, "wreath", GRAVE - 92 - x, 296)
 				_prop(ci, "easel", GRAVE + 116 - x, 298)
 				# Su retrato: la única cara conocida / His portrait: the only familiar face
-				ci.draw_set_transform(Vector2(roundf(GRAVE + 111 - x), 234 + _y()), 0.0, Vector2(0.72, 0.72))
+				ci.draw_set_transform(Vector2(_r(GRAVE + 111 - x), 236 + _y()), 0.0, Vector2(0.72, 0.72) / EndingParts.D)
 				ci.draw_texture(LifeRig.tex("head_old"), EndingParts.AT["head_old"])
 				ci.draw_set_transform(Vector2.ZERO)
 				_px(ci, GRAVE + 91 - x, 233, 50, 19, Color("4c4a4c"))
 				_px(ci, GRAVE + 100 - x, 231, 22, 4, Color("7a5048"))
 				_prop(ci, "ribbon", GRAVE + 116 - x, 298)
-				var low := smoothstep(118.0, 143.0, t)
+				var low := smoothstep(118.0, END, t)
 				for c: float in [82.0, 158.0]:
 					_prop(ci, "candle", GRAVE + c - x, 302, Color.WHITE, Vector2(1.0, 1.0 - 0.5 * low))
 					var fy := 302.0 - 26.0 * (1.0 - 0.5 * low)
@@ -456,6 +504,8 @@ class Stage extends Control:
 					_prop(ci, "folding", 1052 + k * 54 - x, 296)
 				_prop(ci, "pit", GRAVE - x, GY)
 				_mist(ci, x, 0.5, 250.0, 0.16)
+				if _fog() > 0.0:
+					_layer(ci, "s9_fog", x, 0.5, true, Color(1, 1, 1, _fog()))
 
 	func _lamp(ci: CanvasItem, cx: float) -> void:
 		var dim := 1.0 - 0.8 * smoothstep(97.1, 98.2, t)
@@ -494,34 +544,34 @@ class Stage extends Control:
 		return t > 57.6 and t < 62.7
 
 	func _shower(ci: CanvasItem, x: float, behind: bool) -> void:
-		for s in 2:
-			var sx := 620.0 + s * 100.0 - x
-			for k in 34:
-				if (k % 2 == 0) != behind:
-					continue
-				var f := fposmod(t * 2.3 + k * 0.618, 1.0)
-				var spread := ((k * 7) % 17 - 8) * (0.7 + f * 0.8)
-				var bottom := 214.0
-				# El agua se corta en su cabeza y resbala / The water breaks on his head and runs off
-				if absf(sx + spread - _hx()) < 32.0 and not behind:
-					bottom = 60.0
-				if f * 214.0 < bottom:
-					_px(ci, sx + spread, 88 + f * 214.0, 1, 10, Color(0.82, 0.92, 0.97, 0.55))
-				if f > 0.9 and bottom > 100.0:
-					_px(ci, sx + spread - 3, 302 - (f - 0.9) * 50.0, 1, 1, Color(0.9, 0.97, 1.0, 0.8))
-					_px(ci, sx + spread + 3, 303 - (f - 0.9) * 30.0, 1, 1, Color(0.9, 0.97, 1.0, 0.8))
-			if not behind and absf(sx - _hx()) < 34.0:
-				for k in 14:
-					var f := fposmod(t * 2.6 + k * 0.21, 1.0)
-					var a := -PI * (0.12 + 0.76 * fposmod(k * 0.37, 1.0))
-					_px(ci, _hx() + 6 + cos(a) * f * 38.0, 122 + sin(a) * f * 16.0 + f * f * 46.0, 2, 2, Color(0.88, 0.96, 1.0, 0.75 * (1.0 - f)))
+		var on := smoothstep(20.0, 20.6, t) * (1.0 - smoothstep(23.3, 23.9, t))
+		if on <= 0.0:
+			return
+		var sx := SHOWER + 1.0 - x
+		for k in 56:
+			if (k % 2 == 0) != behind:
+				continue
+			var f := fposmod(t * 2.7 + k * 0.618, 1.0)
+			var spread := ((k * 7) % 27 - 13) * (0.9 + f * 1.1)
+			# El agua se corta en su cabeza / The water breaks on his head
+			if behind or absf(spread) > 27.0 or f * 110.0 < 22.0 + absf(spread) * 0.5:
+				_px(ci, sx + spread, 106 + f * 110.0, 1.2, 9, Color(0.86, 0.95, 1.0, 0.6 * on))
+		if behind:
+			return
+		for k in 22:      # salpica / it splashes
+			var f := fposmod(t * 2.6 + k * 0.21, 1.0)
+			var a := -PI * (0.08 + 0.84 * fposmod(k * 0.37, 1.0))
+			_px(ci, _hx() + 6 + cos(a) * (24.0 + f * 22.0), 142 + sin(a) * (16.0 + f * 14.0) + f * f * 40.0, 1.2, 1.2, Color(0.9, 0.97, 1.0, 0.8 * (1.0 - f) * on))
+		for k in 7:       # y le resbala por la cara / and runs down his face
+			var f := fposmod(t * 0.9 + k * 0.29, 1.0)
+			_px(ci, _hx() - 16 + k * 8.0 + sin(f * 5.0 + k) * 1.5, 150 + f * 46.0, 0.8, 4, Color(0.9, 0.97, 1.0, 0.65 * on))
 
 	func _rain(ci: CanvasItem, n: int, slant: float, len_px: float, speed: float) -> void:
 		for k in n:
 			var f := fposmod(t * speed * (1.0 + (k % 5) * 0.08) + k * 0.618, 1.0)
 			var px := fposmod(k * 73.3 - f * 360.0 * slant - _table(_dist, t) * 0.9, size.x + 60.0) - 30.0
 			var a := Vector2(px, f * 400.0 - 40.0 + _y())
-			ci.draw_line(a, a + Vector2(-slant * len_px * 1.4, len_px * 1.6), Color(0.75, 0.82, 0.93, 0.36), 1.0)
+			ci.draw_line(a, a + Vector2(-slant * len_px * 1.4, len_px * 1.6), Color(0.75, 0.82, 0.93, 0.34), 0.8)
 
 	func _splashes(ci: CanvasItem) -> void:
 		for k in 34:
@@ -545,7 +595,7 @@ class Stage extends Control:
 		o["head"] = "head_crowd%d" % head
 		o["t"] = t + x * 0.01 + head
 		o["droop"] = o.get("droop", 0.02)
-		LifeRig.draw(ci, who, Vector2(roundf(x), float(o.get("y", GY - 6.0)) + _y()), o)
+		LifeRig.draw(ci, who, Vector2(_r(x), float(o.get("y", GY - 6.0)) + _y()), o)
 
 	## Gente que anda: "v" es su velocidad en el mundo (negativa, hacia la izquierda)
 	## Walking people: "v" is their speed in the world (negative, towards the left)
@@ -582,22 +632,21 @@ class Stage extends Control:
 					_person(ci, "forty", g[2], float(g[0]) + 66.0 - x, {"mv": 0.0, "face": -1.0, "hold": "phone", "y": 292.0, "size": 0.94})
 				_walker(ci, i, "suit", 2, 640, 80.0, -56.0, {"hold": "case", "y": 298.0})
 			"s8a":
-				_sitters(ci, 560.0 - x, 0, 2)
-				_sitters(ci, 990.0 - x, 1, 2)
+				_couple(ci, 380.0 - x, 1, 2)
 				# Una familia que viene de frente / A family coming the other way
 				_walker(ci, i, "suit", 0, 520, 102.0, -30.0, {"stride": 19.0, "y": 296.0})
 				_walker(ci, i, "kid", 1, 572, 102.0, -30.0, {"stride": 11.0, "y": 298.0, "size": 0.72, "droop": -0.2})
 				_walker(ci, i, "forty", 2, 622, 102.0, -30.0, {"stride": 19.0, "y": 296.0, "size": 0.95})
 			"s8w":
-				_sitters(ci, 560.0 - x, 0, 2)
-				_sitters(ci, 990.0 - x, 1, 2)
+				_couple(ci, 700.0 - x, 0, 2)
 				# Una pareja de ancianos, del brazo / An old couple, arm in arm
 				_walker(ci, i, "old", 0, 900, 112.0, -18.0, {"stride": 13.0, "lean": 0.16, "y": 297.0})
 				_walker(ci, i, "old", 2, 930, 112.0, -18.0, {"stride": 13.0, "lean": 0.16, "y": 297.0, "size": 0.94})
 
-	func _sitters(ci: CanvasItem, x: float, a: int, b: int) -> void:
-		_person(ci, "suit", a, x - 43.0, {"mv": 0.0, "sit": 1.0, "seat": 52.0, "y": 296.0, "droop": -0.3, "size": 0.8})
-		_person(ci, "suit", b, x + 43.0, {"mv": 0.0, "sit": 1.0, "seat": 52.0, "face": -1.0, "y": 296.0, "droop": -0.24, "size": 0.77})
+	## Una pareja parada, muy juntos / A couple standing still, very close
+	func _couple(ci: CanvasItem, x: float, a: int, b: int) -> void:
+		_person(ci, "suit", a, x - 25.0, {"mv": 0.0, "hold": "talk", "y": 298.0, "droop": 0.1, "size": 1.0})
+		_person(ci, "suit", b, x + 25.0, {"mv": 0.0, "hold": "phone", "face": -1.0, "y": 298.0, "droop": -0.08, "size": 0.93})
 
 	## Muy cerca de la cámara, sombras que cruzan / Right by the camera, shadows crossing
 	func _paint_near(ci: CanvasItem, q: int) -> void:
@@ -618,12 +667,13 @@ class Stage extends Control:
 		var x := _left(i)
 		match String(SCENES[i][0]):
 			"s0":
-				_prop(ci, "quilt_kid", BED - x, GY, Color.WHITE, Vector2(lerpf(1.0, 0.45, smoothstep(4.8, 6.0, t)), 1.0))
+				_prop(ci, "quilt_kid", BED - x, GY - 9.0 * (1.0 - smoothstep(4.8, 6.0, t)), Color.WHITE, Vector2(lerpf(1.0, 0.45, smoothstep(4.8, 6.0, t)), 1.0))
 			"s1":
 				_shower(ci, x, false)
+				_prop(ci, "shower_wall", SHOWER - x, 205)
 				for k in 9:
 					var f := fposmod(t * 0.11 + k * 0.111, 1.0)
-					_glow(ci, 560 + (k * 67) % 260 - x + sin(t * 0.5 + k) * 20.0, 310 - f * 260.0, 190 + f * 130.0, 130 + f * 60.0, Color(0.9, 0.96, 0.98, 0.24 * sin(f * PI)))
+					_glow(ci, 560 + (k * 67) % 260 - x + sin(t * 0.5 + k) * 20.0, 310 - f * 260.0, 190 + f * 130.0, 130 + f * 60.0, Color(0.9, 0.96, 0.98, 0.2 * sin(f * PI)))
 			"s2":
 				# Una bola de papel, por la espalda / A paper ball, from behind
 				var b := (t - 35.0) / 0.9
@@ -640,7 +690,7 @@ class Stage extends Control:
 			"s4":
 				if _in_bed():
 					var o := smoothstep(57.8, 58.8, t) * (1.0 - smoothstep(61.7, 62.6, t))
-					_prop(ci, "quilt_teen", BED - x, GY, Color.WHITE, Vector2(lerpf(0.45, 1.0, o), 1.0))
+					_prop(ci, "quilt_teen", BED2 - x, GY - 9.0 * o, Color.WHITE, Vector2(lerpf(0.45, 1.0, o), 1.0))
 				var n := 0.42 * (1.0 - _daylight())
 				ci.draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.05, 0.16, n))
 				if _daylight() > 0.4:     # la luz de la ventana barre el cuarto / the window's light sweeps the room
@@ -650,7 +700,7 @@ class Stage extends Control:
 					ci.draw_polygon(PackedVector2Array([Vector2(sx - 66, 50 + _y()), Vector2(sx + 66, 50 + _y()), Vector2(sx + 60 + dx, 350 + _y()), Vector2(sx - 110 + dx, 350 + _y())]), PackedColorArray([Color(1, 0.86, 0.66, al), Color(1, 0.86, 0.66, al), Color(1, 0.86, 0.66, 0), Color(1, 0.86, 0.66, 0)]))
 			"s5":
 				_splashes(ci)
-				_rain(ci, 90, 0.3, 13.0, 1.25)
+				_rain(ci, 260, 0.3, 11.0, 1.25)
 			"s6":
 				# Las hojas del calendario vuelan / The calendar's pages fly away
 				for k in 9:
@@ -669,7 +719,7 @@ class Stage extends Control:
 				ci.draw_rect(Rect2(Vector2.ZERO, size), Color(0.03, 0.04, 0.12, dk))
 				_glow(ci, 480 - x, 120, 260, 260, Color(0.6, 0.7, 1.0, 0.24 * dk * 2.0))
 			"s8a":
-				for k in 26:
+				for k in 90:
 					var f := fposmod(t * (0.1 + 0.02 * (k % 4)) + k * 0.093, 1.0)
 					var p := Vector2(fposmod(k * 61.0 - x * 0.9 - f * 70.0 + sin(f * 9.0 + k) * 26.0, size.x + 40) - 20, -10 + f * 340)
 					var c: Color = [Color("d88838"), Color("a8442c"), Color("e0a040")][k % 3]
@@ -677,31 +727,29 @@ class Stage extends Control:
 					_px(ci, p.x, p.y, wd, 3, c)
 					_px(ci, p.x + 1, p.y + 3, maxf(1.0, wd - 2.0), 1, c.darkened(0.3))
 			"s8w":
-				for k in 90:
+				for k in 260:
 					var near := k % 5 == 0
 					var f := fposmod(t * (0.17 if near else 0.1) + k * 0.618, 1.0)
 					var p := Vector2(fposmod(k * 47.0 - x * (1.2 if near else 0.7) + sin(f * 7.0 + k) * 16.0, size.x + 20) - 10, -10 + f * 360)
-					var s := 3.0 if near else 1.0 + k % 2
+					var s := 2.0 if near else 0.8 + 0.4 * (k % 2)
 					_px(ci, p.x, p.y, s, s, Color(1, 1, 1, 0.9 if near else 0.7))
 			"s9":
-				ci.draw_texture(LifeRig.tex("pit_front"), Vector2(roundf(GRAVE - 104 - x), GY - 12 + _y()))
-				if t > FALL + 0.9:       # su bastón, en el borde / his cane, on the edge
-					var c := Vector2(roundf(GRAVE - 118 - x), GY + 2 + _y())
+				_rain(ci, 300, 0.12, 12.0, 1.15)
+				if t < REVEAL:
+					_mist(ci, x, 1.1, 190.0, 0.13)
+					return
+				ci.draw_texture_rect(LifeRig.tex("pit_front"), Rect2(_r(GRAVE - 104 - x), GY - 12 + _y(), 208, 72), false, Color(1, 1, 1, 1.0 - _fog()))
+				if _fog() < 0.5:         # su bastón, en el borde / his cane, on the edge
+					var c := Vector2(_r(GRAVE - 118 - x), GY + 2 + _y())
 					ci.draw_line(c + Vector2(-46, 4), c + Vector2(24, 0), Color("15121c"), 5.0)
 					ci.draw_line(c + Vector2(-46, 4), c + Vector2(24, 0), Color("7a5a3e"), 3.0)
 					ci.draw_line(c + Vector2(-46, 4), c + Vector2(-44, -6), Color("15121c"), 5.0)
 					ci.draw_line(c + Vector2(-46, 4), c + Vector2(-44, -5), Color("7a5a3e"), 3.0)
-				var pf := (t - FALL - 1.35) / 0.9
-				if pf > 0.0 and pf < 1.0:
-					for k in 24:
-						var a := -PI * (0.08 + 0.84 * fposmod(k * 0.377, 1.0))
-						_px(ci, GRAVE - x + cos(a) * 80.0 * pf, 300 + sin(a) * (20.0 + (k * 7) % 34) * sin(pf * PI * 0.8), 3, 3, Color(0.42, 0.35, 0.28, 1.0 - pf))
 				for k in 8:
-					_prop(ci, "folding", 1028 + k * 54 - x, 326, Color(0.86, 0.86, 0.9))
+					_prop(ci, "folding", 1028 + k * 54 - x, 326, Color(0.86, 0.86, 0.9, 1.0 - _fog()))
 				_splashes(ci)
-				_rain(ci, 80, 0.12, 12.0, 1.15)
 				_mist(ci, x, 1.1, 316.0, 0.12)
-				_layer(ci, "near_trees", x, 1.5)
+				_layer(ci, "near_trees", x, 1.5, true, Color(1, 1, 1, 1.0 - _fog()))
 
 	# --- Kroker ---------------------------------------------------------------------------
 
@@ -713,73 +761,72 @@ class Stage extends Control:
 			out.append(lerpf(p[i], n[i], a[2]))
 		return out
 
-	## Las dos edades comparten esqueleto mientras se funden: crece de una a otra sin perder el paso
-	## Both ages share a skeleton while they dissolve: he grows from one into the other without breaking step
-	func _paint_hero(ci: CanvasItem, q: int) -> void:
-		var a := _age_at(t)
+	## Cómo está en el momento "at" la edad q del fundido (0, la que se va; 1, la que llega). Las dos
+	## comparten esqueleto mientras se funden: crece de una a otra sin perder el paso
+	## How age q of the dissolve (0, the leaving one; 1, the arriving one) stands at moment "now". Both
+	## share a skeleton while they dissolve: he grows from one into the other without breaking step
+	func _pose(q: int, now: float) -> Dictionary:
+		var a := _age_at(now)
 		var age: Dictionary = AGES[a[q]]
 		var id: String = age["id"]
 		var bones := _bones(a)
 		var r := lerpf(HEAD_R[AGES[a[0]]["id"]], HEAD_R[AGES[a[1]]["id"]], a[2])
+		var at := Vector2(_hx(), GY + _y())
+		var o := {"id": id, "bones": bones, "hscale": r / float(HEAD_R[id]), "phase": _table(_phase, now), "mv": _go(now), "stride": _mix(now, "stride"),
+			"lift": 6.0, "lean": _mix(now, "lean"), "droop": _mix(now, "droop"), "hold": age["hold"], "t": now}
+		var shut := fposmod(now, 4.3) < 0.16 or fposmod(now, 11.0) < 0.5
+		var sit := 0.0
+		var lie := 0.0
+		if now < 9.5:
+			# Despierta, se queda un rato mirando al suelo y se levanta / He wakes, stares at the floor for a while and gets up
+			lie = 1.0 - smoothstep(2.6, 4.4, now)
+			sit = smoothstep(2.6, 4.4, now) * (1.0 - smoothstep(7.2, 8.4, now))
+			at.x -= (300.0 - (104.0 + r + float(bones[0]))) * (1.0 - smoothstep(4.8, 6.4, now))
+			shut = now < 3.2 or (now > 6.4 and now < 6.7)
+		elif now > 56.0 and now < 64.5:
+			# Se sienta, se tumba, pasan los años y se levanta siendo otro / He sits, lies down, years go by and he gets up as someone else
+			lie = smoothstep(57.7, 58.9, now) * (1.0 - smoothstep(61.6, 62.7, now))
+			sit = maxf(smoothstep(56.4, 57.4, now) * (1.0 - smoothstep(62.9, 63.9, now)) - lie, 0.0)
+			at.x += lerpf(-10.0 * smoothstep(56.4, 57.4, now) * (1.0 - smoothstep(62.9, 63.9, now)), 104.0 + r + float(bones[0]) - 316.0, lie)
+			shut = now > 58.4 and now < 61.9
+			if lie > 0.02 or sit > 0.5:
+				o["hold"] = ""
+		elif now > 94.0 and now < 100.0:
+			# Se inclina a soplar la vela / He leans in to blow out the candle
+			var b := smoothstep(96.0, 96.8, now) * (1.0 - smoothstep(97.3, 98.4, now))
+			o["lean"] += 0.16 * b
+			o["droop"] -= 0.12 * b
+			shut = (now > 95.3 and now < 96.0) or (now > 98.2 and now < 99.0)
+		elif now > 34.8 and now < 37.0:
+			o["droop"] += 0.2 * smoothstep(35.88, 35.95, now) * (1.0 - smoothstep(35.95, 36.8, now))
+		if sit > 0.0 or lie > 0.0:
+			o["sit"] = sit
+			o["lie"] = lie
+			o["seat"] = lerpf(maxf(58.0, float(bones[4]) + 9.0), 70.0, lie)
+		if now > FALL - 0.05:
+			# Pisa donde ya no hay suelo, y desaparece del plano / He steps where there's no ground left, and drops out of the shot
+			var f := now - FALL
+			var trip := smoothstep(0.0, 0.5, f)
+			var drop := maxf(0.0, f - 0.45)
+			at += Vector2(10.0 * trip, 5.0 * trip + 520.0 * drop * drop)
+			o["tilt"] = 0.07 * trip + 0.22 * smoothstep(0.4, 1.0, f)
+			o["flail"] = smoothstep(0.12, 0.5, f)
+			o["mv"] = 1.0 - trip * 0.4
+			o["phase"] = _table(_phase, now) + 0.3 * trip
+			o["droop"] = lerpf(o["droop"], -0.12, trip)
+			shut = false
+		# En la cama va sin gafas y en la ducha también / In bed he wears no glasses, nor in the shower
+		o["eyes"] = "" if id == "kidwet" or not shut else ("_sleep" if lie > 0.6 and EndingParts.AT.has("head_%s_sleep" % id) else "_blink")
+		o["at"] = at
+		return o
+
+	func _paint_hero(ci: CanvasItem, q: int) -> void:
 		var i := _scene_at(t)
 		var tint: Color = (SCENES[i][4] as Color).lerp(SCENES[mini(i + 1, SCENES.size() - 1)][4], _scene_k(i))
 		if t > 90.0 and t < 103.0:
 			tint = tint.lerp(Color(0.55, 0.58, 0.78), smoothstep(97.0, 97.8, t) * (1.0 - smoothstep(100.4, 102.6, t)))
 		if t > 53.0 and t < 66.0:
 			tint = tint.lerp(Color(1.02, 0.94, 0.9), _daylight() * 0.8 * smoothstep(58.4, 59.0, t) * (1.0 - smoothstep(64.0, 66.0, t)))
-		var at := Vector2(_hx(), GY + _y())
-		var o := {"bones": bones, "hscale": r / float(HEAD_R[id]), "phase": _table(_phase, t), "mv": _go(t), "stride": _mix(t, "stride"),
-			"lift": 6.0, "lean": _mix(t, "lean"), "droop": _mix(t, "droop"), "hold": age["hold"], "tint": tint, "t": t,
-			"blink": fposmod(t, 4.3) < 0.16 or fposmod(t, 11.0) < 0.5}
-		var sit := 0.0
-		var lie := 0.0
-		var ox := 0.0
-		if t < 9.5:
-			# Despierta, se queda un rato mirando al suelo y se levanta / He wakes, stares at the floor for a while and gets up
-			lie = 1.0 - smoothstep(2.6, 4.2, t)
-			sit = smoothstep(2.6, 4.2, t) * (1.0 - smoothstep(7.4, 8.4, t))
-			ox = -(300.0 - (104.0 + r + float(bones[0]))) * (1.0 - smoothstep(4.8, 6.0, t))
-			o["blink"] = t < 2.0 or (t > 6.4 and t < 6.7)
-		elif t > 56.0 and t < 64.5:
-			# Se sienta, se tumba, pasan los años y se levanta siendo otro / He sits, lies down, years go by and he gets up as someone else
-			lie = smoothstep(57.9, 58.9, t) * (1.0 - smoothstep(61.6, 62.5, t))
-			sit = maxf(smoothstep(56.6, 57.4, t) * (1.0 - smoothstep(63.0, 63.8, t)) - lie, 0.0)
-			var bx := 104.0 + r + float(bones[0])
-			ox = lerpf(-10.0 * smoothstep(56.6, 57.4, t) * (1.0 - smoothstep(63.0, 63.8, t)), bx - 316.0, lie)
-			o["blink"] = t > 58.6 and t < 61.9
-			if lie > 0.02 or sit > 0.5:
-				o["hold"] = ""
-		elif t > 94.0 and t < 100.0:
-			# Se inclina a soplar la vela / He leans in to blow out the candle
-			var b := smoothstep(96.0, 96.8, t) * (1.0 - smoothstep(97.3, 98.4, t))
-			o["lean"] += 0.3 * b
-			o["droop"] -= 0.22 * b
-			o["blink"] = (t > 95.3 and t < 96.0) or (t > 98.2 and t < 99.0)
-		elif t > 34.8 and t < 37.0:
-			o["droop"] += 0.22 * smoothstep(35.88, 35.95, t) * (1.0 - smoothstep(35.95, 36.8, t))
-		if sit > 0.0 or lie > 0.0:
-			o["sit"] = sit
-			o["lie"] = lie
-			o["seat"] = lerpf(maxf(58.0, float(bones[4]) + 9.0), 70.0, lie)
-			o["droop"] = float(o["droop"]) + 0.12 * sit
-		at.x += ox
-		if t > FALL - 0.05:
-			# Pisa donde ya no hay suelo / He steps where there's no ground left
-			var f := t - FALL
-			var trip := smoothstep(0.0, 0.5, f)
-			var drop := maxf(0.0, f - 0.42)
-			var tilt := 0.28 * trip + 0.75 * smoothstep(0.35, 1.1, f)
-			# Gira sobre su centro, no sobre los pies: cae dentro de la fosa / He turns around his middle, not his feet: he falls inside the grave
-			at += Vector2(86.0 * smoothstep(0.0, 0.8, f) - sin(tilt) * 96.0 * smoothstep(0.3, 0.9, f), 480.0 * drop * drop)
-			o["tilt"] = tilt
-			o["flail"] = smoothstep(0.12, 0.5, f)
-			o["mv"] = 1.0 - trip * 0.4
-			o["phase"] = _table(_phase, t) + 0.3 * trip
-			o["droop"] = 0.1
-		if lie < 0.1 and sit < 0.5 and t < FALL + 0.4:
-			var sh := PackedVector2Array()
-			for k in 18:
-				sh.append(Vector2(at.x + 3.0, GY + 1.0 + _y()) + Vector2.from_angle(TAU * k / 18.0) * Vector2(34, 5))
-			if q == 0:
-				ci.draw_colored_polygon(sh, Color(0.03, 0.02, 0.06, 0.45))
-		LifeRig.draw(ci, id, at, o)
+		var o := _pose(q, t)
+		o["tint"] = tint
+		LifeRig.draw(ci, o["id"], o["at"], o)

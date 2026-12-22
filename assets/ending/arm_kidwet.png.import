@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://by28qux81oqa1"
-path="res://.godot/imported/bench.png-faafe42af624ae7e884a792ea3c7b9ee.ctex"
+uid="uid://dp8wgk8guumb7"
+path="res://.godot/imported/arm_kidwet.png-4f3b16bc86ae5a7097bfcd1ce66c52ac.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ending/bench.png"
-dest_files=["res://.godot/imported/bench.png-faafe42af624ae7e884a792ea3c7b9ee.ctex"]
+source_file="res://assets/ending/arm_kidwet.png"
+dest_files=["res://.godot/imported/arm_kidwet.png-4f3b16bc86ae5a7097bfcd1ce66c52ac.ctex"]
 
 [params]
 

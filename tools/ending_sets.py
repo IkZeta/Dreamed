@@ -1,9 +1,13 @@
 """Decorados del final solitario, en capas. Los llama tools/ending_art.py.
 Sets for the lonely ending, in layers. Called by tools/ending_art.py.
 
-Suelo en y = 286, pies en y = 304. Cada escena tiene un fondo lejano (_far), el decorado por el que
+Suelo en y = 286, pies en y = 304; el plano solo enseña de medio torso para arriba, así que las capas
+se recortan entre y = 20 e y = 270 (menos el cementerio, que acaba en plano general).
+ Cada escena tiene un fondo lejano (_far), el decorado por el que
 anda (_mid) y a veces un primer término (_near). Las piezas sueltas van con su origen en el suelo.
-Floor at y = 286, feet at y = 304. Each scene has a distant backdrop (_far), the set he walks through
+Floor at y = 286, feet at y = 304; the shot only shows from mid torso up, so the layers are cropped
+between y = 20 and y = 270 (except the cemetery, which ends in a wide shot).
+ Each scene has a distant backdrop (_far), the set he walks through
 (_mid) and sometimes a foreground (_near). Loose props have their origin on the ground.
 """
 import math
@@ -202,9 +206,10 @@ def build(A):
     b += "".join(S("M%d,34 a5,5 0 1 0 0.1,0" % x, "#8a96a0", 1.6) for x in range(462, 560, 14))
     cd = "M452,40 H556 Q548,160 560,292 H452 Z"
     b += V(cd, "#8aa8b8", 5, 2, 0.28, 0.2, "".join(S("M%d,40 Q%d,160 %d,292" % (x, x - 5, x + 3), "#66869a", 3) + S("M%d,40 Q%d,160 %d,292" % (x + 5, x, x + 8), "#b4ccd8", 1.4) for x in range(464, 560, 16)) + "".join(E(x, y, 4, 4, "#c8dce4", 0.7) for x in range(470, 560, 22) for y in range(60 + x % 3 * 12, 290, 40))) + S(cd, INK, 1.2)
-    for x in (600, 700):
+    b += "<g transform='translate(0 20)'>"
+    for x in (624,):
         b += S("M%d,70 h-20 v14" % (x + 40), "#7a8690", 5) + S("M%d,69 h-20" % (x + 40), "#dce8ec", 1) + V("M%d,84 h36 l-6,-8 h-24 Z" % (x + 2), "#a8b4bc", 2, 1) + S("M%d,120 V74" % (x + 40), "#7a8690", 3) + E(x + 40, 126, 7, 7, "#a85a50") + E(x + 40, 126, 3, 3, "#e8d8d0")
-    b += B(828, 90, 8, 60, "#8a7a6a") + V("M812,96 h42 v92 q-21,6 -42,0 Z", "#a8606a", 4, 2, 0.3, 0.2, F(812, 168, 60, 4, "#d8a8a8") + F(812, 176, 60, 2, "#d8a8a8")) + S("M812,96 h42 v92 q-21,6 -42,0 Z", INK, 1.2)
+    b += "</g>" + B(828, 90, 8, 60, "#8a7a6a") + V("M812,96 h42 v92 q-21,6 -42,0 Z", "#a8606a", 4, 2, 0.3, 0.2, F(812, 168, 60, 4, "#d8a8a8") + F(812, 176, 60, 2, "#d8a8a8")) + S("M812,96 h42 v92 q-21,6 -42,0 Z", INK, 1.2)
     b += GR(0, FL, W, 74, [(0, "#2e444c", 1), (0.4, "#5a7680", 1), (1, "#3e565e", 1)])
     for i, y in enumerate((286, 294, 306, 322, 342)):
         b += F(0, y, W, 1, "#2e444c")
@@ -212,6 +217,15 @@ def build(A):
             b += S("M%d,286 L%d,360" % (x, x + (x - 450) * 0.5), "#2e444c", 1, 0.4) if i == 0 else ""
     b += F(0, FL - 2, W, 3, INK) + GLOW(660, 322, 130, 16, "#c8e4ec", 0.4) + GLOW(250, 320, 200, 14, "#e8f4f0", 0.25)
     A.layer("s1_mid", W, b)
+    # Murete de la ducha, por delante de él: solo asoma la cabeza / The shower's half wall, in front of him: only his head shows
+    b = GR(-240, 0, 344, 70, [(0, "#7a9aa2", 1), (1, "#4e6c76", 1)])
+    for j, y in enumerate(range(6, 70, 16)):
+        for x in range(-240 - (j % 2) * 13, 104, 26):
+            b += F(x + 1, y + 1, 24, 14, rng.choice(["#8ab0b8", "#7ea4ac", "#94b8be", "#7498a2"])) + F(x + 1, y + 1, 24, 1, "#c8e0e4", 0.7) + F(x + 1, y + 14, 24, 1, "#4a6670", 0.6)
+    b += B(-246, 0, 356, 7, "#c4d4d6", 3, 2) + "".join(E(x, 9 + (x * 7) % 11, 1.2, 1.8, "#dceef2", 0.8) for x in range(-236, 100, 13))
+    b += V("M-96,0 v-20 q0,-4 4,-4 h8 q4,0 4,4 v20 Z", "#c88a5a", 2, 1, 0.3, 0.3, F(-96, -15, 16, 8, "#e8dcc4")) + B(-91, -29, 6, 6, "#e8e4dc") + V("M-134,0 v-14 q0,-3 3,-3 h9 q3,0 3,3 v14 Z", "#6a8a5a", 2, 1, 0.3, 0.3, F(-134, -10, 15, 5, "#d8e0c0"))
+    b += V("M-64,0 q-10,-1 -9,-8 q2,-6 9,-5 q-1,-9 7,-10 q8,1 7,9 q-1,4 2,5 q8,1 7,-3 q3,9 -6,12 Z", "#e8c050", 2, 2, 0.28, 0.3) + P("M-64,-17 l-6,2 6,2 Z", "#d87a3a") + F(-60, -19, 1.8, 1.8, INK)
+    prop("shower_wall", -248, -34, 364, 106, b)
 
     # ================================================================ 2 · Pasillo del colegio / School corridor
     rng = random.Random(3)
@@ -269,7 +283,7 @@ def build(A):
     W = 900
     b = paper(W, "#4a4a5e", "none", rng)
     # La ventana va en hueco: el cielo lo pinta el juego / The window is a hole: the game paints the sky
-    b += B(66, 168, 12, 126, "#4e4654") + E(72, 164, 9, 9, "#665c6e")
+    b += B(162, 168, 12, 126, "#4e4654") + E(168, 164, 9, 9, "#665c6e")
     def poster(x, y, w, h, c, inner, r=0):
         return "<g transform='rotate(%d %d %d)'>%s</g>" % (r, x, y, F(x, y, w, h, c) + inner + S("M%g,%g h%g v%g h%g Z" % (x, y, w, h, -w), INK, 1.2) + F(x - 3, y - 3, 10, 5, "#c8c4a0", 0.8) + F(x + w - 7, y - 3, 10, 5, "#c8c4a0", 0.8))
     b += poster(110, 44, 70, 92, "#221c2c", E(145, 84, 24, 24, "#a83a4a") + P("M125,96 l20,-40 20,40 Z", "#221c2c") + F(122, 118, 46, 5, "#d8d0d8") + F(130, 126, 30, 2, "#8a8494")) + poster(196, 66, 52, 66, "#3a5a6a", P("M196,110 q14,-24 26,-6 q12,-22 26,-4 v32 h-52 Z", "#22343e") + E(232, 82, 7, 7, "#e8dcb8"), 3)
@@ -428,9 +442,6 @@ def build(A):
                 b += E(rng.uniform(0, W), rng.uniform(290, 356), rng.uniform(6, 26), 1.6, rng.choice(["#eef2f6", "#b4bece"]), 0.7)
         b += F(0, FL - 1, W, 1, dk(p1, 0.5), 0.6)
         A.layer("s8%s_mid" % season, W, b, "clear")
-    b = "".join(B(-52, y, 104, 7, "#8a6248", 3, 2) for y in (-78, -66, -54)) + B(-56, -36, 112, 8, "#96704f", 3, 2) + S("M-44,-80 q-6,40 0,80 M44,-80 q6,40 0,80", "#2e2e38", 5) + S("M-44,-36 h-10 v-14 h-6 M44,-36 h10 v-14 h6", "#2e2e38", 3)
-    prop("bench", -64, -86, 128, 90, b)
-
     # ================================================================ 9 · Cementerio / Cemetery
     rng = random.Random(11)
     W = 1000
@@ -443,7 +454,7 @@ def build(A):
     for i, x in enumerate(range(20, W, 90)):
         b += tree(x, 262, 150 + (i * 37) % 60, "#565b66", random.Random(60 + i), None, 7)
     b += GR(0, 170, W, 110, [(0, "#9a9ea4", 0), (1, "#9a9ea4", 0.55)])
-    A.layer("s9_far", W, b)
+    A.layer("s9_far", W, b, "opaque", 0, 360)
     W = 1900
     b = GR(0, 250, W, 42, [(0, "#4a5450", 1), (1, "#39423e", 1)])
     # Verja de hierro / Iron railings
@@ -466,7 +477,16 @@ def build(A):
     b += B(66, 246, 56, 42, "#767c84") + V("M94,246 q-26,-10 -22,-56 q4,-26 22,-28 q18,2 22,28 q4,46 -22,56 Z", "#8a9098", 4, 3) + E(94, 154, 11, 12, "#9aa0a8") + V("M84,160 q10,8 20,0 l4,14 h-28 Z", "#8a9098", 2, 2) + V("M76,176 q-34,-34 -30,-62 q22,20 36,52 Z", "#7e848c", 3, 3) + V("M112,176 q34,-34 30,-62 q-22,20 -36,52 Z", "#7e848c", 3, 3)
     b += tree(1000, 288, 330, "#2e2a30", random.Random(77), None, 26, 1.05)
     b += GR(0, FL, W, 74, [(0, "#262c2a", 1), (0.35, "#46504a", 1), (1, "#2e3633", 1)]) + "".join(S("M%.0f,%.0f l%d,-%d" % (rng.uniform(0, W), rng.uniform(290, 360), rng.randint(-2, 2), rng.randint(3, 7)), rng.choice(["#5a6a58", "#36403a", "#6a705a"]), 1) for _ in range(2400)) + P("M0,296 H%d V322 H0 Z" % W, "#4e4a46", 0.6) + "".join(E(rng.uniform(0, W), rng.uniform(298, 320), rng.uniform(12, 34), 2.4, "#7a8490", 0.4) for _ in range(40))
-    A.layer("s9_mid", W, b, "clear")
+    A.layer("s9_mid", W, b, "clear", 0, 360)
+    # Niebla con árboles: lo único que se ve hasta que cae / Fog with trees: all you see until he falls
+    W = 1000
+    b = GR(0, 0, W, 360, [(0, "#4a505c", 1), (0.35, "#767c86", 1), (0.7, "#9a9ea6", 1), (1, "#8a8e94", 1)])
+    for lay, (c, n, w) in enumerate((("#8a8f99", 9, 7), ("#747a85", 7, 11), ("#5a606c", 4, 17))):
+        rr = random.Random(130 + lay)
+        for i in range(n):
+            b += tree((i + 0.5) * W / n + rr.uniform(-22, 22), 280 + lay * 14, 210 + lay * 60 + rr.uniform(-20, 20), c, rr, None, w)
+        b += GR(0, 60, W, 300, [(0, "#a0a5ad", 0), (1, "#a0a5ad", 0.55 - lay * 0.1)])
+    A.layer("s9_fog", W, b, "opaque", 0, 360)
     b = V("M-16,-78 h32 v28 h-32 Z", "#d4d6da", 3, 2, 0.28, 0.3, F(-12, -72, 24, 1, "#a8acb4") + F(-12, -58, 24, 1, "#a8acb4")) + S("M-16,-78 h32 v28 h-32 Z", INK, 1.2) + V("M-19,-42 h38 l3,7 h-44 Z", "#d4d6da", 3, 1) + S("M-14,-50 L-17,0 M14,-50 L17,0 M-14,-35 L12,0 M14,-35 L-12,0", "#5a5e68", 2.4)
     prop("folding", -24, -82, 48, 86, b)
     b = S("M-20,0 L-3,-104 M20,0 L3,-104 M0,-100 L0,-6", "#5a4030", 4) + B(-32, -118, 64, 78, "#8a6a3c", 4, 3) + F(-26, -112, 52, 66, "#9aa2ac") + GR(-26, -112, 52, 66, [(0, "#b8c0c8", 0.7), (1, "#6a7280", 0.7)]) + S("M-26,-112 h52 v66 h-52 Z", INK, 1)
@@ -506,4 +526,4 @@ def build(A):
     prop("candle", -10, -28, 21, 32, b)
     # Primer término desenfocado: siluetas de ramas y verja / Blurred foreground: silhouettes of branches and railings
     b = tree(120, 372, 420, "#0e0c12", random.Random(91), None, 30, 1.1) + tree(980, 372, 400, "#0e0c12", random.Random(92), None, 26, 1.0)
-    A.layer("near_trees", 1400, b, "clear")
+    A.layer("near_trees", 1400, b, "clear", 0, 360)

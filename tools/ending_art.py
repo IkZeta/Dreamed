@@ -1,9 +1,11 @@
 """Arte del final solitario: Kroker de perfil en cada edad (por piezas, con rodillas y codos), la
-gente que se cruza y los decorados en varias capas de profundidad. Se pinta directamente a la
-resolución de la escena (640 x 360) con SVG sin suavizar, contorno de tinta y tramado de Bayer.
+gente que se cruza y los decorados en varias capas de profundidad. La escena mide 640 x 360, pero el
+plano va muy cerca: se pinta a D veces ese tamaño, para que de cerca cada píxel del dibujo sea uno de
+la vista. SVG sin suavizar, contorno de tinta y tramado de Bayer.
 Art for the lonely ending: Kroker in profile at every age (in parts, with knees and elbows), the
-passers-by and the sets in several depth layers. Painted straight at the scene's resolution
-(640 x 360) with unsmoothed SVG, an ink outline and Bayer dithering.
+passers-by and the sets in several depth layers. The scene measures 640 x 360, but the shot is very
+close: it's painted at D times that size, so that up close each drawn pixel is one of the view's.
+Unsmoothed SVG, an ink outline and Bayer dithering.
 
 Uso / Usage:  python3 tools/ending_art.py [nombres / names...]
 Escribe / Writes: assets/ending/*.png  y / and  scripts/endings/ending_parts.gd
@@ -19,6 +21,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "assets", "ending")
 INK = "#15121c"
+D = 2.5       # píxeles del dibujo por unidad de la escena / drawn pixels per scene unit
 ART = {}      # nombre -> (x, y, w, h, svg, clase) / name -> (x, y, w, h, svg, kind)
 _uid = [0]
 
@@ -106,7 +109,7 @@ def part(name, x, y, w, h, body):
     ART[name] = (x, y, w, h, body, "part")
 
 
-def layer(name, w, body, kind="opaque", y=0, h=360):
+def layer(name, w, body, kind="opaque", y=20, h=250):
     ART[name] = (0, y, w, h, body, kind)
 
 
@@ -120,6 +123,7 @@ FACE = ("M-0.55,0.75 C-0.95,0.45 -1.0,-0.4 -0.7,-0.75 C-0.35,-1.1 0.4,-1.08 0.72
 HEADS = {
     "kidpj": dict(r=36, sy=1.0, hair="#17151f", style="kid", blush=1, bed=1),
     "kid": dict(r=36, sy=1.0, hair="#17151f", style="kid", blush=1),
+    "kidwet": dict(r=36, sy=1.0, hair="#121019", style="wet", blush=1),
     "teen": dict(r=32, sy=1.03, hair="#191722", style="teen", acne=1),
     "suit": dict(r=28, sy=1.08, hair="#1c1a26", style="neat", bags=1),
     "forty": dict(r=28, sy=1.08, hair="#34323e", style="neat", bags=1, stubble=1, lines=1, temple="#7c7a86"),
@@ -128,6 +132,7 @@ HEADS = {
 }
 
 HAIRS = {
+    "wet": "M-0.6,0.62 C-1.0,0.3 -1.04,-0.5 -0.74,-0.84 C-0.4,-1.12 0.42,-1.12 0.8,-0.76 C0.96,-0.58 1.0,-0.3 0.94,0.0 L0.86,0.1 L0.8,-0.2 L0.7,0.04 L0.6,-0.24 L0.46,0.0 L0.36,-0.28 L0.14,-0.2 L0.06,0.3 L-0.02,0.44 L-0.08,0.12 L-0.2,0.24 L-0.28,0.7 L-0.36,0.5 L-0.44,0.84 L-0.52,0.6 Z",
     "kid": "M-0.62,0.46 C-1.14,0.1 -1.16,-0.55 -0.8,-0.94 C-0.42,-1.3 0.45,-1.27 0.86,-0.84 C1.04,-0.64 1.07,-0.38 1.0,-0.08 L0.88,-0.32 L0.77,-0.02 L0.6,-0.34 L0.45,-0.06 L0.28,-0.36 L0.1,-0.16 L0.03,0.02 L-0.06,-0.08 L-0.16,0.1 L-0.3,-0.02 L-0.32,0.34 L-0.44,0.3 L-0.5,0.5 Z",
     "teen": "M-0.66,0.82 C-1.2,0.5 -1.2,-0.6 -0.82,-0.98 C-0.42,-1.34 0.5,-1.3 0.92,-0.84 C1.14,-0.56 1.16,-0.16 1.04,0.16 L0.94,-0.1 L0.82,0.2 L0.68,-0.16 L0.52,0.1 L0.34,-0.26 L0.16,0.06 L0.08,0.34 L-0.02,0.1 L-0.12,0.3 L-0.26,0.1 L-0.3,0.62 L-0.42,0.5 L-0.5,0.86 Z",
     "neat": "M-0.6,0.4 C-1.06,0.1 -1.08,-0.5 -0.76,-0.86 C-0.4,-1.2 0.4,-1.24 0.84,-0.86 C0.98,-0.72 0.98,-0.56 0.9,-0.44 C0.7,-0.6 0.4,-0.58 0.12,-0.46 L0.08,-0.1 L0.02,0.14 L-0.08,0.02 L-0.26,-0.04 L-0.34,0.26 L-0.46,0.36 Z",
@@ -136,12 +141,14 @@ HAIRS = {
 }
 
 
-def head(name, r, sy, hair, style, blink, **k):
+NECK = {"kidpj": 4, "kid": 4, "kidwet": 4, "teen": 6, "suit": 7, "forty": 6, "mid": 5, "old": 4}     # cuánto cuello asoma / how much neck shows
+
+
+def head(name, r, sy, hair, style, blink, bare=False, **k):
     ry = r * sy
     q = lambda d: scale(d, r, ry)
     sk = mix(SKIN, "#c8b0a8", 0.35 * k.get("lines", 0) / 3)
-    b = V(q("M-0.52,0.4 L-0.46,1.3 L0.16,1.3 L0.2,0.7 Z"), dk(sk, 0.16), 2, 4)
-    b += V(q(FACE), sk, 4, 3, 0.2, 0.25)
+    b = V(q(FACE), sk, 4, 3, 0.2, 0.25)
     if k.get("blush"):
         b += E(0.46 * r, 0.44 * ry, 0.17 * r, 0.1 * ry, "#dd9a98", 0.75)
     if k.get("acne"):
@@ -160,7 +167,7 @@ def head(name, r, sy, hair, style, blink, **k):
     if n > 1:
         b += S(q("M0.5,-0.5 L0.82,-0.46"), dk(sk, 0.22), 1) + S(q("M0.2,0.12 L0.32,0.16"), dk(sk, 0.25), 1)
     if n > 2:
-        b += S(q("M0.36,-0.66 L0.76,-0.6"), dk(sk, 0.22), 1) + S(q("M0.18,0.22 L0.3,0.24"), dk(sk, 0.25), 1) + S(q("M0.3,0.6 Q0.36,0.74 0.5,0.82"), dk(sk, 0.25), 1) + S(q("M-0.1,0.86 L0.12,1.06"), dk(sk, 0.3), 1)
+        b += S(q("M0.36,-0.66 L0.76,-0.6"), dk(sk, 0.22), 1) + S(q("M0.18,0.22 L0.3,0.24"), dk(sk, 0.25), 1) + S(q("M0.3,0.6 Q0.36,0.74 0.5,0.82"), dk(sk, 0.25), 1)
     if k.get("bags"):
         b += S(q("M0.52,0.32 Q0.62,0.38 0.74,0.32"), dk(sk, 0.32), 1)
     # Oreja / Ear
@@ -171,10 +178,10 @@ def head(name, r, sy, hair, style, blink, **k):
         b += S(q("M0.54,0.14 Q0.66,0.24 0.8,0.17"), INK, 1.4)
     else:
         b += P(q("M0.52,0.1 Q0.66,0.02 0.82,0.12 Q0.76,0.26 0.64,0.26 Q0.55,0.22 0.52,0.1 Z"), "#f4ede6") + P(q("M0.64,0.12 L0.78,0.13 Q0.76,0.26 0.68,0.26 Z"), INK)
-        b += P(q("M0.5,0.1 Q0.66,-0.06 0.84,0.11 Q0.66,0.1 0.5,0.13 Z"), dk(sk, 0.2)) + S(q("M0.52,0.12 Q0.66,0.06 0.82,0.13"), INK, 1)
+        b += P(q("M0.48,0.12 Q0.6,-0.06 0.84,0.0 L0.84,0.08 Q0.66,0.08 0.49,0.18 Z"), dk(sk, 0.2)) + S(q("M0.49,0.18 Q0.64,0.08 0.84,0.07"), INK, 1)
     # Ceja caída / Sloping brow
     brow = k.get("temple", hair) if style != "bald" else "#c4c2cc"
-    b += S(q("M0.46,-0.14 Q0.62,-0.27 0.84,-0.3"), brow if style in ("bald", "thin") else hair, 2.2 if style == "bald" else 1.6)
+    b += S(q("M0.42,-0.1 Q0.58,-0.27 0.84,-0.36"), brow if style in ("bald", "thin") else hair, 2.2 if style == "bald" else 1.6)
     # Boca hacia abajo / Downturned mouth
     if k.get("moustache"):
         b += V(q("M0.96,0.3 C0.84,0.28 0.62,0.36 0.5,0.62 C0.66,0.62 0.86,0.6 0.95,0.5 Z"), hair, 1, 2)
@@ -201,18 +208,23 @@ def head(name, r, sy, hair, style, blink, **k):
         b += S(q("M0.1,-0.92 Q0.42,-0.92 0.6,-0.72"), lt(sk, 0.5), 2)
     # Gafas redondas / Round glasses
     fr = "#2b2945"
+    if bare:      # durmiendo o en la ducha, sin gafas / asleep or in the shower, without his glasses
+        nx, ny = -0.16 * r, 1.0 * ry + NECK[name]
+        part("head_" + name + ("_sleep" if blink else ""), -1.5 * r - nx, -1.7 * ry - ny, 2.85 * r, 2.8 * ry, "<g transform='translate(%.2f,%.2f)'>%s</g>" % (-nx, -ny, b))
+        return
     b += S(q("M0.36,0.03 L-0.06,0.05"), fr, 1.6)
     b += "<ellipse cx='%.1f' cy='%.1f' rx='%.1f' ry='%.1f' fill='#cfe0f0' fill-opacity='0.2' stroke='%s' stroke-width='2'/>" % (0.65 * r, 0.08 * ry, 0.28 * r, 0.28 * r, fr)
     b += S(q("M0.93,0.02 Q1.0,-0.02 1.04,0.0"), fr, 1.4) + S("M%.1f,%.1f q3,-4 0,-9" % (1.06 * r, 0.24 * ry), fr, 1.4)
     b += S("M%.1f,%.1f l%.1f,%.1f" % (0.52 * r, 0.16 * ry, 0.13 * r, -0.16 * r), "#ffffff", 1.2, 0.8)
-    nx, ny = -0.16 * r, 1.0 * ry
-    part("head_" + name + ("_blink" if blink else ""), -1.45 * r - nx, -1.7 * ry - ny, 2.8 * r, 3.1 * ry, "<g transform='translate(%.2f,%.2f)'>%s</g>" % (-nx, -ny, b))
+    nx, ny = -0.16 * r, 1.0 * ry + NECK[name]
+    part("head_" + name + ("_blink" if blink else ""), -1.5 * r - nx, -1.7 * ry - ny, 2.85 * r, 2.8 * ry, "<g transform='translate(%.2f,%.2f)'>%s</g>" % (-nx, -ny, b))
 
 
 # --- Cuerpos / Bodies ---
 # T torso, w fondo, A brazo y antebrazo, L muslo, espinilla / T torso, w depth, A arm and forearm, L thigh, shin
 BODY = {
     "kidpj": dict(T=44, w=36, A=(20, 24), L=(23, 21), aw=13, lw=16, top="#3d5296", bot="#3d5296", kind="pj", shoe="#b8506a"),
+    "kidwet": dict(T=44, w=38, A=(20, 24), L=(23, 21), aw=15, lw=16, top="#d8d4e0", bot="#d8d4e0", kind="robe", shoe="#5a7aa0"),
     "kid": dict(T=44, w=36, A=(20, 24), L=(23, 21), aw=13, lw=16, top="#7a3f48", bot="#4a4a66", kind="school", shoe="#3a2c2c"),
     "teen": dict(T=60, w=36, A=(27, 31), L=(35, 33), aw=14, lw=17, top="#55606e", bot="#3a4058", kind="hoodie", shoe="#b8b4b0"),
     "suit": dict(T=74, w=38, A=(33, 37), L=(43, 41), aw=14, lw=17, top="#343a52", bot="#2e3348", kind="suit", shoe="#221a1e"),
@@ -223,59 +235,97 @@ BODY = {
 
 
 def body(name, T, w, A, L, aw, lw, top, bot, kind, shoe):
+    aw *= 1.22
+    if T > 50:
+        w *= 1.1
     tx = lambda d: scale(d, w, T)
-    shape = tx("M-0.42,0.06 C-0.6,-0.35 -0.66,-0.8 -0.3,-1.04 L0.2,-1.04 C0.44,-0.86 0.5,-0.4 0.44,0.06 Z")
-    if kind in ("mid", "cardigan"):
-        shape = tx("M-0.42,0.08 C-0.58,-0.35 -0.64,-0.8 -0.3,-1.04 L0.18,-1.04 C0.4,-0.86 0.62,-0.4 0.5,0.08 Z")
-    folds = S(tx("M0.3,-0.2 Q0.0,-0.12 -0.3,-0.22"), dk(top, 0.3), 1) + S(tx("M0.36,-0.08 Q0.0,0.0 -0.34,-0.1"), dk(top, 0.3), 1) + S(tx("M-0.4,-0.6 Q-0.2,-0.5 -0.1,-0.34"), dk(top, 0.25), 1)
+    # Espalda recta, hombro redondo y pecho / Straight back, round shoulder and chest
+    shape = tx("M-0.44,0.08 C-0.48,-0.25 -0.56,-0.62 -0.5,-0.82 C-0.45,-0.96 -0.32,-1.0 -0.2,-1.02 L0.12,-1.02 C0.34,-0.96 0.47,-0.62 0.43,0.08 Z")
+    if kind == "cardigan":
+        shape = tx("M-0.44,0.08 C-0.48,-0.25 -0.56,-0.62 -0.5,-0.82 C-0.45,-0.96 -0.32,-1.0 -0.2,-1.02 L0.12,-1.02 C0.34,-0.96 0.56,-0.5 0.5,0.08 Z")
+    folds = "".join(S(tx(d), dk(top, 0.26), 1) for d in ("M0.34,-0.24 Q0.0,-0.16 -0.3,-0.26", "M0.38,-0.1 Q0.0,-0.02 -0.36,-0.12", "M-0.42,-0.66 Q-0.24,-0.56 -0.14,-0.38", "M0.36,-0.62 Q0.24,-0.56 0.16,-0.42"))
     b = ""
-    y0, y1 = -T * 1.35, T * 0.2
+    y0, y1 = -T - 22, T * 0.2
+    r = HEADS[name]["r"]
+    # Boca del cuello: por detrás, por delante y su altura / Neck opening: back, front and its height
+    n0, n1, ny = -0.52 * r, 0.27 * r, -T
+    # Un cuello de camisa que rodea la garganta / A shirt collar wrapping around the throat
+    def collar(c, up=6, tip=9, grow=0.0):
+        a, z = n0 - grow, n1 + grow
+        band = "M%g,%g Q%g,%g %g,%g L%g,%g Q%g,%g %g,%g Z" % (a, ny - up, (a + z) / 2, ny - up + 5, z, ny - up + 4, z + 1.5, ny + 4, (a + z) / 2, ny + 7, a - 2, ny + 3)
+        fold = "M%g,%g Q%g,%g %g,%g L%g,%g L%g,%g Q%g,%g %g,%g Z" % (a, ny - up, (a + z) / 2, ny - up + 5, z, ny - up + 4, z + 3, ny - up + 4 + tip, z - 6, ny + 3, (a + z) / 2 - 2, ny + 4, a - 2.5, ny + 1)
+        return P(band, dk(c, 0.3)) + V(fold, c, 1.6, 1.4, 0.2, 0.3) + S(fold, dk(c, 0.45), 0.7)
     if kind == "pj":
         st = "".join(F(x, -T * 1.1, 3, T * 1.3, "#e6e0ee") for x in np.arange(-w * 0.55, w * 0.6, 8.5))
         b += V(shape, top, 3, 2, 0.3, 0.15, st + folds)
-        b += F(-w * 0.44, 1, w * 0.88, 3, "#e6e0ee") + S(tx("M0.2,-1.04 Q0.36,-0.7 0.4,-0.2"), "#e6e0ee", 2)
-        for y in (-0.72, -0.46, -0.2):
-            b += E(0.36 * w, y * T, 1.5, 1.5, "#f6f0fa")
+        b += F(-w * 0.44, 1, w * 0.88, 3, "#e6e0ee") + S(tx("M0.2,-0.98 Q0.4,-0.7 0.39,0.0"), "#e6e0ee", 2)
+        for y in (-0.62, -0.38, -0.14):
+            b += E(0.35 * w, y * T, 1.5, 1.5, "#f6f0fa") + E(0.35 * w, y * T, 0.6, 0.6, "#8a86a8")
+        b += collar(lt(top, 0.1), 5, 10) + S("M%g,%g L%g,%g L%g,%g" % (n1 + 0.4, ny - 0.6, n1 + 2.4, ny + 8, n1 - 5.6, ny + 2.6), "#e6e0ee", 1.2)
+    elif kind == "robe":     # albornoz / bathrobe
+        dots = "".join(E(x + (int(y / 4) % 2) * 2.5, y, 0.8, 0.8, dk(top, 0.13)) for y in np.arange(-T * 1.05, 6, 4) for x in np.arange(-w * 0.6, w * 0.6, 5))
+        b += V(shape, top, 3, 2, 0.26, 0.4, dots + folds)
+        b += F(-w * 0.5, -5, w, 5, "#a8b4d0") + F(-w * 0.5, -5, w, 1, "#d0d8ec")
+        roll = "M%g,%g Q%g,%g %g,%g Q%g,%g %g,%g L%g,%g Q%g,%g %g,%g Q%g,%g %g,%g Z" % (n0 - 3, ny - 5, 0, ny + 3, n1 + 2, ny - 2, w * 0.52, ny + T * 0.3, w * 0.42, ny + T * 0.7, w * 0.3, ny + T * 0.68, w * 0.36, ny + T * 0.34, n1 - 5, ny + 7, 0, ny + 10, n0 - 5, ny + 3)
+        b += V(roll, "#a8b4d0", 2, 2, 0.22, 0.35) + S(roll, "#6a7494", 0.8)
     elif kind == "school":
         b += V(shape, top, 3, 2, 0.32, 0.18, "".join(F(-w, y, 2 * w, 1, dk(top, 0.18)) for y in np.arange(-T, 4, 3)) + folds)
         b += F(-w * 0.43, 0, w * 0.88, 4, dk(top, 0.25)) + "".join(F(x, 0, 1, 4, dk(top, 0.45)) for x in np.arange(-w * 0.42, w * 0.44, 3))
-        b += P(tx("M-0.26,-1.12 L0.26,-1.12 L0.36,-0.92 L0.1,-0.98 L-0.24,-1.0 Z"), "#dcd8d4")
+        b += collar("#dcd8d4", 5, 9) + S("M%g,%g Q%g,%g %g,%g" % (n0 - 4, ny + 5, 0, ny + 9, n1 + 1, ny + 7), dk(top, 0.4), 2)
         # Mochila / Backpack
-        bag = tx("M-0.5,-0.98 C-1.2,-1.0 -1.3,-0.5 -1.18,-0.02 L-0.5,0.02 C-0.42,-0.4 -0.42,-0.7 -0.5,-0.98 Z")
-        b = V(bag, "#39618a", 3, 3, 0.35, 0.25, F(-w * 1.3, -T * 0.42, w, 2, "#264666") + F(-w * 1.3, -T * 0.38, w, T * 0.3, "#325678") + F(-w * 1.0, -T * 0.34, 5, 2, "#c8a860")) + b
-        b += S(tx("M-0.34,-0.98 Q0.16,-0.9 0.12,-0.56 Q0.06,-0.3 -0.42,-0.24"), "#264666", 4) + S(tx("M-0.34,-1.0 Q0.18,-0.92 0.13,-0.56"), "#4a7aa8", 1)
-        b += V(tx("M-0.96,-0.5 q0.1,0 0.1,0.1 l0,0.16 l-0.2,0 l0,-0.16 q0,-0.1 0.1,-0.1 Z"), "#c8a860", 1, 1)
+        bag = tx("M-0.44,-0.92 C-1.12,-0.98 -1.26,-0.5 -1.14,-0.02 L-0.44,0.02 C-0.4,-0.4 -0.4,-0.7 -0.44,-0.92 Z")
+        b = V(bag, "#39618a", 3, 3, 0.35, 0.25, F(-w * 1.3, -T * 0.42, w, 2, "#264666") + F(-w * 1.3, -T * 0.38, w, T * 0.3, "#325678") + F(-w * 1.0, -T * 0.34, 5, 2, "#c8a860") + S(tx("M-1.1,-0.6 Q-0.8,-0.76 -0.5,-0.7"), "#5a86b4", 1)) + b
+        b += S(tx("M-0.36,-0.9 Q0.18,-0.92 0.16,-0.56 Q0.1,-0.3 -0.42,-0.22"), "#264666", 4.4) + S(tx("M-0.36,-0.93 Q0.2,-0.94 0.17,-0.56"), "#4a7aa8", 1)
+        b += V(tx("M-0.9,-0.5 q0.1,0 0.1,0.1 l0,0.16 l-0.2,0 l0,-0.16 q0,-0.1 0.1,-0.1 Z"), "#c8a860", 1, 1)
     elif kind == "hoodie":
         b += V(shape, top, 3, 2, 0.32, 0.18, folds + S(tx("M-0.1,-0.28 L0.16,-0.42 L0.46,-0.4"), dk(top, 0.4), 1.4) + P(tx("M-0.1,-0.28 L0.16,-0.42 L0.5,-0.4 L0.5,-0.08 L-0.12,-0.08 Z"), dk(top, 0.08)))
         b += F(-w * 0.43, 0, w * 0.88, 5, dk(top, 0.25)) + "".join(F(x, 0, 1, 5, dk(top, 0.45)) for x in np.arange(-w * 0.42, w * 0.44, 3))
-        b += V(tx("M-0.34,-0.98 C-0.72,-1.0 -0.74,-1.28 -0.4,-1.24 C-0.1,-1.2 0.24,-1.2 0.28,-1.04 C0.26,-0.92 -0.1,-0.86 -0.34,-0.98 Z"), dk(top, 0.08), 2, 2)
-        b += S(tx("M0.22,-1.0 Q0.3,-0.86 0.28,-0.72"), "#d8d4d0", 1.2) + S(tx("M0.12,-1.0 Q0.18,-0.88 0.16,-0.76"), "#d8d4d0", 1.2)
-        b += S(tx("M-0.3,-1.08 Q0.1,-1.2 0.26,-1.02"), "#1c1a24", 3) + F(0.1 * w, -T * 1.1, 6, 5, "#c04a4a")
+        # Capucha caída: un rollo por la nuca que se cierra en la garganta / Hood down: a roll at the nape closing at the throat
+        hood = "M%g,%g C%g,%g %g,%g %g,%g C%g,%g %g,%g %g,%g C%g,%g %g,%g %g,%g Z" % (n1 + 3, ny - 2, n1 - 4, ny - 1, n0 + 6, ny - 1, n0 - 1, ny - 10, n0 - 13, ny - 9, n0 - 15, ny + 9, n0 - 2, ny + 13, 0, ny + 13, n1 + 3, ny + 10, n1 + 4, ny + 6)
+        b += V(hood, lt(top, 0.05), 2.4, 2.4, 0.34, 0.25, S("M%g,%g Q%g,%g %g,%g M%g,%g Q%g,%g %g,%g" % (n0 - 9, ny - 3, n0 - 8, ny + 5, n0 + 2, ny + 9, n0 - 3, ny - 6, n0, ny + 3, 0, ny + 6), dk(top, 0.4), 1)) + S(hood, dk(top, 0.55), 0.8)
+        for k in (0, 5):
+            b += S("M%g,%g q3,8 1,%g" % (n1 - 1 - k, ny + 8, 15 - k * 0.6), "#d8d4d0", 1.3) + F(n1 - 1 - k, ny + 21 - k * 0.6, 2.2, 3, "#8a8690")
     elif kind == "suit":
-        hem = tx("M-0.44,0.2 C-0.6,-0.35 -0.66,-0.8 -0.3,-1.04 L0.18,-1.04 C0.42,-0.86 0.46,-0.4 0.4,0.0 L0.34,0.2 Z")
-        b += P(tx("M-0.3,-1.12 L0.24,-1.12 L0.42,-0.7 L0.4,-0.3 L0.0,-0.9 Z"), "#d8d4d6")
-        b += V(tx("M0.2,-1.02 L0.32,-0.98 L0.42,-0.62 L0.36,-0.48 L0.28,-0.62 Z"), "#7c3a44", 1, 1)
-        b += V(hem, top, 3, 2, 0.34, 0.18, folds + S(tx("M-0.42,0.2 L-0.38,-0.1"), dk(top, 0.5), 1.4) + S(tx("M0.02,-0.12 L0.26,-0.14"), dk(top, 0.5), 1.4) + F(0.02 * w, -T * 0.12, w * 0.24, 4, dk(top, 0.15)))
-        b += V(tx("M0.02,-1.06 L0.22,-1.0 L0.36,-0.72 L0.38,-0.44 L0.16,-0.74 Z"), lt(top, 0.07), 1, 2) + E(0.33 * w, -T * 0.34, 1.3, 1.3, INK) + E(0.34 * w, -T * 0.16, 1.3, 1.3, INK)
-        b += P(tx("M-0.28,-1.14 L0.2,-1.14 L0.26,-1.03 L-0.28,-1.03 Z"), "#e6e2e2")
+        hem = tx("M-0.44,0.2 C-0.5,-0.25 -0.57,-0.62 -0.5,-0.84 C-0.45,-0.97 -0.32,-1.0 -0.2,-1.02 L0.08,-1.0 C0.3,-0.7 0.42,-0.4 0.4,0.0 L0.34,0.2 Z")
+        b += P(tx("M-0.1,-1.02 L0.14,-1.02 C0.34,-0.94 0.46,-0.62 0.42,-0.2 L0.2,-0.3 Z"), "#d8d4d6")
+        b += V("M%g,%g l4,1 l2,5 l-3,4 l-4,-2 l-1,-5 Z" % (n1 - 1, ny + 1), "#7c3a44", 1, 1) + V("M%g,%g l4,1 L%g,%g L%g,%g L%g,%g Z" % (n1, ny + 9, w * 0.45, -T * 0.6, w * 0.41, -T * 0.34, w * 0.3, -T * 0.5), "#7c3a44", 1, 1, 0.3, 0.2, "".join(S("M%g,%g l14,-9" % (n1 - 2, y), "#a86a70", 1) for y in np.arange(ny + 16, 0, 8)))
+        b += V(hem, top, 3, 2, 0.34, 0.18, folds + S(tx("M-0.42,0.2 L-0.38,-0.1"), dk(top, 0.5), 1.4) + "".join(F(x, -T * 1.1, 0.8, T * 1.4, lt(top, 0.07)) for x in np.arange(-w * 0.6, w * 0.5, 5)))
+        lap = tx("M-0.02,-1.0 L0.1,-1.0 C0.28,-0.78 0.38,-0.56 0.4,-0.3 L0.24,-0.52 L0.18,-0.7 L0.08,-0.68 Z")
+        b += V(lap, lt(top, 0.1), 1.4, 1.6, 0.3, 0.3) + S(lap, dk(top, 0.55), 0.8) + E(0.33 * w, -T * 0.24, 1.4, 1.4, INK) + E(0.34 * w, -T * 0.06, 1.4, 1.4, INK)
+        b += collar("#e6e2e2", 7, 9)
+        back = "M%g,%g Q%g,%g %g,%g L%g,%g Q%g,%g %g,%g Z" % (n0 - 3, ny - 2, n0 + 6, ny + 4, n1 - 6, ny + 4, n1 - 3, ny + 9, n0 + 4, ny + 11, n0 - 6, ny + 5)
+        b += V(back, lt(top, 0.1), 1.4, 1.6, 0.3, 0.3) + S(back, dk(top, 0.55), 0.8)
         y1 = T * 0.3
     elif kind == "cardigan":
-        b += P(tx("M-0.3,-1.12 L0.24,-1.12 L0.5,-0.6 L0.52,0.0 L0.2,0.0 Z"), "#9a9486") + clip(tx("M-0.3,-1.12 L0.24,-1.12 L0.5,-0.6 L0.52,0.0 L0.2,0.0 Z"), "".join(F(0.1 * w, y, w * 0.45, 1, "#868072") for y in np.arange(-T, 0, 4)))
-        b += V(shape, top, 3, 2, 0.34, 0.2, "".join(F(x, -T * 1.1, 1, T * 1.3, dk(top, 0.16)) for x in np.arange(-w * 0.6, w * 0.6, 4)) + folds)
-        b += P(tx("M0.2,-1.0 Q0.44,-0.7 0.5,0.04 L0.6,0.04 L0.6,-1.0 Z"), "#9a9486", 0.0)
-        b += S(tx("M0.16,-1.04 Q0.36,-0.76 0.44,-0.5 Q0.5,-0.2 0.46,0.06"), dk(top, 0.3), 3)
-        for y in (-0.44, -0.22, -0.02):
-            b += E(0.45 * w, y * T, 1.6, 1.6, "#c8b090")
-        b += F(-0.1 * w, -T * 0.26, w * 0.34, 2, dk(top, 0.4)) + F(-0.1 * w, -T * 0.24, w * 0.34, T * 0.2, dk(top, 0.08)) + F(-w * 0.44, 2, w * 0.94, 4, dk(top, 0.25))
+        under = tx("M-0.1,-1.02 L0.14,-1.02 C0.36,-0.96 0.6,-0.5 0.54,0.02 L0.2,0.02 Z")
+        b += P(under, "#a8a294") + clip(under, "".join(F(-w, y, 2 * w, 1, "#8e887a") for y in np.arange(-T, 4, 4)))
+        body_ = tx("M-0.44,0.08 C-0.48,-0.25 -0.56,-0.62 -0.5,-0.82 C-0.45,-0.96 -0.32,-1.0 -0.2,-1.02 L0.06,-1.0 C0.26,-0.76 0.4,-0.46 0.42,0.08 Z")
+        b += V(body_, top, 3, 2, 0.34, 0.2, "".join(F(x, -T * 1.1, 1, T * 1.3, dk(top, 0.16)) for x in np.arange(-w * 0.6, w * 0.6, 4)) + folds)
+        b += S(tx("M0.04,-0.99 C0.25,-0.76 0.38,-0.46 0.41,0.06"), dk(top, 0.4), 4.4) + S(tx("M0.05,-0.99 C0.26,-0.76 0.39,-0.46 0.42,0.06"), lt(top, 0.06), 2.6)
+        for y in (-0.42, -0.2, 0.0):
+            b += E(0.39 * w, y * T, 1.7, 1.7, "#c8b090") + E(0.39 * w, y * T, 0.6, 0.6, "#5a4838")
+        b += F(-w * 0.44, 2, w * 0.9, 4, dk(top, 0.25))
+        b += collar("#c0baa8", 6, 9)
     else:   # abrigo de viejo, con bufanda / old man's overcoat, with a scarf
-        coat = tx("M-0.5,0.62 C-0.62,0.1 -0.72,-0.7 -0.32,-1.04 L0.2,-1.04 C0.46,-0.8 0.5,-0.2 0.5,0.6 Z")
+        coat = tx("M-0.5,0.62 C-0.54,0.1 -0.6,-0.6 -0.52,-0.82 C-0.46,-0.97 -0.32,-1.0 -0.2,-1.02 L0.12,-1.02 C0.36,-0.94 0.5,-0.4 0.5,0.6 Z")
         hb = "".join(S("M%.1f,%.1f l4,5" % (x + (int(y / 7) % 2) * 5, y), lt(top, 0.1), 1) for y in np.arange(-T * 1.05, T * 0.6, 7) for x in np.arange(-w * 0.8, w * 0.6, 10))
-        b += V(coat, top, 4, 2, 0.36, 0.18, hb + folds + S(tx("M-0.2,0.6 L-0.14,0.1"), dk(top, 0.5), 1.4) + S(tx("M0.3,0.62 L0.32,-0.6"), dk(top, 0.45), 1.4))
-        b += F(-0.04 * w, -T * 0.06, w * 0.3, 3, dk(top, 0.4)) + E(0.38 * w, -T * 0.4, 1.8, 1.8, INK) + E(0.4 * w, -T * 0.12, 1.8, 1.8, INK) + E(0.4 * w, T * 0.16, 1.8, 1.8, INK)
-        b += V(tx("M-0.4,-1.02 C-0.44,-1.26 0.24,-1.3 0.36,-1.08 C0.38,-0.94 -0.2,-0.88 -0.4,-1.02 Z"), "#7a5048", 2, 2, 0.35, 0.2, "".join(F(x, -T * 1.3, 2, T * 0.5, "#946a5c") for x in range(-20, 20, 6)))
-        b += V(tx("M0.1,-0.98 L0.3,-0.98 L0.36,-0.56 L0.14,-0.54 Z"), "#7a5048", 2, 1, 0.35, 0.2, "".join(F(0, y, 30, 2, "#946a5c") for y in np.arange(-T, 0, 6)))
+        b += V(coat, top, 4, 2, 0.36, 0.18, hb + folds + S(tx("M-0.2,0.6 L-0.14,0.1"), dk(top, 0.5), 1.4) + S(tx("M0.28,0.62 L0.3,-0.7"), dk(top, 0.45), 1.4))
+        lap = tx("M0.0,-0.98 L0.22,-0.96 C0.38,-0.8 0.44,-0.6 0.46,-0.42 L0.2,-0.6 L0.14,-0.74 L0.02,-0.76 Z")
+        b += V(lap, lt(top, 0.08), 1.6, 1.6, 0.3, 0.3) + S(lap, dk(top, 0.55), 0.8)
+        for y in (-0.36, -0.08, 0.2):
+            b += E(0.38 * w, y * T, 1.9, 1.9, INK) + E(0.375 * w, y * T - 0.4, 0.8, 0.8, "#6a666a")
+        tail = "M%g,%g L%g,%g L%g,%g L%g,%g Z" % (n1 - 6, ny + 4, n1 + 5, ny + 3, w * 0.42, -T * 0.42, w * 0.18, -T * 0.4)
+        b += V(tail, "#7a5048", 2, 1, 0.35, 0.2, "".join(F(-10, y, 40, 2, "#9a7264") for y in np.arange(-T, 0, 6))) + S(tail, dk("#7a5048", 0.5), 0.8) + "".join(S("M%g,%g v5" % (w * 0.19 + q * 2.6, -T * 0.4), "#946a5c", 1) for q in range(5))
+        wrap = "M%g,%g Q%g,%g %g,%g C%g,%g %g,%g %g,%g Q%g,%g %g,%g C%g,%g %g,%g %g,%g Z" % (n0 - 3, ny - 9, 0, ny - 3, n1 + 3, ny - 6, n1 + 9, ny - 4, n1 + 9, ny + 6, n1 + 4, ny + 7, 0, ny + 12, n0 - 4, ny + 6, n0 - 11, ny + 4, n0 - 9, ny - 8, n0 - 3, ny - 9)
+        b += V(wrap, "#7a5048", 2, 2.4, 0.35, 0.25, "".join(S("M%g,%g q3,8 -1,16" % (x, ny - 10), "#9a7264", 1.6) for x in range(-26, 22, 6)) + S("M%g,%g Q0,%g %g,%g" % (n0 - 8, ny - 1, ny + 6, n1 + 7, ny), dk("#7a5048", 0.4), 1.2)) + S(wrap, dk("#7a5048", 0.55), 0.8)
         y1 = T * 0.72
-    part("torso_" + name, -w * 1.45, y0, w * 2.2, y1 - y0, b)
+    part("torso_" + name, -w * 1.4, y0, w * 2.2, y1 - y0, b)
+    # La garganta: va por detrás del torso, así el cuello de la ropa la tapa / The throat: it goes behind the torso, so the collar covers it
+    sk = mix(SKIN, "#c8b0a8", 0.35 * HEADS[name].get("lines", 0) / 3)
+    nk = NECK[name]
+    th = "M%g,12 C%g,4 %g,%g %g,%g L%g,%g C%g,%g %g,4 %g,12 Z" % (n0 + 2, n0 + 3.5, n0 + 3.5, -nk, n0 + 1, -nk - 0.45 * r, n1, -nk - 0.3 * r, n1 - 3, -nk, n1 - 2.5, n1 - 1)
+    b = V(th, dk(sk, 0.12), 2.5, 2, 0.24, 0.1, E(n1 * 0.5, -nk - 1, 0.6 * r, 5, dk(sk, 0.34)) + ("".join(S("M%g,%g Q%g,%g %g,%g" % (n1 - 9 + q * 4, -nk + 2, n1 - 8 + q * 4, 2, n1 - 7 + q * 3, 8), dk(sk, 0.32), 1) for q in range(2)) if HEADS[name].get("lines", 0) > 1 else ""))
+    part("neck_" + name, n0 - 2, -nk - 0.5 * r, n1 - n0 + 6, nk + 0.5 * r + 14, b)
 
     # Brazos / Arms
     a1, a2 = A
@@ -294,7 +344,7 @@ def body(name, T, w, A, L, aw, lw, top, bot, kind, shoe):
     if kind == "suit":
         b += F(-aw * 0.36, cuff - 1, aw * 0.72, 3, "#dcd8da")
     b += V(fo, top, 2.4, 1, 0.3, 0.2, F(-1.5, -10, 3, a2, "#e6e0ee") if kind == "pj" else S("M%g,%g Q0,%g %g,%g" % (-aw * 0.4, cuff * 0.4, cuff * 0.5, aw * 0.4, cuff * 0.36), dk(top, 0.28), 1))
-    b += F(-aw * 0.38, cuff - 3, aw * 0.76, 3, {"pj": "#e6e0ee"}.get(kind, dk(top, 0.25)))
+    b += F(-aw * 0.38, cuff - 3, aw * 0.76, 3, {"pj": "#e6e0ee", "robe": "#a8b4d0"}.get(kind, dk(top, 0.25)))
     part("fore_" + name, -aw, -6, aw * 2, a2 + 14, b)
 
     # Piernas / Legs
@@ -320,8 +370,11 @@ def body(name, T, w, A, L, aw, lw, top, bot, kind, shoe):
 
 def hero():
     for n, h in HEADS.items():
-        head(n, blink=False, **h)
-        head(n, blink=True, **h)
+        head(n, blink=False, bare=n == "kidwet", **h)
+        if n != "kidwet":
+            head(n, blink=True, **h)
+        if n in ("kidpj", "teen", "suit"):
+            head(n, blink=True, bare=True, **h)
     for n, b in BODY.items():
         body(n, **b)
     # Maletín y bastón / Briefcase and cane
@@ -330,11 +383,11 @@ def hero():
     # Gente: cabezas sin cara, tres peinados / People: faceless heads, three hairstyles
     for i, (h, r) in enumerate((("neat", 28), ("teen", 29), ("bun", 28))):
         q = lambda d: scale(d, r, r * 1.05)
-        b = P(q("M-0.52,0.4 L-0.46,1.3 L0.16,1.3 L0.2,0.7 Z"), "#5a5a66") + P(q(FACE), "#767684")
+        b = P(q(FACE), "#767684")
         b += P(q(HAIRS["neat" if h == "bun" else h]), "#34343e")
         if h == "bun":
             b += E(-0.95 * r, -0.62 * r, 0.42 * r, 0.42 * r, "#34343e") + P(q("M-0.7,0.3 L-0.9,-0.6 L-0.2,-0.4 L-0.3,0.2 Z"), "#34343e")
-        nx, ny = -0.16 * r, 1.05 * r
+        nx, ny = -0.16 * r, 1.05 * r + 6
         part("head_crowd%d" % i, -1.45 * r - nx, -1.7 * r - ny, 2.8 * r, 3.1 * r, "<g transform='translate(%.2f,%.2f)'>%s</g>" % (-nx, -ny, b))
     b = S("M0,0 L0,-78", "#3a3a44", 2) + V("M-46,-70 Q-40,-104 0,-106 Q40,-104 46,-70 Q38,-78 30,-70 Q22,-78 14,-70 Q7,-78 0,-70 Q-7,-78 -14,-70 Q-22,-78 -30,-70 Q-38,-78 -46,-70 Z", "#4a4a58", 3, 4, 0.35, 0.3) + S("M0,-104 Q-16,-90 -14,-70 M0,-104 Q16,-90 14,-70 M0,-104 L0,-110", "#2c2c36", 1)
     part("umbrella", -50, -112, 100, 116, b)
@@ -369,12 +422,12 @@ def render(names=None):
     pivots = {}
     with sync_playwright() as p:
         br = p.chromium.launch()
-        pg = br.new_page(device_scale_factor=1)
+        pg = br.new_page(device_scale_factor=D)
         for n, (x, y, w, h, body_, kind) in ART.items():
-            if kind == "part":
-                x, y = math.floor(x) - 1, math.floor(y) - 1
-                w, h = math.ceil(w) + 3, math.ceil(h) + 3
-                pivots[n] = (x, y)
+            if kind == "part":        # en múltiplos de 2, para que D dé píxeles enteros / in multiples of 2, so D gives whole pixels
+                x, y = math.floor(x / 2) * 2 - 2, math.floor(y / 2) * 2 - 2
+                w, h = math.ceil(w / 2) * 2 + 6, math.ceil(h / 2) * 2 + 6
+            pivots[n] = (round(x * D), round(y * D))
             if names and n not in names:
                 continue
             pg.set_viewport_size({"width": int(w), "height": int(h)})
@@ -382,30 +435,34 @@ def render(names=None):
             a = np.array(Image.open(io.BytesIO(pg.screenshot(omit_background=True))).convert("RGBA"))
             if kind == "part":
                 a[..., 3] = np.where(a[..., 3] > 110, 255, 0)
-                a = outline(a)
+                a = outline(outline(a))
+                if n.startswith("arm_"):      # el hombro se funde con el torso: costura suave / the shoulder blends into the torso: a soft seam
+                    top = a[:int((4 - y) * D)]
+                    ink = (top[..., :3] == rgb(INK)).all(-1) & (top[..., 3] > 0)
+                    top[ink] = rgb(dk(BODY[n[4:]]["top"], 0.4)) + (255,)
             elif kind == "opaque":
                 a[..., 3] = 255
                 a = dither(a)
             elif kind == "cut":       # recorte con contorno / cut-out with an outline
                 a[..., 3] = np.where(a[..., 3] > 110, 255, 0)
-                a = outline(dither(a))
+                a = outline(outline(dither(a)))
             elif kind == "clear":     # transparente, sin contorno / transparent, no outline
                 a[..., 3] = np.where(a[..., 3] > 110, 255, 0)
                 a = dither(a)
             elif kind.startswith("hole:"):   # opaco con un hueco (la ventana) / opaque with a hole (the window)
                 a[..., 3] = 255
                 a = dither(a)
-                hx, hy, hw, hh, m = (int(v) for v in kind[5:].split(","))
+                hx, hy, hw, hh, m = (int((float(v) - (y if i == 1 else 0)) * D) for i, v in enumerate(kind[5:].split(",")))
                 a[hy + m:hy + hh - m, hx + m:hx + hw - m, 3] = 0
                 cx, cy = hx + hw // 2, hy + hh // 2
                 fr = rgb("#8a8696") + (255,)
-                a[hy + m:hy + hh - m, cx - 2:cx + 2] = fr
-                a[cy - 2:cy + 2, hx + m:hx + hw - m] = fr
+                a[hy + m:hy + hh - m, cx - 5:cx + 5] = fr
+                a[cy - 5:cy + 5, hx + m:hx + hw - m] = fr
             Image.fromarray(a).save(os.path.join(OUT, n + ".png"))
         br.close()
     with open(os.path.join(ROOT, "scripts", "endings", "ending_parts.gd"), "w") as f:
         f.write("class_name EndingParts\n## Generado por tools/ending_art.py: no editar a mano.\n## Generated by tools/ending_art.py: do not edit by hand.\n"
-                "## Dónde queda la esquina de cada pieza respecto a su articulación / Where each part's corner sits relative to its joint\n\nconst AT := {\n")
+                "## Dónde queda la esquina de cada pieza respecto a su articulación, en píxeles del dibujo\n## Where each part's corner sits relative to its joint, in drawn pixels\n\nconst D := %g        # píxeles del dibujo por unidad de la escena / drawn pixels per scene unit\nconst AT := {\n" % D)
         for n in sorted(pivots):
             f.write('\t"%s": Vector2(%d, %d),\n' % ((n,) + pivots[n]))
         f.write("}\n\n## Medidas del esqueleto de cada edad: torso, brazo, antebrazo, muslo, espinilla\n## Skeleton measurements for each age: torso, arm, forearm, thigh, shin\nconst BONES := {\n")

@@ -8,18 +8,38 @@ extends RefCounted
 ## Kroker at every age and for the passers-by.
 
 const STANCE := 0.6          # parte del ciclo con el pie en el suelo / share of the cycle with the foot on the ground
+const SIT_LEAN := 0.14
 const FAR := Color(0.6, 0.58, 0.7)
 static var _tex := {}
+static var _asked := {}
 
 
 static func tex(part: String) -> Texture2D:
 	if not _tex.has(part):
-		_tex[part] = load("res://assets/ending/%s.png" % part)
+		var path := "res://assets/ending/%s.png" % part
+		_tex[part] = ResourceLoader.load_threaded_get(path) if _asked.has(part) else load(path)
 	return _tex[part]
 
 
+## Va cargando los dibujos por detrás, para que no haya tirones / Loads the drawings in the background, so there are no hitches
+static func preload_all() -> void:
+	for part: String in EndingParts.AT:
+		if not _tex.has(part) and not _asked.has(part):
+			_asked[part] = true
+			ResourceLoader.load_threaded_request("res://assets/ending/%s.png" % part)
+
+
+## Suelta la memoria al acabar / Frees the memory when it's over
+static func free_all() -> void:
+	for part: String in _asked:
+		if not _tex.has(part):
+			ResourceLoader.load_threaded_get("res://assets/ending/%s.png" % part)
+	_asked.clear()
+	_tex.clear()
+
+
 static func put(ci: CanvasItem, part: String, xf: Transform2D, mod := Color.WHITE) -> void:
-	ci.draw_set_transform_matrix(xf)
+	ci.draw_set_transform_matrix(xf * Transform2D(0.0, Vector2.ONE / EndingParts.D, 0.0, Vector2.ZERO))
 	ci.draw_texture(tex(part), EndingParts.AT[part], mod)
 
 
@@ -40,8 +60,19 @@ static func _foot(u: float, stride: float, lift: float) -> Vector3:
 	return Vector3(lerpf(-stride, stride, smoothstep(0.0, 1.0, w)), -6.0 * (1.0 - w) - lift * sin(w * PI), lerpf(0.55, -0.22, w))
 
 
+## Dónde queda la base del cuello en reposo, respecto a los pies: la cámara la sigue
+## Where the base of the neck rests, relative to the feet: the camera follows it
+static func neck_rest(who: String, o: Dictionary) -> Vector2:
+	var bn: Array = o["bones"]
+	var kx: float = bn[0] / EndingParts.BONES[who][0]
+	var sit: float = o.get("sit", 0.0)
+	var lie: float = o.get("lie", 0.0)
+	var hip := Vector2(0, -7.0 * kx - (float(bn[3]) + float(bn[4])) * 0.988).lerp(Vector2(0, -float(o.get("seat", 58.0))), maxf(sit, lie))
+	return hip + Vector2(0, -float(bn[0])).rotated(lerpf(lerpf(o["lean"], SIT_LEAN, sit), -PI / 2.0, lie))
+
+
 ## o: bones [torso, brazo, antebrazo, muslo, espinilla], stride, lift, phase (0..1), mv (0..1 andando),
-## lean, droop (cabeza), sit, lie, seat (altura de la cadera sentado), arms, hold, blink, tint, head, hscale, run
+## lean, droop (cabeza), sit, lie, seat (altura de la cadera sentado), arms, hold, eyes, tint, head, hscale, run
 static func draw(ci: CanvasItem, who: String, at: Vector2, o: Dictionary) -> void:
 	var own: Array = EndingParts.BONES[who]
 	var bn: Array = o.get("bones", own)
@@ -62,10 +93,10 @@ static func draw(ci: CanvasItem, who: String, at: Vector2, o: Dictionary) -> voi
 	var ankle := 7.0 * kx
 	var leg: float = bn[3] + bn[4]
 	# La cadera sube y baja con los pasos; quieto, respira / The hip rises and falls with the steps; standing, he breathes
-	var bob := (cos(g * TAU * 2.0) * 1.6 + 1.6) * mv + sin(t * 1.6) * 0.5 * (1.0 - mv)
+	var bob := (cos(g * TAU * 2.0) * 1.9 + 1.9) * mv + sin(t * 1.6) * 0.5 * (1.0 - mv)
 	var hip := Vector2(0, -ankle - leg * (0.988 - 0.03 * run) + bob - absf(sin(g * TAU)) * 7.0 * run)
 	hip = hip.lerp(Vector2(0, -float(o.get("seat", 58.0))), maxf(sit, lie))
-	var lean: float = lerpf(float(o.get("lean", 0.1)) + sin(g * TAU * 2.0 + 0.6) * 0.012 * mv + sin(t * 1.6) * 0.008, 0.34, sit)
+	var lean: float = lerpf(float(o.get("lean", 0.1)) + sin(g * TAU * 2.0 + 0.6) * 0.012 * mv + sin(t * 1.6) * 0.008, SIT_LEAN, sit)
 	lean = lerpf(lean, -PI / 2.0, lie)
 	var legs := []
 	for i in 2:
@@ -91,7 +122,7 @@ static func draw(ci: CanvasItem, who: String, at: Vector2, o: Dictionary) -> voi
 	var up := Vector2(sin(lean), -cos(lean))
 	var side := Vector2(cos(lean), sin(lean))
 	var neck: Vector2 = hip + up * (float(bn[0]) - 1.0) + side * 1.0
-	var sho: Vector2 = hip + up * (float(bn[0]) - 10.0 * kx) - side * 2.0
+	var sho: Vector2 = hip + up * (float(bn[0]) - 9.0 * kx) - side * 2.5
 	# Brazos / Arms
 	var sw := cos(g * TAU) * (0.3 + 0.75 * run) * mv
 	var arm := [[sw, sw - 0.2 - 1.3 * run - 0.12 * absf(sw)], [-sw, -sw - 0.2 - 1.3 * run]]
@@ -124,10 +155,13 @@ static func draw(ci: CanvasItem, who: String, at: Vector2, o: Dictionary) -> voi
 	_arm(ci, who, base, sho + side * 4.0, arm[1], bn, own, kx, dark)
 	_leg(ci, who, base, hip + side * 2.0, legs[1], bn, own, kx, dark)
 	_leg(ci, who, base, hip, legs[0], bn, own, kx, tint)
+	var droop: float = lerpf(float(o.get("droop", 0.3)) + sin(g * TAU * 2.0 - 0.7) * 0.018 * mv, 0.0, lie)
+	var nod := lean * lerpf(0.5, 1.0, lie) + droop
+	# El cuello va por detrás del torso: lo tapa la ropa / The neck goes behind the torso: the clothes cover it
+	put(ci, "neck_" + who, base * Transform2D(lerpf(lean, nod, 0.4), Vector2(kx, kx), 0.0, neck), tint)
 	put(ci, "torso_" + who, base * Transform2D(lean, Vector2(kx, kx), 0.0, hip), tint)
 	var hs: float = o.get("hscale", 1.0)
-	var droop: float = lerpf(float(o.get("droop", 0.3)) + sin(g * TAU * 2.0 - 0.7) * 0.02 * mv, 0.0, lie)
-	put(ci, o.get("head", "head_" + who) + ("_blink" if o.get("blink", false) else ""), base * Transform2D(lean * lerpf(0.5, 1.0, lie) + droop, Vector2(hs, hs), 0.0, neck), tint)
+	put(ci, o.get("head", "head_" + who) + String(o.get("eyes", "")), base * Transform2D(nod, Vector2(hs, hs), 0.0, neck), tint)
 	var hand := _arm(ci, who, base, sho, arm[0], bn, own, kx, tint)
 	match o.get("hold", ""):
 		"case":
