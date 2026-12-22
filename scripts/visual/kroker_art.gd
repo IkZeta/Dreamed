@@ -64,7 +64,14 @@ const BODY_SQ := Transform2D(0.0, Vector2(SQUASH_X, SQUASH_Y), 0.0, Vector2(100.
 ## Legs at half length: this much is taken off the top of the trouser leg (the pajama top hides the
 ## cut) and everything above moves down by the same amount. The slippers are untouched.
 const LEG_CUT := 15.0
-const UPPER_SQ := Transform2D(0.0, Vector2(SQUASH_X, SQUASH_Y), 0.0, Vector2(100.0 * (1.0 - SQUASH_X), 288.0 * (1.0 - SQUASH_Y) + LEG_CUT * SQUASH_Y))
+## Ancho de la camiseta y los brazos (menos = más estrecha) / Width of the shirt and arms (less = narrower)
+const SHIRT_X := 0.9
+## Cuántos píxeles de juego sube el cuerpo respecto a las piernas más cortas que se probaron (29):
+## así la zona de golpe y las armas siguen a LEG_CUT solas
+## How many game pixels the body rises from the shortest legs tried (29): this way the hurt zone
+## and the weapons follow LEG_CUT by themselves
+const BODY_UP := (29.0 - LEG_CUT) * SQUASH_Y * 0.5
+const UPPER_SQ := Transform2D(0.0, Vector2(SHIRT_X, SQUASH_Y), 0.0, Vector2(100.0 * (1.0 - SHIRT_X), 288.0 * (1.0 - SQUASH_Y) + LEG_CUT * SQUASH_Y))
 const HEAD_SQ := Transform2D(0.0, Vector2(1.02, 1.0), 0.0, Vector2(-2.0, (288.0 - 184.0) * (1.0 - SQUASH_Y) + LEG_CUT * SQUASH_Y))
 static var _sq := Transform2D.IDENTITY
 ## Intro con la pistola de dedos: la levanta junto a la cara, hace girar el dedo, "recarga" y
@@ -96,7 +103,7 @@ static func _sp(name: String) -> String:
 ## back, the body tilted forward and the hands on the floor, alternating arm and leg.
 const CRAWL_TILT := 0.8
 const CRAWL_LEG := 0.5
-const CRAWL_DROP := -3.0
+const CRAWL_DROP := -3.0 + BODY_UP * 1.4
 ## Con las piernas cortas, las manos se apoyan más adelante / With short legs, the hands rest further ahead
 const CRAWL_REACH := 0.75
 const HIP := Vector2(100, 288.0 - (61.0 - LEG_CUT) * SQUASH_Y)

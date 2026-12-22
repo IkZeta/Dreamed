@@ -72,7 +72,7 @@ func attack() -> bool:
 ## Dónde tiene Kroker la mano del yoyó (en el mundo) / Where Kroker's yo-yo hand is (in the world)
 func hand_pos() -> Vector2:
 	var side := 1.0 if hand() == "r" else -1.0
-	return player.global_position + Vector2(20.0 * side * player._facing, -22.0)
+	return player.global_position + Vector2(20.0 * side * player._facing, -22.0 - KrokerArt.BODY_UP)
 
 
 ## El tirón: el enemigo sale disparado hacia Kroker y pasa de largo; puede caer por un agujero

@@ -166,7 +166,7 @@ func charge_anchor() -> Vector2:
 
 
 func _nozzle_base() -> Vector2:
-	return player.global_position + Vector2(0, -18)
+	return player.global_position + Vector2(0, -18.0 - KrokerArt.BODY_UP)
 
 
 ## Hacia dónde apunta la boquilla / Where the nozzle points

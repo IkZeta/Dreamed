@@ -33,8 +33,8 @@ var cast_anim := 0.0         # 1 → 0 al lanzar un rayo / after casting lightni
 var reload_anim := 0.0       # 1 → 0: intro de la pistola de dedos / finger-gun intro
 const RELOAD_TIME := 1.5
 ## Zona donde le pueden dar: solo el cuerpo (la cabeza no cuenta) / Where he can be hit: only the body (the head doesn't count)
-const HURT := Vector2(0, -23)
-const HURT_R := 18.0
+const HURT := Vector2(0, -23.0 - KrokerArt.BODY_UP * 0.5)
+const HURT_R := 18.0 + KrokerArt.BODY_UP * 0.25
 var armed := true            # lleva el arma en la mano / holds the weapon
 var _dead_t := 0.0
 var hurt_lean := 0.0         # retroceso al recibir daño / recoil when hit
@@ -444,7 +444,7 @@ func marked() -> bool:
 func _draw_exam_mark() -> void:
 	if not marked():
 		return
-	var top := Vector2(0, -112 + sin(_t * 4.0) * 3.0)
+	var top := Vector2(0, -112.0 - KrokerArt.BODY_UP + sin(_t * 4.0) * 3.0)
 	var red := Color("e0303a")
 	var to := exam_mark.global_position + Vector2(0, -60) - global_position
 	var n := 14
@@ -898,7 +898,7 @@ func _draw_hearth_ring() -> void:
 	var size := UITheme.pixel_size(14)
 	var text := Settings.controls_text(tr("SHADES_PROMPT" if locker else "HEARTH_PROMPT")).to_upper()
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	var c := Vector2(0, -158 + sin(_t * 3.0) * 2.0)
+	var c := Vector2(0, -158.0 - KrokerArt.BODY_UP + sin(_t * 3.0) * 2.0)
 	draw_rect(Rect2(c + Vector2(-w / 2.0 - 30, -20), Vector2(w + 44, 30)), Color(0.05, 0.03, 0.18, 0.6))
 	draw_colored_polygon(PackedVector2Array([c + Vector2(-w / 2.0 - 22, 4), c + Vector2(-w / 2.0 - 18, -12 - sin(_t * 12.0) * 2.0), c + Vector2(-w / 2.0 - 14, 4)]), Color("ffb06a"))
 	draw_string(font, c + Vector2(-w / 2.0 - 6, 2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("ffd07a"))
