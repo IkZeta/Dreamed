@@ -374,6 +374,8 @@ class Stage extends Control:
 		_once("puff", 97.0, "puff", -12.0, 0.8)
 		_once("trip", FALL + 0.1, "hole_fall", -12.0, 0.65)
 		_once("thud", FALL + 1.35, "land", -4.0, 0.5)
+		_once("cane", FALL + 1.75, "wood_clack", -14.0, 0.9)      # el bastón, contra el suelo / the cane, hitting the ground
+		_once("cane2", FALL + 1.93, "wood_clack", -21.0, 1.05)
 		var loops := {"s1": "amb_rain", "s2": "amb_school", "s5": "amb_rain", "s9": "amb_rain"}
 		var want: String = loops.get(SCENES[_scene_at(t)][0], "")
 		if want != _loop:
@@ -736,17 +738,20 @@ class Stage extends Control:
 			"s9":
 				_rain(ci, 300, 0.12, 12.0, 1.15)
 				if t < REVEAL:
+					var f := t - FALL - 0.2
+					if f > 0.0 and f < 2.2:      # al tropezar se le escapa el bastón / the cane slips from his hand as he trips
+						ci.draw_set_transform(Vector2(_hx() + 60.0 + 30.0 * f, 176.0 - 205.0 * f + 235.0 * f * f + _y()), -1.35 + 4.6 * f, Vector2.ONE / EndingParts.D)
+						ci.draw_texture(LifeRig.tex("cane"), EndingParts.AT["cane"], SCENES[i][4])
+						ci.draw_set_transform(Vector2.ZERO)
 					_mist(ci, x, 1.1, 190.0, 0.13)
 					return
 				ci.draw_texture_rect(LifeRig.tex("pit_front"), Rect2(_r(GRAVE - 104 - x), GY - 12 + _y(), 208, 72), false, Color(1, 1, 1, 1.0 - _fog()))
-				if _fog() < 0.5:         # su bastón, en el borde / his cane, on the edge
-					var c := Vector2(_r(GRAVE - 118 - x), GY + 2 + _y())
-					ci.draw_line(c + Vector2(-46, 4), c + Vector2(24, 0), Color("15121c"), 5.0)
-					ci.draw_line(c + Vector2(-46, 4), c + Vector2(24, 0), Color("7a5a3e"), 3.0)
-					ci.draw_line(c + Vector2(-46, 4), c + Vector2(-44, -6), Color("15121c"), 5.0)
-					ci.draw_line(c + Vector2(-46, 4), c + Vector2(-44, -5), Color("7a5a3e"), 3.0)
 				for k in 8:
 					_prop(ci, "folding", 1028 + k * 54 - x, 326, Color(0.86, 0.86, 0.9, 1.0 - _fog()))
+				# Su bastón, delante de la fosa: lo único que queda de él / His cane, in front of the pit: all that's left of him
+				ci.draw_set_transform(Vector2(_r(GRAVE - 52 - x), _r(325 + _y())), -0.09, Vector2.ONE / EndingParts.D)
+				ci.draw_texture(LifeRig.tex("cane"), EndingParts.AT["cane"], Color(0.95, 0.95, 1.0, 1.0 - _fog()))
+				ci.draw_set_transform(Vector2.ZERO)
 				_splashes(ci)
 				_mist(ci, x, 1.1, 316.0, 0.12)
 				_layer(ci, "near_trees", x, 1.5, true, Color(1, 1, 1, 1.0 - _fog()))

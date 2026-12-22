@@ -16,6 +16,7 @@ const AT := {
 	"arm_teen": Vector2(-50, -50),
 	"bed_front": Vector2(-170, -265),
 	"candle": Vector2(-30, -75),
+	"cane": Vector2(-130, -20),
 	"case": Vector2(-70, -30),
 	"chair": Vector2(-70, -345),
 	"easel": Vector2(-95, -310),

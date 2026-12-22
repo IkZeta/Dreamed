@@ -380,6 +380,9 @@ def hero():
     # Maletín y bastón / Briefcase and cane
     b = S("M-6,2 Q-6,-5 0,-5 Q6,-5 6,2", "#2a1c18", 2.4) + V("M-20,2 L20,2 L21,28 L-21,28 Z", "#5a3a2a", 3, 2, 0.35, 0.25, F(-24, 12, 50, 1.4, "#3a241a")) + F(-3, 9, 6, 6, "#c8a050") + F(-14, 9, 4, 5, "#3a241a") + F(10, 9, 4, 5, "#3a241a")
     part("case", -25, -9, 50, 41, b)
+    # El bastón suelto, con el centro en medio de la vara / The loose cane, centred on the middle of the shaft
+    b = S("M42,0 L-34,0 C-46,0 -47,15 -36,15 L-31,14", INK, 7.4) + S("M42,0 L-34,0 C-46,0 -47,15 -36,15 L-31,14", "#8a6242", 5) + S("M40,-1.2 L-34,-1.2 C-43,-1 -46,6 -43,11", "#c09468", 1.3) + F(36, -2.6, 7, 5.2, "#2a2428") + F(-25, -2.6, 4, 5.2, "#c8a860")
+    part("cane", -50, -6, 98, 28, b)
     # Gente: cabezas sin cara, tres peinados / People: faceless heads, three hairstyles
     for i, (h, r) in enumerate((("neat", 28), ("teen", 29), ("bun", 28))):
         q = lambda d: scale(d, r, r * 1.05)
