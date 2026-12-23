@@ -152,7 +152,7 @@ func _paint_pal(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 		"v_stadium0":          # en la grada, él solo / in the stands, all alone
 			var a := smoothstep(99.0, 101.0, t) * (1.0 - smoothstep(106.0, 108.4, t))
 			if a > 0.0:
-				LifeRig.draw(ci, "svinho", Vector2(610.0 - x, 196.0 + _y()), {"face": -1.0, "sit": 1.0, "mv": 0.0, "seat": 40.0, "size": 0.5, "t": t, "torso": 0.1, "nod": 0.2, "tint": Color(0.66, 0.74, 1.0, 0.75 * a)})
+				LifeRig.draw(ci, "svinho", Vector2(610.0 - x, 224.0 + _y()), {"face": -1.0, "sit": 1.0, "mv": 0.0, "seat": 40.0, "size": 0.5, "t": t, "torso": 0.1, "nod": 0.2, "tint": Color(0.66, 0.74, 1.0, 0.75 * a)})
 
 
 ## Van alternando los cabezazos: de quién viene el balón / They take turns heading it: who the ball comes from
