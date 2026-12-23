@@ -189,6 +189,7 @@ func _act(o: Dictionary, now: float) -> void:
 		o["reach_to"] = Vector2(40.0 + 5.0 * cos(now * 12.0), 2.0 + 3.0 * sin(now * 12.0))
 		if now < 24.6:
 			o["item"] = "p_whisk"
+			o["stiff"] = 2.0
 			o["item_fix"] = 0.2 * sin(now * 12.0)
 		o["nod"] = 0.06 + 0.04 * sin(now * 6.0) if now < 24.4 else -0.08
 	var on := _at_work(now)
@@ -199,6 +200,7 @@ func _act(o: Dictionary, now: float) -> void:
 		o["reach_to"] = Vector2(50.0, 26.0 - 20.0 * k)
 		o["item"] = "p_knife"
 		o["item_fix"] = -0.4 * k
+		o["stiff"] = 2.4
 		o["torso"] = float(o["lean"]) + 0.06 - 0.03 * k
 		o["nod"] = lerpf(float(o["lean"]) * 0.5 + float(o["droop"]), 0.3 - 0.03 * k, on)
 	elif now > 47.8 and now < 77.0 and _go(now) < 0.5:     # en el autobús, agarrado a la barra / on the bus, holding the rail

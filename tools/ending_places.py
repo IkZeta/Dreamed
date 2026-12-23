@@ -505,6 +505,9 @@ def superk(A, K, bricks, stars):
     prop("u_barrel", -28, -60, 56, 68, b)
     b = V("M-8,-8 h16 l-2,16 h-12 Z", "#e8e4dc", 2, 1) + F(-7.4, -3, 14.6, 5, "#c84a3a") + E(0, -8, 8, 2.4, "#c88a4a")
     prop("u_cup", -10, -12, 20, 22, b)
+    # tenedor, agarrado por el mango / a fork, held by its handle
+    b = S("M0,10 V-12", INK, 4.4) + S("M0,10 V-12", "#c8ccd4", 2.2) + S("M-3,-22 V-15 Q-3,-11 0,-11 Q3,-11 3,-15 V-22 M0,-22 V-12", INK, 3.4) + S("M-3,-22 V-15 Q-3,-11 0,-11 Q3,-11 3,-15 V-22 M0,-22 V-12", "#c8ccd4", 1.4)
+    prop("u_fork", -7, -26, 14, 40, b)
 
     # ================================================================ El incendio / The fire
     rng = random.Random(63)

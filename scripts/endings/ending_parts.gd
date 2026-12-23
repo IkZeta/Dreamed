@@ -496,6 +496,7 @@ const AT := {
 	"u_dark": Vector2(0, 0),
 	"u_facade": Vector2(0, 0),
 	"u_fire": Vector2(0, 50),
+	"u_fork": Vector2(-25, -70),
 	"u_home": Vector2(0, 50),
 	"u_park": Vector2(0, 50),
 	"u_snow": Vector2(0, 50),

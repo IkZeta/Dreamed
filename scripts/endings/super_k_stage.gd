@@ -92,7 +92,7 @@ func _paint_crowd(ci: CanvasItem, id: String, x: float, i: int) -> void:
 			for g: Array in [[250.0, 0], [790.0, 2], [846.0, 0]]:
 				_person(ci, "kid", g[1], float(g[0]) - x, {"mv": 0.0, "y": 295.0 - 4.0 * absf(sin(t * 4.0 + float(g[0]))), "flail": 0.4 + 0.4 * sin(t * 4.0 + float(g[0])), "size": 0.92})
 		"u_snow":              # los que no tienen adónde ir / those with nowhere to go
-			_person(ci, "old", 1, 542.0 - x, {"mv": 0.0, "face": -1.0, "y": 296.0, "lean": 0.12, "droop": 0.24 - 0.2 * smoothstep(SOUP - 0.6, SOUP + 0.4, t), "reach": smoothstep(SOUP - 0.4, SOUP + 0.4, t), "reach_to": Vector2(34.0, lerpf(12.0, -4.0, smoothstep(SOUP + 1.0, SOUP + 2.0, t)))})
+			_person(ci, "old", 1, 542.0 - x, {"key": "homeless", "mv": 0.0, "face": -1.0, "y": 296.0, "lean": 0.12, "droop": 0.24 - 0.2 * smoothstep(SOUP - 0.6, SOUP + 0.4, t), "reach": smoothstep(SOUP - 0.6, SOUP + 0.1, t), "reach_to": Vector2(_key(t, [[SOUP + 0.5, 19.0], [SOUP + 1.4, 13.0]]), _key(t, [[SOUP + 0.5, 34.0], [SOUP + 2.0, 6.0]]))})
 			for g: Array in [[318.0, 0, 1.0], [384.0, 2, 1.0], [492.0, 0, -1.0], [820.0, 2, 1.0], [890.0, 1, -1.0]]:
 				_person(ci, "old", g[1], float(g[0]) - x, {"mv": 0.0, "face": g[2], "y": 300.0, "lean": 0.16, "droop": 0.26 + 0.03 * sin(t + float(g[0])), "size": 0.94, "reach": 0.8, "reach_to": Vector2(30.0, 16.0)})
 		"u_square":            # todos aplauden / everyone applauds
@@ -103,6 +103,9 @@ func _paint_crowd(ci: CanvasItem, id: String, x: float, i: int) -> void:
 
 
 func _paint_pal(ci: CanvasItem, id: String, _x: float, _i: int) -> void:
+	if id == "u_snow" and t >= SOUP + 0.3:       # y se lo queda entre las manos / and he keeps it in his hands
+		var p := _hand("homeless", Vector2(-200.0, 0.0))
+		_spin(ci, "u_cup", p.x, p.y, 0.0)
 	match id:
 		"u_park":
 			_flying(ci, 64.0, 152.0, Color(1.05, 1.03, 0.96), 0.8)
@@ -215,7 +218,7 @@ func _act(o: Dictionary, now: float) -> void:
 			o["shut"] = now > 48.9 and now < 50.4
 	elif now > 60.8 and now < 66.0:              # saluda, le da algo de vergüenza / he waves, a bit embarrassed
 		o["reach"] = _key(now, [[61.4, 0.0], [62.2, 1.0], [64.6, 1.0], [65.4, 0.0]])
-		o["reach_to"] = Vector2(30.0 + 7.0 * sin(now * 7.0), -50.0)
+		o["reach_to"] = Vector2(50.0 + 5.0 * sin(now * 8.0), -36.0 - 3.0 * cos(now * 8.0))
 		o["nod"] = _key(now, [[60.8, -0.02], [62.0, -0.1], [64.0, -0.08], [65.2, 0.12], [66.0, -0.02]])
 	if now > 75.4:                               # se sienta a cenar / he sits down to dinner
 		var up: float = o["lean"]
@@ -227,7 +230,13 @@ func _act(o: Dictionary, now: float) -> void:
 		for d: float in [83.2, 87.4, 91.6]:      # come despacio / he eats slowly
 			if now > d and now < d + 3.0:
 				o["reach"] = _key(now, [[d, 0.0], [d + 1.0, 1.0], [d + 1.5, 1.0], [d + 2.6, 0.0]])
-				o["reach_to"] = Vector2(27.0, -12.0)
+				# Pincha, se lo lleva a la boca y mastica / He spears some, brings it to his mouth and chews
+				o["reach_to"] = Vector2(_key(now, [[d + 0.3, 42.0], [d + 1.0, 47.0], [d + 1.6, 47.0], [d + 2.2, 42.0]]), _key(now, [[d + 0.3, 20.0], [d + 1.0, -7.0], [d + 1.6, -7.0], [d + 2.2, 20.0]]))
+				o["item"] = "u_fork"
+				o["item_fix"] = _key(now, [[d + 0.4, 0.5], [d + 1.0, -1.15], [d + 1.6, -1.15], [d + 2.2, 0.4]])
+				o["nod"] += 0.1 * _key(now, [[d + 0.6, 0.0], [d + 1.1, 1.0], [d + 1.5, 1.0], [d + 1.9, 0.0]])
+			if now > d + 1.5 and now < d + 3.6:
+				o["nod"] += 0.022 * sin(now * 13.0)
 		o["shut"] = fposmod(now, 4.6) < 0.18 or (now > 77.4 and now < 78.2)
 
 

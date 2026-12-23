@@ -204,6 +204,8 @@ Al vencer a Evil Ad, el final depende de cómo hayas jugado (`Endings.pick()`, e
 
   Todos comparten motor, `scripts/endings/life_stage.gd` (escenas y edades que se funden, cámara, gente, música), y cada uno es un guion aparte (`*_stage.gd`). Los trajes y los amigos de perfil están en `tools/ending_cast.py`, sus decorados en `tools/ending_places.py` y los temas en `tools/orchestra.py`.
 
+**Movimiento.** `LifeRig` da inercia a cada figura con `key`: los huesos persiguen su postura como muelles (cabeza, brazos y pelo llegan un poco después que el cuerpo), los giros pasan por el perfil estrecho y `_key()` recorre los puntos sin frenar en cada uno. Lo que se lanza sale de la mano (`_let_go`) y llega a la del otro (`_hand`). `stiff` tensa los gestos secos y `laugh` sacude los hombros.
+
 ### Jefes
 
 Los jefes tienen **tiempo límite**: 2:30 los muebles, 2:00 El Chef, 2:30 el Ovni y 3:30 Evil Ad. Si aguantas, el jefe se retira y pasas; si lo derrotas antes, te llevas **un nivel de regalo**. Todos son un 25 % más duros en las dos dificultades.

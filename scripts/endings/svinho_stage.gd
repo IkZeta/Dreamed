@@ -140,7 +140,7 @@ func _paint_pal(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 	match id:
 		"v_plaza0":
 			var up := _header(false)
-			_friend_small(ci, "svinho", 66.0, Color(1.06, 1.02, 0.94), {"face": -1.0 if up else 1.0, "droop": -0.12 * _touch(false), "y": GY - 5.0 * _touch(false)})
+			_friend_small(ci, "svinho", 88.0, Color(1.06, 1.02, 0.94), {"face": -1.0 if up else 1.0, "droop": -0.12 * _touch(false), "y": GY - 5.0 * _touch(false)})
 		"v_academy":
 			_friend(ci, "svinho", -62.0, Color(1.02, 1.02, 1.0), {"run": _rush(t), "stride": _mix(t, "stride") * lerpf(1.0, 1.5, _rush(t)), "flail": 0.7 * smoothstep(35.0, 35.6, t) * (1.0 - smoothstep(37.0, 37.6, t)) * (0.7 + 0.3 * sin(t * 9.0))})
 		"v_stadium1":          # corre a su lado hasta que ya no / he runs beside him until he doesn't
@@ -177,7 +177,7 @@ func _paint_front(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 			if t > 14.0:
 				var f := fposmod(t / 0.9, 1.0)
 				var a := Vector2(_hx() + 8.0, 116.0)
-				var b := Vector2(_hx() + 58.0, 118.0)
+				var b := Vector2(_hx() + 84.0, 118.0)
 				var p := a.lerp(b, f) if _header(true) else b.lerp(a, f)
 				_spin(ci, "v_ball", p.x, p.y - 4.0 - 26.0 * sin(f * PI), t * 5.0, Color(1.04, 1.02, 0.96), 0.9)
 		"v_academy":
@@ -195,10 +195,12 @@ func _paint_front(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 		"v_plaza1":
 			var f := t - 76.6              # el balón se les escapa y se lo devuelve / the ball gets away and he gives it back
 			if f > 0.0 and f < 0.7:
-				_spin(ci, "v_ball", lerpf(604.0 - x, _hx() + 46.0, f / 0.7), 168.0 - 34.0 * sin(f / 0.7 * PI), f * 9.0, Color(0.8, 0.84, 0.94))
+				var h := _hand("injured", Vector2(_hx() + 46.0, 168.0))
+				_spin(ci, "v_ball", lerpf(604.0 - x, h.x, f / 0.7), lerpf(168.0, h.y, f / 0.7) - 34.0 * sin(f / 0.7 * PI), f * 9.0, Color(0.8, 0.84, 0.94))
 			var g := t - 79.7
+			var from := _let_go("give", 79.7, "injured", Vector2(_hx() + 46.0, 168.0))
 			if g > 0.0 and g < 0.8:
-				_spin(ci, "v_ball", lerpf(_hx() + 46.0, 630.0 - x, g / 0.8), 168.0 - 40.0 * sin(g / 0.8 * PI), g * 9.0, Color(0.8, 0.84, 0.94))
+				_spin(ci, "v_ball", lerpf(from.x, 630.0 - x, g / 0.8), lerpf(from.y, 168.0, g / 0.8) - 40.0 * sin(g / 0.8 * PI), g * 9.0, Color(0.8, 0.84, 0.94))
 			_splashes(ci)
 			_rain(ci, 260, 0.3, 11.0, 1.25)
 		"v_stadium0":
@@ -230,8 +232,12 @@ func _seen() -> bool:
 
 func _act(o: Dictionary, now: float) -> void:
 	if now > 13.6 and now < 27.6:                # de cabeza / headers
-		o["droop"] -= 0.14 * _touch(true)
-		o["at"].y -= 5.0 * _touch(true)
+		# Se agacha un poco, salta a por él y cabecea / He dips a little, springs up to it and heads it
+		var f := fposmod(now / 0.9, 1.0)
+		var dip := sin(clampf((f - 0.45) / 0.4, 0.0, 1.0) * PI) * float(not _header(true)) if now < 26.8 else 0.0
+		o["nod"] = float(o["lean"]) * 0.5 + float(o["droop"]) - 0.16 * dip + 0.1 * _touch(true) - 0.12
+		o["torso"] = float(o["lean"]) - 0.06 * dip + 0.05 * _touch(true)
+		o["at"].y += 3.0 * dip - 7.0 * _touch(true)
 		o["shut"] = _touch(true) > 0.4
 	elif now > 33.0 and now < 37.6:              # le dan la mano / they shake his hand
 		o["reach"] = _key(now, [[34.0, 0.0], [34.8, 1.0], [36.2, 1.0], [36.9, 0.0]])
@@ -253,8 +259,9 @@ func _act(o: Dictionary, now: float) -> void:
 			o["nod"] = _key(now, [[62.8, 0.25], [63.8, -0.12], [66.0, -0.12], [67.0, 0.34], [67.8, 0.25]])
 			o["shut"] = o["shut"] or (now > 66.4 and now < 67.4)
 		elif now > 75.8 and now < 81.0:          # tiene el balón en las manos otra vez / the ball's in his hands again
-			o["reach"] = _key(now, [[76.7, 0.0], [77.25, 1.0], [79.6, 1.0], [80.2, 0.0]])
-			o["reach_to"] = Vector2(38.0, 10.0) if now > 77.2 and now < 79.3 else Vector2(44.0, 2.0)
+			o["reach"] = _key(now, [[76.7, 0.0], [77.25, 1.0], [79.9, 1.0], [80.5, 0.0]])
+			o["reach_to"] = Vector2(_key(now, [[77.25, 46.0], [77.45, 36.0], [79.3, 38.0], [79.5, 30.0], [79.72, 54.0]]), _key(now, [[77.25, -2.0], [77.5, 14.0], [78.0, 9.0], [79.3, 9.0], [79.5, 16.0], [79.72, -8.0]]))
+			o["stiff"] = 1.4
 			o["nod"] = _key(now, [[76.4, 0.25], [77.4, 0.3], [79.0, 0.3], [79.8, 0.02], [81.0, 0.25]])
 			if now > 77.28 and now < 79.7:
 				o["item"] = "v_ball"
@@ -267,7 +274,7 @@ func _act(o: Dictionary, now: float) -> void:
 		else:                                    # lo suelta y le pega / he drops it and strikes
 			o["reach"] = _key(now, [[SHOT - 0.9, 1.0], [SHOT - 0.6, 0.6], [SHOT, 0.0]])
 			o["reach_to"] = Vector2(34.0, 20.0)
-		o["torso"] = _key(now, [[SHOT - 0.8, up], [SHOT - 0.3, 0.16], [SHOT + 0.1, -0.16], [SHOT + 0.8, 0.02], [SHOT + 2.0, up]])
+		o["torso"] = _key(now, [[SHOT - 0.8, up], [SHOT - 0.3, 0.26], [SHOT + 0.08, -0.26], [SHOT + 0.35, -0.2], [SHOT + 1.1, 0.04], [SHOT + 2.0, up]])
 		o["nod"] = _key(now, [[87.4, 0.23], [88.4, 0.32], [89.0, -0.04], [SHOT - 0.4, 0.2], [SHOT + 0.3, 0.0], [102.0, 0.0], [104.0, 0.34]])
 		o["at"].y += _key(now, [[SHOT - 0.4, 0.0], [SHOT, -3.0], [SHOT + 0.5, 1.6], [SHOT + 1.0, 0.0]])
 		if now > SHOT - 0.35 and now < SHOT + 0.7:

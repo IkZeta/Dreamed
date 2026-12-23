@@ -4,12 +4,12 @@ extends Control
 ## resolución. Kroker anda y el mundo se funde a su alrededor; él se funde de una edad a la siguiente
 ## sin perder el paso. Cada final hereda de aquí y pone su guion (_plan), sus decorados (_paint_*), lo
 ## que él hace (_act) y cómo se aleja la cámara al acabar.
-## Todo es función del tiempo (t): se puede saltar a cualquier punto.
+## Todo es función del tiempo (t): se puede saltar a cualquier punto. Encima, LifeRig le da inercia.
 ## The endings' engine: a whole life in close-up, from mid torso up, at low resolution. Kroker walks
 ## and the world dissolves around him; he dissolves from one age into the next without breaking step.
 ## Each ending inherits from here and supplies its script (_plan), its sets (_paint_*), what he does
 ## (_act) and how the camera pulls away at the end.
-## Everything is a function of time (t): it can jump to any point.
+## Everything is a function of time (t): it can jump to any point. On top, LifeRig adds inertia.
 
 const GY := 304.0          # línea de los pies / the feet line
 const Z := 2.5             # lo cerca que va el plano; igual que EndingParts.D, así el dibujo sale nítido / how close the shot is; same as EndingParts.D, so the art stays crisp
@@ -51,6 +51,7 @@ var _crowd: Array[Painter] = []
 var _near: Array[Painter] = []
 var _last_g := 0.0
 var _done := {}
+var _marks := {}
 var _loop := ""
 
 
@@ -277,15 +278,34 @@ func _table(arr: PackedFloat32Array, at: float) -> float:
 	return lerpf(arr[int(f)], arr[int(f) + 1], f - floorf(f))
 
 
-## Valor de una curva de puntos [momento, valor], con entradas y salidas suaves
-## Value of a curve of [moment, value] points, easing in and out
+## Valor de una curva de puntos [momento, valor]: pasa por los intermedios sin pararse y solo se
+## detiene en los extremos, en las cimas y en los tramos llanos (cúbica monótona)
+## Value of a curve of [moment, value] points: it flows through the ones in between and only comes to
+## rest at the ends, the peaks and the flat stretches (monotone cubic)
 func _key(at: float, pts: Array) -> float:
 	if at <= pts[0][0]:
 		return pts[0][1]
 	for i in range(1, pts.size()):
 		if at < pts[i][0]:
-			return lerpf(pts[i - 1][1], pts[i][1], smoothstep(float(pts[i - 1][0]), float(pts[i][0]), at))
+			var h: float = pts[i][0] - pts[i - 1][0]
+			var k := (at - float(pts[i - 1][0])) / h
+			return _hermite(pts[i - 1][1], pts[i][1], _slope(pts, i - 1) * h, _slope(pts, i) * h, k)
 	return pts[-1][1]
+
+
+static func _hermite(a: float, b: float, ma: float, mb: float, k: float) -> float:
+	var k2 := k * k
+	var k3 := k2 * k
+	return a * (2.0 * k3 - 3.0 * k2 + 1.0) + ma * (k3 - 2.0 * k2 + k) + b * (3.0 * k2 - 2.0 * k3) + mb * (k3 - k2)
+
+
+## Con qué velocidad pasa la curva por el punto i / How fast the curve goes through point i
+func _slope(pts: Array, i: int) -> float:
+	if i == 0 or i == pts.size() - 1:
+		return 0.0
+	var a: float = (float(pts[i][1]) - float(pts[i - 1][1])) / (float(pts[i][0]) - float(pts[i - 1][0]))
+	var b: float = (float(pts[i + 1][1]) - float(pts[i][1])) / (float(pts[i + 1][0]) - float(pts[i][0]))
+	return 2.0 * a * b / (a + b) if a * b > 0.0 else 0.0
 
 
 func _hx() -> float:
@@ -345,6 +365,7 @@ func advance(delta: float) -> void:
 
 
 func refresh() -> void:
+	LifeRig.clock = t
 	var i := _scene_at(t)
 	var k := _scene_k(i)
 	var a := _age_at(t)
@@ -485,7 +506,7 @@ func _confetti(ci: CanvasItem, x: float, n: int, a := 1.0) -> void:
 
 ## Alguien con su color: el amigo que le acompaña / Someone in colour: the friend walking with him
 func _friend(ci: CanvasItem, who: String, dx: float, tint: Color, o := {}) -> void:
-	var p := {"phase": _table(_phase, t) * 1.0 + 0.27, "mv": _go(t), "stride": _mix(t, "stride") * 1.05, "lean": 0.02, "droop": 0.0, "t": t, "tint": tint,
+	var p := {"key": "pal_" + who, "phase": _table(_phase, t) * 1.0 + 0.27, "mv": _go(t), "stride": _mix(t, "stride") * 1.05, "lean": 0.02, "droop": 0.0, "t": t, "tint": tint,
 		"eyes": ("_blink" if EndingParts.AT.has("head_%s_blink" % who) else "_sleep") if fposmod(t + 1.3, 3.7) < 0.15 else ""}
 	p.merge(o, true)
 	LifeRig.draw(ci, who, Vector2(_hx() + dx, float(o.get("y", GY)) + _y()), p)
@@ -497,6 +518,19 @@ func _friend_small(ci: CanvasItem, who: String, dx: float, tint: Color, o := {})
 	var p := {"bones": [b[0] * 0.74, b[1] * 0.74, b[2] * 0.74, b[3] * 0.56, b[4] * 0.56], "hscale": 1.1}
 	p.merge(o, true)
 	_friend(ci, who, dx, tint, p)
+
+
+## Dónde está ahora la mano de alguien / Where someone's hand is right now
+func _hand(key: String, or_else: Vector2) -> Vector2:
+	return (LifeRig.hands[key] as Vector2) - Vector2(0, _y()) if LifeRig.hands.has(key) else or_else
+
+
+## Desde dónde soltó algo en el momento "at": lo que se lanza sale de la mano
+## Where he let go of something at moment "at": whatever is thrown leaves from the hand
+func _let_go(id: String, at: float, key: String, or_else: Vector2) -> Vector2:
+	if t <= at + 0.02 and t > at - 0.2:
+		_marks[id] = _hand(key, or_else)
+	return _marks.get(id, or_else)
 
 
 ## Un dibujo suelto, girado / A loose drawing, rotated
@@ -553,7 +587,7 @@ func _pose(q: int, now: float) -> Dictionary:
 	var age: Dictionary = ages[a[q]]
 	var id: String = age["id"]
 	var r := lerpf(EndingParts.HEAD_R[ages[a[0]]["id"]], EndingParts.HEAD_R[ages[a[1]]["id"]], a[2])
-	var o := {"id": id, "bones": _bones(a), "r": r, "hscale": r / float(EndingParts.HEAD_R[id]), "phase": _table(_phase, now), "mv": _go(now), "stride": _mix(now, "stride") * lerpf(1.0, 1.5, _rush(now)),
+	var o := {"id": id, "key": id, "bones": _bones(a), "r": r, "hscale": r / float(EndingParts.HEAD_R[id]), "phase": _table(_phase, now), "mv": _go(now), "stride": _mix(now, "stride") * lerpf(1.0, 1.5, _rush(now)),
 		"lift": 6.0, "lean": _mix(now, "lean"), "droop": _mix(now, "droop"), "hold": age.get("hold", ""), "run": _rush(now), "t": now, "sit": 0.0, "lie": 0.0, "seat": 58.0,
 		"at": Vector2(_hx(), GY + _y()), "shut": fposmod(now, 4.3) < 0.16 or fposmod(now, 11.0) < 0.5, "bare": false,
 		"eye": Vector2(0.81 * r, -0.95 * r - 6.0)}
@@ -588,8 +622,8 @@ func _wake(o: Dictionary, now: float) -> void:
 	o["at"].y += _key(now, [[6.2, 0.0], [6.55, -2.6], [6.95, 0.8], [7.15, 0.0], [7.9, 0.0], [8.05, -4.0], [8.33, 2.6], [8.55, 0.0]])
 	o["at"].y += sin(now * 2.1) * 0.5 * (1.0 - smoothstep(3.0, 3.6, now))
 	o["reach"] = _key(now, [[5.1, 0.0], [5.7, 1.0], [5.86, 1.0], [6.25, 0.0]])
-	o["specs"] = now > 5.15 and now < 5.8
-	o["bare"] = now < 5.8
+	o["specs"] = now > 5.15 and now < 5.86
+	o["bare"] = now < 5.86
 	o["shut"] = now < 2.1 or (now > 2.3 and now < 2.42) or (now > 5.62 and now < 5.9) or (now > 6.35 and now < 7.0)
 
 

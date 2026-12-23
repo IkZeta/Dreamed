@@ -10,6 +10,13 @@ extends RefCounted
 const STANCE := 0.6          # parte del ciclo con el pie en el suelo / share of the cycle with the foot on the ground
 const SIT_LEAN := 0.14
 const FAR := Color(0.6, 0.58, 0.7)
+## El reloj de la escena y la inercia de cada figura ("key"): los huesos persiguen a su postura como
+## muelles, así nada salta de golpe y la cabeza, los brazos y el pelo llegan un poco después que el cuerpo
+## The scene's clock and each figure's inertia ("key"): bones chase their pose like springs, so nothing
+## snaps and the head, arms and hair arrive a little after the body
+static var clock := 0.0
+static var _soft := {}
+static var hands := {}      # dónde ha quedado la mano de cada uno / where each one's hand ended up
 static var _tex := {}
 static var _asked := {}
 
@@ -36,6 +43,59 @@ static func free_all() -> void:
 			ResourceLoader.load_threaded_get("res://assets/ending/%s.png" % part)
 	_asked.clear()
 	_tex.clear()
+	_soft.clear()
+	hands.clear()
+
+
+## Lleva el muelle "bone" hacia "to"; w es lo tenso que está y z lo que se frena (menos de 1, se pasa y vuelve)
+## Drives spring "bone" towards "to"; w is how tight it is and z how damped (below 1, it overshoots and settles)
+static func _spring(m: Dictionary, bone: String, to: float, w: float, z: float, turn := false) -> float:
+	var dt: float = m["dt"]
+	if not m.has(bone) or dt < 0.0:
+		m[bone] = Vector2(to, 0.0)
+	var v: Vector2 = m[bone]
+	if turn:                 # por el lado corto / the short way round
+		v.x = to - wrapf(to - v.x, -PI, PI)
+	var n := ceili(dt * 240.0)
+	for i in n:
+		v.y += ((to - v.x) * w * w - 2.0 * z * w * v.y) * dt / n
+		v.x += v.y * dt / n
+	m[bone] = v
+	return v.x
+
+
+## La inercia de una figura; si el tiempo ha dado un salto, vuelve a empezar quieta
+## A figure's inertia; if time has jumped, it starts over at rest
+static func _motion(o: Dictionary) -> Dictionary:
+	if not o.has("key"):
+		return {"dt": -1.0}
+	var m: Dictionary = _soft.get_or_add(o["key"], {"at": -99.0})
+	var dt: float = clock - float(m["at"])
+	m["dt"] = dt if dt >= 0.0 and dt < 0.15 else -1.0
+	m["at"] = clock
+	return m
+
+
+## La cabeza, con el pelo que se queda atrás: se dibuja por franjas y las de arriba se corren "bend"
+## The head, with the hair trailing: drawn in strips, the upper ones shifted by "bend"
+static func _put_head(ci: CanvasItem, part: String, xf: Transform2D, bend: float, r: float, mod: Color) -> void:
+	if absf(bend) < 0.05:
+		put(ci, part, xf, mod)
+		return
+	var tx := tex(part)
+	var dim := tx.get_size() / EndingParts.D
+	var off: Vector2 = EndingParts.AT[part] / EndingParts.D
+	ci.draw_set_transform_matrix(xf)
+	const N := 14
+	for i in N:
+		var a := float(i) / N
+		var b := float(i + 1) / N
+		var ya := off.y + dim.y * a
+		var yb := off.y + dim.y * b
+		var da := bend * pow(clampf((-ya - r * 1.1) / r, 0.0, 1.6), 1.6)
+		var db := bend * pow(clampf((-yb - r * 1.1) / r, 0.0, 1.6), 1.6)
+		ci.draw_polygon(PackedVector2Array([Vector2(off.x + da, ya), Vector2(off.x + dim.x + da, ya), Vector2(off.x + dim.x + db, yb), Vector2(off.x + db, yb)]),
+			PackedColorArray([mod]), PackedVector2Array([Vector2(0, a), Vector2(1, a), Vector2(1, b), Vector2(0, b)]), tx)
 
 
 static func put(ci: CanvasItem, part: String, xf: Transform2D, mod := Color.WHITE) -> void:
@@ -77,7 +137,12 @@ static func draw(ci: CanvasItem, who: String, at: Vector2, o: Dictionary) -> voi
 	var own: Array = EndingParts.BONES[who]
 	var bn: Array = o.get("bones", own)
 	var kx: float = bn[0] / own[0]
-	var face: float = o.get("face", 1.0)
+	var m := _motion(o)
+	var stiff: float = o.get("stiff", 1.0)      # más tenso para los gestos secos: cortar, batir / tighter for sharp gestures: chopping, whisking
+	# Se da la vuelta: el cuerpo se estrecha, pasa y se abre hacia el otro lado / Turning round: the body narrows, passes and opens up the other way
+	var turned := clampf(_spring(m, "face", o.get("face", 1.0), 24.0, 0.9), -1.0, 1.0)
+	var face := (1.0 if turned >= 0.0 else -1.0) * lerpf(0.6, 1.0, smoothstep(0.0, 0.9, absf(turned)))
+	var turning := 1.0 - absf(turned)
 	var size: float = o.get("size", 1.0)
 	var tint: Color = o.get("tint", Color.WHITE)
 	var dark := Color(tint.r * FAR.r, tint.g * FAR.g, tint.b * FAR.b, tint.a)
@@ -96,11 +161,13 @@ static func draw(ci: CanvasItem, who: String, at: Vector2, o: Dictionary) -> voi
 	var bob := (cos(g * TAU * 2.0) * 1.9 + 1.9) * mv + sin(t * 1.6) * 0.5 * (1.0 - mv)
 	var hip := Vector2(0, -ankle - leg * (0.988 - 0.03 * run) + bob - absf(sin(g * TAU)) * 7.0 * run)
 	hip = hip.lerp(Vector2(0, -float(o.get("seat", 58.0))), maxf(sit, lie))
-	var lean: float = lerpf(float(o.get("lean", 0.1)) + sin(g * TAU * 2.0 + 0.6) * 0.012 * mv + sin(t * 1.6) * 0.008, SIT_LEAN, sit)
+	var lean: float = lerpf(float(o.get("lean", 0.1)) + sin(g * TAU * 2.0 + 0.6) * 0.012 * mv + sin(t * 1.6) * 0.008 + 0.13 * run, SIT_LEAN, sit)
 	lean = lerpf(lean, -PI / 2.0, lie)
 	# "torso" y "nod" mandan sobre el resto: para incorporarse, las piernas, la espalda y la cabeza van cada una a su ritmo
 	# "torso" and "nod" override the rest: to sit up, legs, back and head each move at their own pace
-	lean = o.get("torso", lean)
+	lean = _spring(m, "lean", o.get("torso", lean), 24.0 * stiff, 0.72)
+	var laugh: float = o.get("laugh", 0.0)      # la risa le sacude los hombros / laughter shakes his shoulders
+	var ha := absf(sin(t * 10.5)) * laugh
 	var back := clampf(-lean / (PI * 0.5), 0.0, 1.0)      # cuánto está recostado / how far he's lying back
 	var legs := []
 	for i in 2:
@@ -126,7 +193,9 @@ static func draw(ci: CanvasItem, who: String, at: Vector2, o: Dictionary) -> voi
 	var up := Vector2(sin(lean), -cos(lean))
 	var side := Vector2(cos(lean), sin(lean))
 	var neck: Vector2 = hip + up * (float(bn[0]) - 1.0) + side * 1.0
+	neck.y += 1.5 * turning - 0.8 * ha
 	var sho: Vector2 = hip + up * (float(bn[0]) - 9.0 * kx) - side * 2.5
+	sho.y -= 2.2 * ha
 	# Brazos / Arms
 	var sw := cos(g * TAU) * (0.3 + 0.75 * run) * mv
 	var arm := [[sw, sw - 0.2 - 1.3 * run - 0.12 * absf(sw)], [-sw, -sw - 0.2 - 1.3 * run]]
@@ -157,9 +226,12 @@ static func draw(ci: CanvasItem, who: String, at: Vector2, o: Dictionary) -> voi
 	# La mano sube a las gafas (o las baja) / The hand goes up to his glasses (or brings them down)
 	var hs: float = o.get("hscale", 1.0)
 	var droop: float = lerpf(float(o.get("droop", 0.3)) + sin(g * TAU * 2.0 - 0.7) * 0.018 * mv, 0.0, back)
-	var nod: float = o.get("nod", lean * lerpf(0.5, 1.0, back) + droop)
+	var nod: float = _spring(m, "nod", float(o.get("nod", lean * lerpf(0.5, 1.0, back) + droop)) + 0.1 * turning - 0.05 * ha, 15.0 * stiff, 0.6)
 	var reach: float = o.get("reach", 0.0)
 	if reach > 0.0:
+		# El hombro acompaña al brazo que se estira / The shoulder goes along with the reaching arm
+		if o.has("reach_to"):
+			sho += (o["reach_to"] as Vector2).limit_length(50.0) * Vector2(0.07, 0.05 if (o["reach_to"] as Vector2).y < 0.0 else 0.0) * reach
 		var up_l: float = bn[1]
 		var fo_l: float = bn[2]
 		var from := sho + Vector2(0, up_l).rotated(arm[0][0]) + Vector2(0, fo_l).rotated(arm[0][1])
@@ -170,6 +242,11 @@ static func draw(ci: CanvasItem, who: String, at: Vector2, o: Dictionary) -> voi
 		var fo := to.normalized() * d - Vector2(0, up_l).rotated(th)
 		arm[0] = [th, atan2(-fo.x, fo.y)]
 
+	for i in 2:
+		arm[i][0] = _spring(m, "arm%d" % i, arm[i][0], 25.0 * stiff, 0.74, true)
+		arm[i][1] = _spring(m, "fore%d" % i, arm[i][1], 21.0 * stiff, 0.66, true)
+	# El pelo persigue a la cabeza / The hair chases the head
+	var hair := clampf((_spring(m, "hair", nod + lean * 0.4, 10.0, 0.3) - nod - lean * 0.4) * 16.0 - cos(g * TAU * 2.0 - 1.0) * 0.7 * mv * (1.0 + run), -6.0, 6.0) * (1.0 - back)
 	# Orden: brazo y pierna del fondo, pierna de delante, torso, cabeza, brazo de delante
 	# Order: far arm and leg, near leg, torso, head, near arm
 	_arm(ci, who, base, sho + side * 4.0, arm[1], bn, own, kx, dark)
@@ -178,8 +255,10 @@ static func draw(ci: CanvasItem, who: String, at: Vector2, o: Dictionary) -> voi
 	# El cuello va por detrás del torso: lo tapa la ropa / The neck goes behind the torso: the clothes cover it
 	put(ci, "neck_" + who, base * Transform2D(lerpf(lean, nod, 0.4), Vector2(kx, kx), 0.0, neck), tint)
 	put(ci, "torso_" + who, base * Transform2D(lean, Vector2(kx, kx), 0.0, hip), tint)
-	put(ci, o.get("head", "head_" + who) + String(o.get("eyes", "")), base * Transform2D(nod, Vector2(hs, hs), 0.0, neck), tint)
+	_put_head(ci, o.get("head", "head_" + who) + String(o.get("eyes", "")), base * Transform2D(nod, Vector2(hs, hs), 0.0, neck), hair if o.has("key") else 0.0, EndingParts.HEAD_R.get(who, 20.0), tint)
 	var hand := _arm(ci, who, base, sho, arm[0], bn, own, kx, tint)
+	if o.has("key"):
+		hands[o["key"]] = base * (hand + Vector2(0, 2).rotated(arm[0][1]))
 	if o.has("item"):        # lo que lleva en la mano / what he's holding
 		put(ci, o["item"], base * Transform2D(float(o["item_fix"]) if o.has("item_fix") else arm[0][1] + float(o.get("item_turn", 0.0)), Vector2(kx, kx), 0.0, hand + Vector2(0, 2).rotated(arm[0][1])), tint)
 		_hand_over(ci, who, base, sho, arm[0], bn, own, kx, tint)

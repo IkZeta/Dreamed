@@ -15,7 +15,7 @@ const WINDOW := 340.0      # la ventana del pasillo / the hallway's window
 const DOOR := 607.0
 const SEAT := 446.0
 const SCREENS := [Rect2(640, 40, 100, 66), Rect2(746, 34, 84, 60), Rect2(636, 112, 70, 50), Rect2(560, 60, 72, 54), Rect2(566, 120, 62, 44), Rect2(712, 102, 116, 78), Rect2(640, 168, 66, 56), Rect2(712, 186, 72, 52), Rect2(790, 186, 58, 46)]
-const PULL := 35.2         # baja la persiana / he pulls the blind
+const PULL := 34.98        # baja la persiana / he pulls the blind
 const OFF := 92.0          # empiezan a apagarse / they start going off
 
 
@@ -127,8 +127,9 @@ func _paint_crowd(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 					_child(ci, 288.0 + k * 50.0 - x, 190.0 - absf(sin(t * 4.0 + k * 1.1)) * 6.0, 0.52, 250.0, 60.0, 180.0, 118.0, x, k)
 		"a_hall2":        # el repartidor / the courier
 			var k := _key(t, [[47.4, 0.0], [48.2, 1.0], [51.2, 1.0], [52.0, 0.0]])
+			var give := _key(t, [[48.5, 0.0], [49.1, 1.0], [49.6, 1.0], [50.3, 0.0]])      # se lo alarga / he holds it out
 			if k > 0.0:
-				_person(ci, "suit", 1, DOOR + 46.0 - 6.0 * k - x, {"mv": 0.0, "face": -1.0, "y": 296.0, "size": 0.96})
+				_person(ci, "suit", 1, DOOR + 46.0 - 6.0 * k - x, {"key": "courier", "mv": 0.0, "face": -1.0, "y": 296.0, "size": 0.96, "torso": 0.02 + 0.12 * give, "reach": maxf(0.62, give) * (1.0 - smoothstep(49.7, 50.4, t)), "reach_to": Vector2(40.0, 12.0)})
 
 
 ## Una silueta pequeña al otro lado de un cristal / A small silhouette on the other side of a pane
@@ -141,10 +142,13 @@ func _child(ci: CanvasItem, px: float, py: float, s: float, wx: float, _wy: floa
 func _paint_pal(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 	if id == "a_hall1" and t > PULL - 0.1:     # la persiana, cayendo / the blind, coming down
 		var f := clampf((t - PULL) / 0.5, 0.0, 1.0)
-		var h := f * f * 116.0
+		var h := (f * f if f < 1.0 else 1.0 + 0.03 * sin(minf(t - PULL - 0.5, 0.4) / 0.4 * PI)) * 116.0
 		var tx := LifeRig.tex("a_blind")
 		var full := tx.get_height()
 		ci.draw_texture_rect_region(tx, Rect2(_r(WINDOW - 92.0 - x), 58.0 + _y(), tx.get_width() / Z, (h + 4.0)), Rect2(0, full * 0.0 + (116.0 - h) * Z, tx.get_width(), (h + 4.0) * Z))
+	if id == "a_hall2" and t > 47.6 and t < 49.4:      # el paquete, en manos del repartidor / the parcel, in the courier's hands
+		var p := _hand("courier", Vector2(-200.0, 0.0))
+		_spin(ci, "a_parcel", p.x, p.y, 0.0)
 	match id:
 		"a_living":       # sale de la tele y se queda / he steps out of the telly and stays
 			var a := smoothstep(20.8, 22.4, t)
@@ -227,16 +231,19 @@ func _act(o: Dictionary, now: float) -> void:
 		o["shut"] = false
 	elif now > 32.8 and now < 37.6:          # mira a los de la calle y baja la persiana / he looks at them and pulls the blind
 		o["droop"] = _key(now, [[32.8, 0.2], [33.6, -0.04], [35.4, -0.02], [36.4, 0.22]])
-		o["reach"] = _key(now, [[34.2, 0.0], [34.9, 1.0], [35.4, 0.75], [36.2, 0.0]])
-		o["reach_to"] = Vector2(46.0, -46.0 + 40.0 * smoothstep(34.95, 35.4, now))
+		o["reach"] = _key(now, [[34.1, 0.0], [34.65, 1.0], [35.4, 1.0], [36.1, 0.0]])
+		o["reach_to"] = Vector2(48.0, _key(now, [[34.7, -42.0], [34.92, -46.0], [35.35, 14.0]]))
+		o["torso"] = float(o["lean"]) + _key(now, [[34.2, 0.0], [34.9, -0.05], [35.3, 0.13], [36.0, 0.0]])
+		o["stiff"] = 1.3
 		o["hold"] = "" if now > 34.2 and now < 36.2 else o["hold"]
 	elif now > 47.4 and now < 55.8:          # recoge el paquete / he takes the parcel
-		var k := _key(now, [[48.4, 0.0], [49.4, 1.0], [50.4, 0.75], [55.0, 0.75], [55.8, 0.4]])
+		var k := _key(now, [[48.6, 0.0], [49.3, 1.0], [55.0, 1.0], [55.8, 0.4]])
 		o["reach"] = k
-		o["reach_to"] = Vector2(lerpf(64.0, 30.0, smoothstep(49.4, 50.4, now)), 18.0)
+		o["reach_to"] = Vector2(_key(now, [[49.45, 50.0], [50.4, 30.0]]), _key(now, [[49.45, 12.0], [49.9, 6.0], [50.5, 17.0]]))
+		o["torso"] = float(o["lean"]) + _key(now, [[48.6, 0.0], [49.3, 0.1], [50.2, -0.04], [50.8, 0.0]])
 		if now > 49.4:
 			o["item"] = "a_parcel"
-			o["item_turn"] = -float(_key(now, [[49.4, -1.2], [50.4, -1.5]]))
+			o["item_fix"] = _key(now, [[49.4, 0.0], [49.75, -0.16], [50.5, 0.05]])
 	elif now > 61.4 and now < 65.0:          # se apoya, le falta el aire / he leans, short of breath
 		o["torso"] = float(o["lean"]) + _key(now, [[61.4, 0.0], [62.2, 0.16], [64.0, 0.12], [65.0, 0.0]]) + sin(now * 4.4) * 0.014
 		o["nod"] = float(o["lean"]) * 0.5 + float(o["droop"]) + _key(now, [[61.4, 0.0], [62.2, 0.2], [64.0, 0.16], [65.0, 0.0]])
