@@ -31,7 +31,7 @@ func _plan() -> void:
 		["s0", 13.0, 8.0, 300.0, Color(0.92, 0.88, 1.0)],
 		["v_plaza0", 27.4, 13.0, 200.0, Color(1.06, 1.02, 0.94)],
 		["v_academy", 41.6, 35.0, 420.0, Color(1.02, 1.02, 1.0)],
-		["v_stadium1", 57.6, 43.0, 120.0, Color(1.0, 1.02, 1.1)],
+		["v_stadium1", 56.6, 43.0, 120.0, Color(1.0, 1.02, 1.1)],
 		["v_hospital", 71.4, 65.0, 440.0, Color(0.94, 1.0, 1.0)],
 		["v_plaza1", 84.0, 78.0, 520.0, Color(0.72, 0.76, 0.88)],
 		["v_stadium0", 999.0, 88.0, SPOT, Color(0.66, 0.72, 0.92)],
@@ -44,7 +44,7 @@ func _plan() -> void:
 		{"id": "injured", "at": 58.6, "stride": 12.0, "pace": 26.0, "lean": 0.1, "droop": 0.22},
 		{"id": "keeper", "at": 83.4, "stride": 13.0, "pace": 28.0, "lean": 0.06, "droop": 0.2},
 	]
-	stops = [[-5.0, 8.4], [33.2, 37.4], [HIT, 60.6, 0.12], [63.0, 67.4], [76.0, 80.4], [88.0, 999.0]]
+	stops = [[-5.0, 8.4], [33.2, 37.4], [HIT + 0.3, 60.6, 0.12], [63.0, 67.4], [76.0, 80.4], [88.0, 999.0]]
 	rushes = [[29.6, 32.8, 1.8], [45.0, HIT + 0.4, 2.9]]
 
 
@@ -114,7 +114,7 @@ func _paint_crowd(ci: CanvasItem, id: String, x: float, i: int) -> void:
 			for g: Array in [[560.0, 0], [612.0, 2], [820.0, 1]]:
 				_person(ci, "kid", g[1], float(g[0]) - x, {"mv": 0.0, "face": -1.0 if int(g[1]) != 0 else 1.0, "y": 296.0 - 5.0 * absf(sin(t * 5.0 + float(g[0]))), "flail": 0.5 + 0.4 * sin(t * 5.0 + float(g[0])), "size": 0.94, "droop": -0.06})
 		"v_academy":           # los ojeadores / the scouts
-			_person(ci, "suit", 0, 502.0 - x, {"mv": 0.0, "face": -1.0, "hold": "talk" if t < 34.0 else "", "y": 298.0, "size": 0.98, "reach": _key(t, [[34.0, 0.0], [34.8, 1.0], [36.2, 1.0], [36.9, 0.0]]), "reach_to": Vector2(40.0, 26.0 + 3.0 * sin(t * 9.0))})
+			_person(ci, "suit", 0, 502.0 - x, {"mv": 0.0, "face": -1.0, "hold": "talk" if t < 34.0 else "", "y": 298.0, "size": 0.98, "reach": _key(t, [[34.0, 0.0], [34.8, 1.0], [36.2, 1.0], [36.9, 0.0]]), "reach_at": _at(_hx() + 43.0, 192.0 + 3.0 * sin(t * 9.0) * float(t > 34.8 and t < 36.2)), "key": "scout", "hand": "fist" if t > 34.7 and t < 36.4 else "open"})
 			_person(ci, "forty", 2, 574.0 - x, {"mv": 0.0, "face": -1.0, "hold": "phone", "y": 298.0, "size": 0.95})
 			for k in 3:
 				_walker(ci, i, "teen", k, 120.0 - k * 90.0, 29.0, 112.0 + k * 9.0, {"stride": 30.0, "run": 1.0, "lean": 0.18, "y": 290.0, "size": 0.9})
@@ -124,10 +124,6 @@ func _paint_crowd(ci: CanvasItem, id: String, x: float, i: int) -> void:
 					var gap := lerpf(70.0 + k * 46.0, 40.0 + k * 40.0, smoothstep(46.0, HIT, t))
 					var mv := 1.0 - smoothstep(HIT + 0.2, HIT + 1.0, t)
 					_person(ci, "teen" if k == 1 else "suit", k, _hx() - gap - (0.0 if t < HIT else 0.0), {"phase": _table(_phase, t) + 0.3 * k + maxf(0.0, t - HIT) * 0.6, "stride": 32.0, "run": mv, "mv": mv, "lean": 0.16, "y": 299.0})
-				# El que llega de frente / The one coming head-on
-				var f := smoothstep(HIT - 1.5, HIT, t)
-				if f > 0.0:
-					_person(ci, "forty", 0, _hx() + lerpf(230.0, 24.0, f), {"face": -1.0, "phase": t * 1.8, "stride": 32.0, "run": 1.0 - smoothstep(HIT, HIT + 0.4, t), "mv": 1.0 - smoothstep(HIT, HIT + 0.4, t), "lean": 0.2, "y": 299.0})
 		"v_hospital":
 			_walker(ci, i, "forty", 2, 620.0, 60.0, -30.0, {"stride": 18.0, "y": 297.0})
 			_person(ci, "suit", 1, 560.0 - x, {"mv": 0.0, "sit": 1.0, "seat": 58.0, "face": -1.0, "y": 298.0, "droop": 0.1})
@@ -139,8 +135,10 @@ func _paint_crowd(ci: CanvasItem, id: String, x: float, i: int) -> void:
 func _paint_pal(ci: CanvasItem, id: String, x: float, i: int) -> void:
 	match id:
 		"v_plaza0":
-			var up := _header(false)
-			_friend_small(ci, "svinho", 98.0, Color(1.06, 1.02, 0.94), {"face": -1.0 if up else 1.0, "droop": -0.12 * _touch(false), "y": GY - 5.0 * _touch(false)})
+			# Anda de espaldas, de cara a él, y se van pasando el balón / He walks backwards, facing him, and they keep the ball going
+			var j := _jump(false)
+			_friend_small(ci, "svinho", 102.0, Color(1.06, 1.02, 0.94), {"face": -1.0, "phase": -_table(_phase, t), "y": GY - j[0], "crouch": j[1], "torso": j[2], "nod": j[3], "reach": 0.5, "reach_to": Vector2(20.0 + j[2] * 40.0, 16.0 - j[0]), "reach2": 0.5, "reach2_to": Vector2(24.0 - j[2] * 30.0, 12.0 - j[0]), "hand": "open", "hand2": "open", "stiff": 1.5,
+				"eyes": "_laugh" if fposmod(t, 7.2) > 5.0 else ("_blink" if absf(j[4]) < 0.05 else "")})
 		"v_academy":
 			_friend(ci, "svinho", _arrive(i, -92.0), Color(1.02, 1.02, 1.0), {"run": _rush(t), "stride": _mix(t, "stride") * lerpf(1.0, 1.5, _rush(t)), "flail": 0.7 * smoothstep(35.0, 35.6, t) * (1.0 - smoothstep(37.0, 37.6, t)) * (0.7 + 0.3 * sin(t * 9.0))})
 		"v_stadium1":          # corre a su lado hasta que ya no / he runs beside him until he doesn't
@@ -155,15 +153,21 @@ func _paint_pal(ci: CanvasItem, id: String, x: float, i: int) -> void:
 				LifeRig.draw(ci, "svinho", Vector2(610.0 - x, 224.0 + _y()), {"face": -1.0, "sit": 1.0, "mv": 0.0, "seat": 40.0, "size": 0.5, "t": t, "torso": 0.1, "nod": 0.2, "tint": Color(0.66, 0.74, 1.0, 0.75 * a)})
 
 
-## Van alternando los cabezazos: de quién viene el balón / They take turns heading it: who the ball comes from
-func _header(from_him: bool) -> bool:
-	return (int(t / 0.9) % 2 == 0) == from_him
+const TOUCH := 1.0         # lo que tarda el balón de uno a otro / how long the ball takes from one to the other
 
 
-func _touch(his: bool) -> float:
-	var f := fposmod(t / 0.9, 1.0)
-	var hit := maxf(1.0 - f * 5.0, 0.0) if _header(his) else maxf(1.0 - (1.0 - f) * 5.0, 0.0)
-	return hit
+## Le toca a él darle en el momento par; al amigo, en el impar. Devuelve cuánto falta para (o hace de) su toque
+## His touches fall on even beats; his friend's, on odd ones. Returns the time to (or since) his touch
+func _beat_to(his: bool, now: float) -> float:
+	return fposmod(now - (0.0 if his else TOUCH) + TOUCH, TOUCH * 2.0) - TOUCH
+
+
+## El cabezazo: mira la pelota, se agacha, salta, le da con la frente y cae. [salto, agacharse, torso, cabeza, tiempo]
+## The header: he watches the ball, dips, jumps, meets it with his forehead and lands. [jump, crouch, torso, head, time]
+func _jump(his: bool, now := -1.0) -> Array:
+	var d := _beat_to(his, t if now < 0.0 else now)
+	return [_key(d, [[-0.2, 0.0], [0.0, 13.0], [0.24, 0.0]]), _key(d, [[-0.62, 0.0], [-0.24, 9.0], [-0.08, 0.0], [0.2, 0.0], [0.32, 6.0], [0.56, 0.0]]),
+		_key(d, [[-0.6, 0.02], [-0.14, -0.15], [0.03, 0.15], [0.3, 0.08], [0.6, 0.02]]), _key(d, [[-0.8, -0.2], [-0.16, -0.42], [0.03, 0.02], [0.2, -0.04], [0.5, -0.26], [1.0, -0.2]]), d]
 
 
 ## Dónde está el balón en el último chut: rueda, y se queda a un palmo / Where the ball is on the last shot: it rolls, and stops a hand short
@@ -174,24 +178,28 @@ func _roll() -> float:
 func _paint_front(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 	match id:
 		"v_plaza0":
-			if t > 14.0:
-				var f := fposmod(t / 0.9, 1.0)
-				var a := Vector2(_hx() + 8.0, 116.0)
-				var b := Vector2(_hx() + 96.0, 118.0)
-				var p := a.lerp(b, f) if _header(true) else b.lerp(a, f)
-				_spin(ci, "v_ball", p.x, p.y - 4.0 - 26.0 * sin(f * PI), t * 5.0, Color(1.04, 1.02, 0.96), 0.9)
+			if t > 13.4:
+				# De frente a frente, con su parábola / From forehead to forehead, on its parabola
+				var f := fposmod(t, TOUCH) / TOUCH
+				var mine := _beat_to(true, t) >= 0.0
+				var a := _on_head("striker", "striker", Vector2(0.62, 1.0), Vector2(_hx() + 26.0, 80.0)) + Vector2(4, -7)
+				var b := _on_head("pal_svinho", "svinho", Vector2(0.62, 1.0), Vector2(_hx() + 80.0, 80.0)) + Vector2(-4, -7)
+				var p := a.lerp(b, f) if mine else b.lerp(a, f)
+				var hit := maxf(0.0, 1.0 - minf(f, 1.0 - f) * 12.0)
+				ci.draw_set_transform(Vector2(p.x, p.y - 4.0 * 34.0 * f * (1.0 - f) + _y()), 0.0, Vector2(1.0 + 0.1 * hit, 1.0 - 0.16 * hit))
+				ci.draw_set_transform_matrix(Transform2D(0.0, Vector2(1.0 + 0.1 * hit, 1.0 - 0.18 * hit), 0.0, Vector2(p.x, p.y - 4.0 * 34.0 * f * (1.0 - f) + _y())) * Transform2D(t * 6.0 * (1.0 if mine else -1.0), Vector2.ONE * 0.9 / EndingParts.D, 0.0, Vector2.ZERO))
+				ci.draw_texture(LifeRig.tex("v_ball"), EndingParts.AT["v_ball"], Color(1.04, 1.02, 0.96))
+				ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 		"v_academy":
 			var f := (t - 38.4) / 1.7      # un balonazo cruza el cielo / a ball flies across the sky
 			if f > 0.0 and f < 1.0:
 				_spin(ci, "v_ball", _hx() - 130.0 + 330.0 * f, 150.0 - 90.0 * sin(f * PI), t * 9.0)
 		"v_stadium1":
 			_confetti(ci, x, 60, smoothstep(44.0, 46.0, t) * (1.0 - smoothstep(HIT, HIT + 1.0, t)))
-			var f := t - HIT
-			if f > 0.0 and f < 3.4:        # el balón sigue / the ball carries on
-				_spin(ci, "v_ball", _hx() + 34.0 + 74.0 * f, 150.0 - 90.0 * f + 44.0 * f * f, f * 4.0)
-			if f > 0.0:                    # y todo se apaga / and everything goes quiet
-				ci.draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, (0.5 if Settings.reduce_flashes else 0.9) * pow(maxf(0.0, 1.0 - f / 0.7), 2.0)))
-				ci.draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.1, 0.55 * smoothstep(0.3, 2.0, f)))
+			# Una sombra que entra a destiempo, y ya no se ve nada más / A shadow coming in too late, and that's all we see
+			var f := (t - HIT + 0.34) / 0.34
+			if f > 0.0:
+				LifeRig.draw(ci, "man_c", Vector2(_hx() + lerpf(210.0, 46.0, minf(f, 1.0)), GY + 8.0 + _y()), {"face": -1.0, "phase": t * 1.9, "stride": 34.0, "run": 1.0, "lean": -0.2, "t": t, "size": 1.12, "tint": Color(0.1, 0.1, 0.16), "droop": 0.0, "reach": 0.8, "reach_to": Vector2(40.0, -10.0)})
 		"v_plaza1":
 			var f := t - 76.6              # el balón se les escapa y se lo devuelve / the ball gets away and he gives it back
 			if f > 0.0 and f < 0.7:
@@ -226,31 +234,39 @@ func _crutch(ci: CanvasItem) -> void:
 	_spin(ci, "v_crutch", (o["at"] as Vector2).x + 21.0, 222.0 + 2.0 * sin(g * TAU * 2.0), 0.16 * sin(g * TAU) * _go(t) - 0.04, Color(_light(scenes[_scene_at(t)][4]), a))
 
 
+## El golpe no se ve: negro de repente / The blow isn't shown: sudden black
+func _black() -> float:
+	return smoothstep(HIT, HIT + 0.03, t) * (1.0 - smoothstep(58.0, 60.4, t))
+
+
 func _seen() -> bool:
-	return t < HIT + 1.4 or t > 57.0
+	return t < HIT + 0.2 or t > 57.0
 
 
 func _act(o: Dictionary, now: float) -> void:
 	if now > 13.6 and now < 27.6:                # de cabeza / headers
-		# Se agacha un poco, salta a por él y cabecea / He dips a little, springs up to it and heads it
-		var f := fposmod(now / 0.9, 1.0)
-		var dip := sin(clampf((f - 0.45) / 0.4, 0.0, 1.0) * PI) * float(not _header(true)) if now < 26.8 else 0.0
-		o["nod"] = float(o["lean"]) * 0.5 + float(o["droop"]) - 0.16 * dip + 0.1 * _touch(true) - 0.12
-		o["torso"] = float(o["lean"]) - 0.06 * dip + 0.05 * _touch(true)
-		o["at"].y += 3.0 * dip - 7.0 * _touch(true)
-		o["shut"] = _touch(true) > 0.4
+		var j := _jump(true, now)
+		var on := smoothstep(13.6, 14.4, now) * (1.0 - smoothstep(26.8, 27.6, now))
+		o["at"].y -= float(j[0]) * on
+		o["crouch"] = float(j[1]) * on
+		o["torso"] = lerpf(o["lean"], j[2], on)
+		o["nod"] = lerpf(float(o["droop"]), j[3], on)
+		o["reach"] = 0.5 * on            # los brazos equilibran / his arms balance him
+		o["reach_to"] = Vector2(18.0 + float(j[2]) * 60.0, 14.0 - float(j[0]))
+		o["reach2"] = 0.5 * on
+		o["reach2_to"] = Vector2(24.0 - float(j[2]) * 50.0, 12.0 - float(j[0]))
+		o["stiff"] = 1.5
+		o["shut"] = absf(j[4]) < 0.06
+		if fposmod(now, 7.2) > 4.6 and fposmod(now, 7.2) < 6.4:
+			o["mouth"] = "laugh"
 	elif now > 33.0 and now < 37.6:              # le dan la mano / they shake his hand
 		o["reach"] = _key(now, [[34.0, 0.0], [34.8, 1.0], [36.2, 1.0], [36.9, 0.0]])
-		o["reach_to"] = Vector2(44.0, 18.0 + 3.0 * sin(now * 9.0))
+		o["reach_at"] = _at(_hx() + 43.0, 192.0 + 3.0 * sin(now * 9.0) * float(now > 34.8 and now < 36.2))
+		o["hand"] = "fist" if now > 34.7 and now < 36.4 else "open"
 		o["nod"] = -0.02 + 0.06 * absf(sin(now * 3.0)) * float(o["reach"])
-	elif now > HIT - 0.05 and now < 57.6:        # le entran por detrás de la jugada y cae / he's cut down and falls
-		var f := now - HIT
-		o["flail"] = smoothstep(0.0, 0.2, f)
-		o["torso"] = 0.1 - 0.5 * smoothstep(0.0, 0.5, f)
-		o["nod"] = -0.3 * smoothstep(0.0, 0.4, f)
-		o["at"] += Vector2(34.0 * f, -34.0 * f + 190.0 * f * f)
-		o["shut"] = f > 0.05
-		o["run"] = 0.0
+	elif now > 46.0 and now < HIT:               # a tope, mirando atrás de reojo / flat out, glancing back
+		o["torso"] = 0.2 + 0.02 * sin(now * 9.0)
+		o["nod"] = 0.06 + _key(now, [[49.6, 0.0], [50.0, -0.12], [50.8, -0.12], [51.2, 0.0]])
 	elif now > 58.0 and now < 83.0:              # cojea / he limps
 		var g := _table(_phase, now)
 		o["torso"] = float(o["lean"]) + 0.07 * sin(g * TAU) * float(o["mv"])
@@ -290,27 +306,25 @@ func _light(c: Color) -> Color:
 	return c
 
 
-func _follow_until() -> float:
-	return HIT - 0.06 if t > HIT - 0.06 and t < 57.4 else minf(length, reveal)
+func fade() -> float:
+	return maxf(super(), _black())
 
 
 func _frame(c: Dictionary) -> void:
 	var air := smoothstep(12.6, 14.6, t) * (1.0 - smoothstep(26.0, 28.0, t))      # sitio para el balón / room for the ball
 	c["zoom"] -= 0.45 * air
 	c["at"].y += 16.0 * air
-	var jolt := t - HIT
-	if jolt > 0.0 and jolt < 0.6:
-		c["at"].x += sin(jolt * 60.0) * 7.0 * (1.0 - jolt / 0.6)
-
+	c["zoom"] -= 0.2 * smoothstep(45.0, 47.0, t) * (1.0 - smoothstep(HIT, HIT + 0.1, t))
 
 func _noises() -> void:
-	for k in 15:
-		_once("head%d" % k, 14.4 + k * 0.9, "fluff", -17.0, 1.3)
+	for k in 13:
+		_once("head%d" % k, 14.0 + k * TOUCH, "fluff", -16.0, 1.25 + 0.1 * (k % 2))
 	_once("whistle", 44.4, "whistle", -18.0, 1.0)
 	for k in 2:
 		_once("crowd%d" % k, 45.0 + k * 4.0, "stampede", -20.0, 1.3)
 	_once("hit", HIT, "bone", -7.0, 0.8)
-	_once("whistle2", HIT + 1.6, "whistle", -24.0, 0.8)
+	_once("fall", HIT + 0.32, "land", -10.0, 0.5)
+	_once("whistle2", HIT + 1.7, "whistle", -26.0, 0.8)
 	_once("catch", 77.26, "fluff", -16.0, 0.9)
 	_once("give", 79.7, "kick", -20.0, 1.2)
 	_once("shot", SHOT, "kick", -10.0, 0.9)

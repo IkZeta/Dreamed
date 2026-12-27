@@ -204,7 +204,7 @@ Al vencer a Evil Ad, el final depende de cómo hayas jugado (`Endings.pick()`, e
 
   Todos comparten motor, `scripts/endings/life_stage.gd` (escenas y edades que se funden, cámara, gente, música), y cada uno es un guion aparte (`*_stage.gd`). Los trajes y los amigos de perfil están en `tools/ending_cast.py`, sus decorados en `tools/ending_places.py` y los temas en `tools/orchestra.py`.
 
-**Movimiento.** `LifeRig` da inercia a cada figura con `key`: los huesos persiguen su postura como muelles (cabeza, brazos y pelo llegan un poco después que el cuerpo), los giros pasan por el perfil estrecho y `_key()` recorre los puntos sin frenar en cada uno. Lo que se lanza sale de la mano (`_let_go`) y llega a la del otro (`_hand`). `stiff` tensa los gestos secos y `laugh` sacude los hombros.
+**Movimiento.** `LifeRig` da inercia a cada figura con `key`: los huesos persiguen su postura como muelles (cabeza, brazos y pelo llegan un poco después que el cuerpo), los giros pasan por el perfil estrecho y `_key()` recorre los puntos sin frenar en cada uno. Lo que se lanza sale de la mano (`_let_go`) y llega a la del otro (`_hand`). `stiff` tensa los gestos secos y `laugh` sacude los hombros. El brazo es un tubo continuo y la mano cambia de postura (`relax`, `fist`, `open`); `reach_at` / `reach2_at` llevan cada mano a un punto exacto de la escena, `crouch` dobla las rodillas, `mouth` abre la boca (`sing`, `ooh`, `laugh`) y `carry` deja llevar a alguien en brazos. Los amigos y la gente se pintan en `tools/ending_faces.py`, con mandíbula y expresiones; en el final «Solo» (`faceless`) la gente sigue siendo siluetas.
 
 ### Jefes
 

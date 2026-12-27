@@ -1,16 +1,17 @@
 class_name SuperKStage
 extends LifeStage
-## Final de SuperK: ayudar a los demás. De niño, con una capa, devuelve un globo; de joven reparte
+## Final de SuperK: ayudar a los demás. De niño, con una capa, levanta del suelo a otro que se ha caído; de joven reparte
 ## sopa a los que duermen en la calle; de mayor saca a un crío de un incendio y la plaza entera le
 ## aplaude. Luego llega a casa, y cena solo delante de sus medallas. La cámara sale por la ventana: en
 ## todas las demás hay una familia. Se van apagando, y la suya es la última.
-## SuperK's ending: helping others. As a boy, in a cape, he returns a balloon; as a teenager he hands
+## SuperK's ending: helping others. As a boy, in a cape, he helps up another who has fallen; as a teenager he hands
 ## out soup to those who sleep in the street; as a man he carries a child out of a fire and the whole
 ## square applauds him. Then he gets home, and has dinner alone in front of his medals. The camera
 ## leaves through the window: every other one has a family in it. They go dark, and his is the last.
 
-const BALLOON := 21.0
-const GIVEN := BALLOON + 1.9
+const HELP := 20.0         # le tiende la mano / he holds out his hand
+const FIND := 46.4         # encuentra al crío entre el humo / he finds the child in the smoke
+const BEAM := 420.0
 const SOUP := 35.4
 const WIN := Vector2(800, 272)       # su ventana, en la fachada / his window, on the facade
 const SEAT := 566.0
@@ -44,7 +45,7 @@ func _plan() -> void:
 		{"id": "medalled", "at": 58.4, "stride": 20.0, "pace": 50.0, "lean": 0.0, "droop": -0.02},
 		{"id": "offduty", "at": 71.4, "stride": 18.0, "pace": 40.0, "lean": 0.05, "droop": 0.22},
 	]
-	stops = [[-5.0, 8.4], [19.8, 23.4], [33.6, 38.0], [49.0, 51.4], [61.4, 65.4], [75.8, 999.0]]
+	stops = [[-5.0, 8.4], [19.4, 24.0], [33.6, 38.0], [46.0, 48.0], [50.4, 51.6], [61.4, 65.4], [75.8, 999.0]]
 
 
 ## SuperK volando a su lado, tumbado en el aire / SuperK flying beside him, stretched out in the air
@@ -57,23 +58,52 @@ func _flying(ci: CanvasItem, dx: float, y: float, tint: Color, sc := 1.0, face :
 
 
 ## SuperK flotando a su lado, de pie en el aire / SuperK hovering beside him, upright in the air
-func _hover(ci: CanvasItem, dx: float, up: float, sc: float, tint: Color) -> void:
-	_friend(ci, "superk", dx, tint, {"mv": 0.0, "size": sc, "y": GY - 9.0 - up + 4.0 * sin(t * 2.4), "lean": 0.1 * _go(t) + 0.02, "droop": -0.02, "flail": 0.12 + 0.05 * sin(t * 2.0)})
+func _hover(ci: CanvasItem, dx: float, up: float, sc: float, tint: Color, more := {}) -> void:
+	var o := {"mv": 0.0, "size": sc, "y": GY - 9.0 - up + 4.0 * sin(t * 2.4), "lean": 0.1 * _go(t) + 0.02, "droop": -0.02, "reach2": 0.4, "reach2_to": Vector2(-14.0, 40.0)}
+	o.merge(more, true)
+	_friend(ci, "superk", dx, tint, o)
 
 
-## Quién tiene el globo y dónde / Who's holding the balloon, and where
-func _balloon(ci: CanvasItem, x: float) -> void:
-	var free := Vector2(lerpf(516.0 - x, _hx() + 46.0, smoothstep(17.6, BALLOON, t)), lerpf(150.0, 128.0, smoothstep(17.6, 19.4, t)) + 4.0 * sin(t * 2.0))
-	var his := _hand("caped", free + Vector2(0, 60)) - Vector2(0, 60)
-	var kid := _hand("owner", Vector2(516.0 - x, 200.0)) - Vector2(0, 60)
-	var p := free.lerp(his, smoothstep(BALLOON - 0.5, BALLOON, t)).lerp(kid, smoothstep(GIVEN - 0.25, GIVEN + 0.1, t))
-	_spin(ci, "u_balloon", p.x, p.y, 0.05 * sin(t * 1.6))
+## El que se ha caído: dónde está, y cuánto se ha levantado ya / The one who fell: where he is, and how far up he's got
+const FELL := 466.0
+
+
+func _up() -> float:
+	return _key(t, [[HELP + 1.0, 0.0], [HELP + 1.5, 0.35], [HELP + 2.1, 1.0]])
+
+
+## Donde se agarran las dos manos / Where the two hands clasp
+func _grip(x: float) -> Vector2:
+	return _at(FELL - 27.0 - x, lerpf(250.0, 212.0, _up()))
+
+
+func _fallen(ci: CanvasItem, x: float) -> void:
+	var up := _up()
+	var hold := _key(t, [[HELP + 0.35, 0.0], [HELP + 0.8, 1.0], [HELP + 2.4, 1.0], [HELP + 2.8, 0.0]])
+	var o := {"key": "fallen", "mv": 0.0, "face": -1.0, "size": 0.94, "y": 299.0, "sit": 1.0 - up, "flat": 1.0 - up, "seat": 13.0,
+		"torso": _key(t, [[HELP + 0.9, 0.1], [HELP + 1.4, 0.42], [HELP + 2.1, 0.08], [HELP + 2.4, 0.0]]),
+		"nod": _key(t, [[HELP - 0.8, 0.5], [HELP - 0.2, -0.3], [HELP + 0.9, -0.24], [HELP + 1.6, 0.1], [HELP + 2.3, -0.16]]),
+		"eyes": "_sad" if t < HELP + 1.7 else ("_laugh" if t > HELP + 2.3 and t < HELP + 4.4 else ""), "reach": 1.0, "reach2": 1.0,
+		"reach2_to": Vector2(14.0, 26.0).lerp(Vector2(10.0, 34.0), up), "hand": "fist" if hold > 0.7 else "open"}
+	# Se frota la rodilla; luego le da la mano; de pie, se sacude y dice adiós / He rubs his knee; then takes the hand; once up, he dusts himself off and waves
+	var rest := _at(FELL - 26.0 - x, 268.0 + 4.0 * sin(t * 6.0)) if t < HELP + 1.5 else (_at(FELL - 8.0 - x, 246.0 + 5.0 * sin(t * 13.0)) if t < HELP + 3.4 else _at(FELL - 20.0 - x + 6.0 * sin(t * 9.0), 172.0))
+	o["reach_at"] = rest.lerp(_grip(x), hold)
+	o["t"] = t
+	LifeRig.draw(ci, "kid_a", _at(FELL - x, 299.0), o)
 
 
 func _paint_back(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 	match id:
 		"u_park", "u_snow", "u_square":
 			_layer(ci, id, x)
+			if id == "u_park":     # el camino de tierra, para cuando se abre el plano / the dirt path, for when the shot opens up
+				_px(ci, -20, 269, size.x + 40, 14, Color("4a9048"))
+				_px(ci, -20, 283, size.x + 40, 120, Color("d0ac7c"))
+				_px(ci, -20, 283, size.x + 40, 2.4, Color("a8845a"))
+				for k in 60:
+					_px(ci, fposmod(k * 53.0 - x, size.x + 40.0) - 20.0, 288.0 + (k * 29) % 60, 2.0 + k % 4, 1.4, Color("b8946a") if k % 3 else Color("e4c69a"))
+				for k in 40:
+					_px(ci, fposmod(k * 37.0 - x, size.x + 40.0) - 20.0, 278.0 + k % 4, 1.4, 6.0, Color("5aa850"))
 			if id == "u_snow":
 				for b: float in [430.0, 1080.0]:
 					_prop(ci, "u_barrel", b - x, 236, Color(0.9, 0.86, 0.96))
@@ -83,7 +113,11 @@ func _paint_back(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 					_glow(ci, b - x, 180, 230, 190, Color(1.0, 0.66, 0.3, 0.34 + 0.05 * sin(t * 13.0)))
 		"u_fire":
 			_layer(ci, id, x)
-			_flames(ci, x, 0.8, 262.0, 0.75)
+			_px(ci, -20, 268, size.x + 40, 130, Color("2a120e"))
+			for k in 5:
+				_px(ci, -20, 272.0 + k * k * 4.0 + k * 7.0, size.x + 40, 1.6, Color("160a0a"))
+			for k in 9:            # al fondo / at the back
+				_fire(ci, fposmod(k * 71.0 - x * 0.9, size.x + 120.0) - 60.0, 242.0 + 28.0 * _low(), 58.0 + (k * 17) % 30, 56.0 + (k * 23) % 40, k, 0.8)
 		"u_home":
 			_layer(ci, id, x, 1.0, false)
 			_prop(ci, "u_table", SEAT + 74.0 - x, GY, Color(0.86, 0.88, 0.96))
@@ -93,18 +127,56 @@ func _paint_back(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 					_glow(ci, SEAT + 84.0 + sin(f * 6.0 + k) * 5.0 - x, 208.0 - f * 34.0, 16, 22, Color(0.9, 0.94, 1.0, 0.24 * sin(f * PI)))
 
 
-func _flames(ci: CanvasItem, x: float, depth: float, base: float, a: float) -> void:
-	for k in 60:
-		var f := fposmod(t * (1.0 + (k % 5) * 0.16) + k * 0.371, 1.0)
-		var px := fposmod(k * 43.0 - x * depth, size.x + 60.0) - 30.0
-		_glow(ci, px + sin(f * 7.0 + k) * 8.0, base - f * (70.0 + (k * 13) % 50), 44.0 * (1.0 - f) + 6.0, 56.0 * (1.0 - f) + 8.0, Color(1.0, 0.75 - 0.45 * f, 0.18, a * (1.0 - f)))
+## Una llamarada: tres lenguas, una dentro de otra, que se retuercen / A blaze: three tongues, one inside another, writhing
+func _fire(ci: CanvasItem, px: float, base: float, w: float, h: float, seed_: int, a := 1.0) -> void:
+	const C := ["c8321c", "f0742a", "ffc84a"]
+	_glow(ci, px, base - h * 0.4, w * 3.2, h * 2.6, Color(1.0, 0.45, 0.14, 0.3 * a))
+	for q in 3:
+		var k := 1.0 - q * 0.29
+		for n in 3:            # la del centro, más alta / the middle one, taller
+			var hh := h * k * (1.0 if n == 1 else 0.64) * (0.82 + 0.18 * sin(t * (7.0 + n * 1.7) + seed_ * 2.1 + n) + 0.08 * sin(t * 17.0 + seed_ + n * 3.0))
+			var ww := w * k * 0.34
+			var cx := px + (n - 1) * w * 0.3 * k
+			var pts := PackedVector2Array()
+			for e in 9:
+				var f := e / 8.0
+				var bend := sin(t * 6.0 + seed_ + n * 1.3 - f * 3.2) * w * 0.13 * f
+				pts.append(Vector2(cx + bend - ww * pow(1.0 - f, 0.62) * (1.0 + 0.24 * sin(f * 7.0 - t * 8.0 + seed_)), base - hh * f + _y()))
+			for e in range(7, -1, -1):
+				var f := e / 8.0
+				var bend := sin(t * 6.0 + seed_ + n * 1.3 - f * 3.2) * w * 0.13 * f
+				pts.append(Vector2(cx + bend + ww * pow(1.0 - f, 0.62) * (1.0 + 0.24 * sin(f * 6.0 - t * 8.0 + seed_ + 2.0)), base - hh * f + _y()))
+			ci.draw_colored_polygon(pts, Color(Color(String(C[q])), a))
+
+
+## El crío: hecho un ovillo hasta que llega; luego, en sus brazos / The child: curled up until he arrives; then, in his arms
+const LOST := 291.0
+
+
+## Cuánto se agacha por la viga / How far he ducks because of the beam
+func _duck(now: float) -> float:
+	return _key(now, [[50.2, 0.0], [50.5, 1.0], [51.4, 0.6], [52.4, 1.0], [54.0, 1.0], [54.6, 0.0]])
+
+
+func _child_at() -> Vector2:
+	var k := _key(t, [[FIND + 0.7, 0.0], [FIND + 1.5, 1.0]])
+	var x := _left(3)
+	var bob := 2.0 * sin(_table(_phase, t) * TAU * 2.0) * _go(t)
+	return Vector2(LOST - x, 299.0).lerp(Vector2(_hx() + 40.0 + 8.0 * _duck(t), 254.0 + bob + 34.0 * _duck(t)), k)
+
+
+func _child(ci: CanvasItem) -> void:
+	var k := _key(t, [[FIND + 0.6, 0.0], [FIND + 1.4, 1.0]])
+	var p := _child_at()
+	var x := p.x
+	LifeRig.draw(ci, "kid_a", p + Vector2(0, _y()), {"key": "saved", "face": -1.0, "size": 0.8, "mv": 0.0, "t": t, "sit": lerpf(1.0, 0.75, k), "seat": lerpf(14.0, 40.0, k), "torso": lerpf(0.42, 0.1, k), "nod": _key(t, [[FIND - 0.6, 0.7], [FIND, -0.1], [FIND + 0.9, -0.1], [FIND + 1.7, 0.42]]) + 0.03 * sin(t * 9.0),
+		"eyes": "_blink" if k > 0.9 and fposmod(t, 2.6) < 1.5 else "_sad", "reach": 1.0, "reach2": 1.0, "reach_to": Vector2(20.0, 20.0).lerp(Vector2(30.0, -6.0), k), "reach2_to": Vector2(22.0, 16.0).lerp(Vector2(28.0, -14.0), k), "tint": Color(1.0, 0.8, 0.66)})
 
 
 func _paint_crowd(ci: CanvasItem, id: String, x: float, i: int) -> void:
 	match id:
 		"u_park":              # el dueño del globo / the balloon's owner
-			_person(ci, "kid", 1, 536.0 - x, {"mv": 0.0, "face": -1.0, "y": 297.0 - 6.0 * absf(sin(t * 6.0)) * smoothstep(BALLOON + 1.4, BALLOON + 1.8, t), "size": 0.8, "droop": -0.2, "key": "owner", "reach": smoothstep(18.0, 19.0, t), "reach_to": Vector2(22.0, _key(t, [[18.0, -20.0], [GIVEN - 0.4, -20.0], [GIVEN, 2.0], [GIVEN + 0.8, -14.0]]))})
-			for g: Array in [[250.0, 0], [790.0, 2], [846.0, 0]]:
+			for g: Array in [[190.0, 1], [640.0, 2], [700.0, 3]]:
 				_person(ci, "kid", g[1], float(g[0]) - x, {"mv": 0.0, "y": 295.0 - 4.0 * absf(sin(t * 4.0 + float(g[0]))), "flail": 0.4 + 0.4 * sin(t * 4.0 + float(g[0])), "size": 0.92})
 		"u_snow":              # los que no tienen adónde ir / those with nowhere to go
 			_person(ci, "old", 1, 542.0 - x, {"key": "homeless", "mv": 0.0, "face": -1.0, "y": 296.0, "lean": 0.12, "droop": 0.24 - 0.2 * smoothstep(SOUP - 0.6, SOUP + 0.4, t), "reach": smoothstep(SOUP - 0.6, SOUP + 0.1, t), "reach_to": Vector2(_key(t, [[SOUP + 0.5, 19.0], [SOUP + 1.4, 13.0]]), _key(t, [[SOUP + 0.5, 34.0], [SOUP + 2.0, 6.0]]))})
@@ -123,9 +195,11 @@ func _paint_pal(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 		_spin(ci, "u_cup", p.x, p.y, 0.0)
 	match id:
 		"u_park":
-			_hover(ci, -84.0, 0.0, 0.78, Color(1.05, 1.03, 0.96))
-			if t >= GIVEN + 0.4:
-				_balloon(ci, x)
+			_fallen(ci, x)
+			_hover(ci, -84.0, 0.0, 0.78, Color(1.05, 1.03, 0.96), {"eyes": "_laugh", "reach": 1.0, "reach_to": Vector2(46.0, -10.0), "hand": "fist"} if t > HELP + 2.3 and t < HELP + 4.0 else {})
+		"u_fire":
+			if t < FIND + 0.7:
+				_child(ci)
 		"u_snow":              # ya casi no le hace falta / he hardly needs him any more
 			var a := 1.0 - smoothstep(38.6, 41.4, t)
 			_hover(ci, -88.0, 150.0 * (1.0 - a), 0.92, Color(0.78, 0.82, 1.02, a))
@@ -133,33 +207,35 @@ func _paint_pal(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 
 func _paint_front(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 	match id:
-		"u_park":              # el globo: se escapa, lo coge, lo devuelve / the balloon: it gets away, he grabs it, he gives it back
-			if t < GIVEN + 0.4:
-				_balloon(ci, x)
 		"u_snow":
 			_flakes(ci, x, 220, Color(1, 1, 1, 0.9))
 		"u_fire":
-			_flames(ci, x, 1.3, 236.0, 0.8)
+			for k in 6:            # delante, muy cerca / in front, very close
+				_fire(ci, fposmod(k * 127.0 - x * 1.35, size.x + 160.0) - 80.0, 262.0 + 40.0 * _low(), 74.0, 50.0 + (k * 19) % 26, k + 20)
 			for k in 60:       # pavesas / embers
 				var f := fposmod(t * (0.3 + 0.05 * (k % 4)) + k * 0.093, 1.0)
 				_px(ci, fposmod(k * 61.0 - x * 1.1 + sin(f * 9.0 + k) * 22.0, size.x + 40) - 20, 240.0 - f * 240.0, 1.8, 1.8, Color(1.0, 0.8 - 0.4 * f, 0.3, 1.0 - f))
 			_smoke(ci, x)
-			# Cae una viga / A beam comes down
-			var f := t - 48.8
-			if f > 0.0 and f < 3.0:
-				var y := minf(-20.0 + 420.0 * f * f, 150.0) + 420.0 * pow(maxf(f - 2.1, 0.0), 2.0)      # y acaba cediendo / and it finally gives way
-				ci.draw_set_transform(Vector2(_hx() + 142.0, y + _y()), 0.5 - 0.1 * minf(f, 1.0), Vector2.ONE)
-				ci.draw_rect(Rect2(-90, -9, 180, 18), Color("15121c"))
-				ci.draw_rect(Rect2(-88, -7, 176, 14), Color("3a1a12"))
-				for k in 12:
-					ci.draw_rect(Rect2(-84 + k * 14, -5 + (k * 5) % 8, 7, 2), Color(1.0, 0.6, 0.2))
+			# Cae una viga delante de él y se queda atravesada; pasa por debajo / A beam comes down in front of him and jams across; he goes under it
+			var f := t - 50.2
+			if f > 0.0:
+				var hit := clampf(f / 0.3, 0.0, 1.0)
+				var shake := sin(f * 60.0) * 3.0 * exp(-maxf(f - 0.3, 0.0) * 9.0) * float(f > 0.3)
+				ci.draw_set_transform(Vector2(BEAM - x, lerpf(-70.0, 104.0, hit * hit) + shake + _y()), -0.16 - 0.3 * (1.0 - hit), Vector2.ONE)
+				ci.draw_rect(Rect2(-110, -11, 230, 22), Color("15121c"))
+				ci.draw_rect(Rect2(-108, -9, 226, 18), Color("4a2416"))
+				ci.draw_rect(Rect2(-108, -9, 226, 4), Color("7a3a1e"))
+				for k in 15:
+					ci.draw_rect(Rect2(-104 + k * 15, -3 + (k * 5) % 9, 9, 2), Color(1.0, 0.5 + 0.3 * sin(t * 6.0 + k), 0.16))
 				ci.draw_set_transform(Vector2.ZERO)
-			# El crío, abrazado a su cuello / The child, arms round his neck
-			var o := _pose(0, t)
-			var a := smoothstep(44.4, 46.0, t)
-			if a > 0.0:
-				var at: Vector2 = o["at"]
-				LifeRig.draw(ci, "kid", at + Vector2(-33.0, -86.0 + 2.0 * sin(_table(_phase, t) * TAU * 2.0)), {"head": "head_crowd1", "mv": 0.0, "size": 0.62, "lean": 0.3, "nod": 0.3, "flail": 0.4, "t": t, "tint": Color(0.36, 0.26, 0.3, a)})
+				for k in 3:
+					_fire(ci, BEAM - 60.0 + k * 58.0 - x, 98.0 - k * 9.0 + shake, 26.0, 26.0 + 6.0 * k, k + 40, smoothstep(0.3, 0.8, f))
+				if f > 0.3 and f < 1.7:
+					for k in 40:       # chispas / sparks
+						var g := f - 0.3
+						var a := k * 2.399
+						var sp := 50.0 + (k * 37) % 110
+						_px(ci, BEAM - 40.0 - x + cos(a) * sp * g, 112.0 + sin(a) * sp * g * 0.7 + 90.0 * g * g, 2, 2, Color(1.0, 0.75, 0.3, 1.0 - g / 1.4))
 		"u_square":
 			_confetti(ci, x, 120)
 		"u_home":
@@ -206,10 +282,19 @@ func _act(o: Dictionary, now: float) -> void:
 	if now > 13.6 and now < 27.6:                # juega a volar / he plays at flying
 		o["droop"] = -0.06
 		o["at"].y -= 3.0 * absf(sin(now * 4.0)) * _go(now)
-		if now > BALLOON - 1.0 and now < BALLOON + 2.8:
-			o["reach"] = _key(now, [[BALLOON - 0.9, 0.0], [BALLOON, 1.0], [BALLOON + 1.9, 1.0], [BALLOON + 2.7, 0.0]])
-			o["reach_to"] = Vector2(lerpf(44.0, 52.0, smoothstep(BALLOON + 1.2, BALLOON + 1.9, now)), lerpf(-24.0, 4.0, smoothstep(BALLOON + 1.2, BALLOON + 1.9, now)))
-			o["nod"] = _key(now, [[BALLOON - 1.0, 0.0], [BALLOON - 0.4, -0.3], [BALLOON + 1.0, -0.24], [BALLOON + 1.8, 0.1], [BALLOON + 2.8, -0.05]])
+		if now > HELP - 0.6 and now < HELP + 4.2:      # se agacha, le da la mano y tira de él / he crouches, takes his hand and pulls
+			var x := _left(1)
+			o["crouch"] = _key(now, [[HELP - 0.4, 0.0], [HELP + 0.3, 15.0], [HELP + 1.0, 17.0], [HELP + 1.9, 0.0]])
+			o["torso"] = _key(now, [[HELP - 0.5, 0.03], [HELP + 0.3, 0.5], [HELP + 1.0, 0.54], [HELP + 1.5, 0.1], [HELP + 1.9, -0.1], [HELP + 2.5, 0.03]])
+			o["nod"] = _key(now, [[HELP - 0.6, 0.0], [HELP + 0.2, 0.34], [HELP + 1.0, 0.3], [HELP + 1.9, 0.1], [HELP + 2.6, 0.06]])
+			o["reach"] = _key(now, [[HELP - 0.3, 0.0], [HELP + 0.35, 1.0], [HELP + 2.4, 1.0], [HELP + 2.8, 0.0]])
+			o["reach_at"] = _grip(x)
+			o["hand"] = "fist" if now > HELP + 0.8 and now < HELP + 2.5 else "open"
+			o["reach2"] = _key(now, [[HELP + 0.2, 0.0], [HELP + 0.6, 1.0], [HELP + 1.4, 1.0], [HELP + 2.0, 0.0]])
+			o["reach2_to"] = Vector2(16.0, 34.0)
+			o["mv"] = 0.0
+			if now > HELP + 2.3 and now < HELP + 4.0:
+				o["mouth"] = "laugh"
 	elif now > 32.0 and now < 38.8:              # un vaso de sopa / a cup of soup
 		o["reach"] = _key(now, [[32.2, 0.0], [33.4, 0.7], [SOUP - 0.7, 0.7], [SOUP, 1.0], [SOUP + 0.6, 1.0], [SOUP + 1.6, 0.0]])
 		o["reach_to"] = Vector2(lerpf(30.0, 50.0, smoothstep(SOUP - 0.7, SOUP, now)), 6.0)
@@ -218,14 +303,21 @@ func _act(o: Dictionary, now: float) -> void:
 			o["item_fix"] = 0.0
 		o["nod"] = _key(now, [[32.0, 0.1], [SOUP, 0.16], [SOUP + 1.4, 0.0], [38.0, 0.0], [38.8, 0.1]])
 	elif now > 44.0 and now < 56.6:              # con el crío a cuestas / with the child on his back
-		o["reach"] = smoothstep(44.4, 46.0, now) * (1.0 - smoothstep(55.8, 56.6, now))
-		o["reach_to"] = Vector2(16.0, 8.0)
-		if now > 48.7 and now < 52.0:            # se agacha y tose / he ducks and coughs
-			var k := _key(now, [[48.7, 0.0], [49.1, 1.0], [50.8, 0.8], [52.0, 0.0]])
-			o["torso"] = float(o["lean"]) + 0.2 * k + 0.03 * sin(now * 17.0) * k
-			o["nod"] = 0.1 + 0.24 * k + 0.05 * sin(now * 17.0) * k
-			o["at"].y += 9.0 * k
-			o["shut"] = now > 48.9 and now < 50.4
+		# Se agacha, lo coge en brazos y sale; se cubre de la viga y pasa por debajo / He crouches, gathers him up and heads out; he shields them from the beam and ducks under it
+		var got := _key(now, [[FIND + 0.1, 0.0], [FIND + 0.7, 1.0], [55.8, 1.0], [56.6, 0.0]])
+		var duck := _duck(now)
+		o["crouch"] = _key(now, [[FIND - 0.4, 0.0], [FIND + 0.5, 34.0], [FIND + 0.8, 34.0], [FIND + 1.7, 0.0]]) + 26.0 * duck
+		o["torso"] = float(o["lean"]) + _key(now, [[FIND - 0.4, 0.0], [FIND + 0.5, 0.46], [FIND + 0.8, 0.44], [FIND + 1.6, -0.06], [FIND + 2.2, 0.06]]) + 0.2 * duck + 0.03 * sin(now * 16.0) * _key(now, [[48.4, 0.0], [48.7, 1.0], [49.5, 1.0], [49.9, 0.0]])
+		o["nod"] = 0.06 + _key(now, [[FIND - 0.4, 0.0], [FIND + 0.4, 0.34], [FIND + 1.7, 0.06], [48.4, 0.04], [48.7, 0.26], [49.8, 0.04]]) + 0.16 * duck
+		o["reach"] = got
+		o["reach2"] = got
+		var c := _child_at()
+		o["reach_at"] = _at(c.x + 2.0, c.y - 34.0)
+		o["reach2_at"] = _at(c.x + 8.0, c.y - 60.0)
+		o["hand"] = "open"
+		o["shut"] = (now > 50.35 and now < 51.1) or (now > 48.6 and now < 49.4)
+		if now >= FIND + 0.7 and now < 57.7:
+			o["carry"] = _child
 	elif now > 60.8 and now < 66.0:              # saluda, le da algo de vergüenza / he waves, a bit embarrassed
 		o["reach"] = _key(now, [[61.4, 0.0], [62.2, 1.0], [64.6, 1.0], [65.4, 0.0]])
 		o["reach_to"] = Vector2(50.0 + 5.0 * sin(now * 8.0), -36.0 - 3.0 * cos(now * 8.0))
@@ -250,6 +342,21 @@ func _act(o: Dictionary, now: float) -> void:
 		o["shut"] = fposmod(now, 4.6) < 0.18 or (now > 77.4 and now < 78.2)
 
 
+func _low() -> float:
+	return maxf(smoothstep(17.8, 19.6, t) * (1.0 - smoothstep(HELP + 2.0, HELP + 4.2, t)), smoothstep(FIND - 1.8, FIND - 0.2, t) * (1.0 - smoothstep(FIND + 0.9, FIND + 2.4, t)))
+
+
+func _frame(c: Dictionary) -> void:
+	# Se abre el plano para ver a los que están en el suelo / The shot opens up to show those on the ground
+	var low := _low()
+	c["zoom"] -= 0.85 * low
+	c["at"].y = lerpf(c["at"].y, size.y * (0.5 if t < 30.0 else 0.4), low)
+	c["zoom"] -= 0.3 * smoothstep(49.6, 50.4, t) * (1.0 - smoothstep(54.4, 56.0, t))
+	var jolt := t - 50.5
+	if jolt > 0.0 and jolt < 0.5:
+		c["at"].y += sin(jolt * 70.0) * 5.0 * (1.0 - jolt / 0.5)
+
+
 func _light(c: Color) -> Color:
 	if t > 42.0 and t < 57.0:
 		c = c * lerpf(1.0, 0.92 + 0.12 * sin(t * 17.0) * sin(t * 7.0), 0.8)
@@ -261,12 +368,14 @@ func _light(c: Color) -> Color:
 
 func _noises() -> void:
 	_once("swoosh", 14.2, "flap", -18.0, 0.8)
-	_once("pop", BALLOON, "rubber", -20.0, 1.2)
-	_once("thanks", BALLOON + 1.9, "chime", -20.0, 1.0)
+	_once("clasp", HELP + 0.8, "fluff", -16.0, 1.1)
+	_once("up2", HELP + 1.7, "flap", -20.0, 1.2)
+	_once("thanks", HELP + 2.4, "chime", -20.0, 1.0)
+	_once("lift", FIND + 0.7, "blanket", -14.0, 1.0)
 	_once("cup", SOUP + 0.2, "pin", -24.0, 0.7)
 	_once("siren", 42.0, "siren", -20.0, 0.9)
-	_once("beam", 49.25, "crack", -9.0, 0.6)
-	_once("beam2", 49.3, "land", -8.0, 0.5)
+	_once("beam", 50.2, "crack", -9.0, 0.6)
+	_once("beam2", 50.5, "land", -8.0, 0.5)
 	for k in 9:
 		_once("clap%d" % k, 57.6 + k * 1.1, "stampede", -25.0, 1.7)
 	_once("door", 70.0, "pillow", -16.0, 0.6)

@@ -38,6 +38,7 @@ var reveal := 999.0
 var reveal_len := 9.0
 var reveal_zoom := 1.25
 var reveal_at := Vector2(0, 200)
+var faceless := false      # la gente, en silueta y sin cara / the people, as faceless silhouettes
 var wet_scenes := []       # donde los pasos chapotean / where footsteps splash
 var loops := {}            # ambiente de cada escena / each scene's ambience
 
@@ -168,9 +169,12 @@ func _group(paint: Callable) -> CanvasGroup:
 func _people(parent: Node, paint: Callable, dark: Color, lite: Color) -> Painter:
 	var p := Painter.new(paint)
 	var m := ShaderMaterial.new()
-	m.shader = preload("res://assets/shaders/crowd.gdshader")
-	m.set_shader_parameter("dark", dark)
-	m.set_shader_parameter("lite", lite)
+	if faceless or dark.v < 0.1:
+		m.shader = preload("res://assets/shaders/crowd.gdshader")
+		m.set_shader_parameter("dark", dark)
+		m.set_shader_parameter("lite", lite)
+	else:
+		m.shader = preload("res://assets/shaders/crowd_soft.gdshader")
 	p.material = m
 	parent.add_child(p)
 	return p
@@ -534,6 +538,20 @@ func _hand(key: String, or_else: Vector2) -> Vector2:
 	return (LifeRig.hands[key] as Vector2) - Vector2(0, _y()) if LifeRig.hands.has(key) else or_else
 
 
+## Un punto de la cabeza de alguien, en unidades de su radio (delante, arriba), ahora mismo
+## A point on someone's head, in units of its radius (forward, up), right now
+func _on_head(key: String, who: String, at: Vector2, or_else: Vector2) -> Vector2:
+	if not LifeRig.heads.has(key):
+		return or_else
+	var r: float = EndingParts.HEAD_R[who]
+	return (LifeRig.heads[key] as Transform2D) * (Vector2(at.x + 0.16, -at.y - 1.0) * r - Vector2(0, 5)) - Vector2(0, _y())
+
+
+## Un punto de la escena para que alguien ponga la mano / A point in the scene for someone to put a hand on
+func _at(x: float, y: float) -> Vector2:
+	return Vector2(x, y + _y())
+
+
 ## Desde dónde soltó algo en el momento "at": lo que se lanza sale de la mano
 ## Where he let go of something at moment "at": whatever is thrown leaves from the hand
 func _let_go(id: String, at: float, key: String, or_else: Vector2) -> Vector2:
@@ -554,7 +572,14 @@ func _spin(ci: CanvasItem, prop: String, x: float, y: float, turn: float, mod :=
 func _person(ci: CanvasItem, who: String, head: int, x: float, o: Dictionary) -> void:
 	if x < -160.0 - 420.0 * float(t > reveal) or x > size.x + 160.0 + 420.0 * float(t > reveal):
 		return
-	o["head"] = "head_crowd%d" % head
+	if faceless:
+		o["head"] = "head_crowd%d" % head
+	else:
+		var kin: String = {"kid": "kid_", "teen": "teen_"}.get(who, "man_")
+		var some: String = "abcd" if kin != "man_" else "abcdef"
+		who = kin + some[(head + int({"forty": 3, "old": 4}.get(who, 0)) + int(o.get("look", 0))) % some.length()]
+		if not o.has("eyes") and fposmod(t + head * 1.3 + x * 0.001, 3.9) < 0.14:
+			o["eyes"] = "_blink"
 	o["t"] = t + x * 0.01 + head
 	o["droop"] = o.get("droop", 0.02)
 	LifeRig.draw(ci, who, Vector2(_r(x), float(o.get("y", GY - 6.0)) + _y()), o)

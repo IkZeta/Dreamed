@@ -1,17 +1,20 @@
 class_name PincheStage
 extends LifeStage
-## Final del pinche: la cocina. De niño hacen un bizcocho y lo ponen todo perdido, y es el mejor día.
+## Final del pinche: la cocina. De niño acaban tirándose harina a puñados, y es el mejor día.
 ## De joven entra a trabajar de ayudante. Y ahí se queda: la misma tabla, el mismo cuchillo, el autobús
 ## de noche, y otra vez la tabla, cada vez más viejo. La cámara se aleja y no hay final: una fila de
 ## puestos idénticos, con un Kroker idéntico en cada uno, cortando a la vez.
-## The kitchen boy's ending: the kitchen. As a boy they bake a cake and make a mess of everything, and
-## it's the best day ever. As a teenager he starts work as a kitchen hand. And there he stays: the same
+## The kitchen boy's ending: the kitchen. As a boy they end up throwing flour at each other by the
+## handful, and it's the best day ever. As a teenager he starts work as a kitchen hand. And there he stays: the same
 ## board, the same knife, the night bus, and the board again, older each time. The camera pulls away and
 ## there's no end to it: a row of identical stations, an identical Kroker at each one, chopping in time.
 
 const STATION := 312.0     # dónde se pone, junto a su tabla / where he stands, by his board
 const STEP := 240.0        # lo que mide cada puesto / the size of each station
 const CHOP := 0.5          # lo que tarda cada corte / how long each cut takes
+## Quién tira cada puñado de harina y cuándo (0, Kroker; 1, el pinche) / Who throws each handful of flour and when (0, Kroker; 1, the kitchen boy)
+const THROWS := [[1, 17.9], [0, 19.2], [1, 20.4], [0, 21.5], [1, 22.5], [0, 23.4], [1, 24.2], [0, 24.5], [0, 25.4], [1, 25.5]]
+const FLIGHT := 0.3
 const LAST := 102.0        # suena el timbre / the bell rings
 
 
@@ -57,10 +60,95 @@ func _at_work(now: float) -> float:
 	return k
 
 
-## El cuchillo: arriba despacio, abajo de golpe / The knife: slowly up, sharply down
+## El cuchillo: la punta no se levanta de la tabla y el mango sube y baja / The knife: the tip never leaves the board and the handle goes up and down
 func _knife(now: float) -> float:
 	var f := fposmod(now / CHOP, 1.0)
-	return smoothstep(0.0, 0.7, f) * (1.0 - smoothstep(0.78, 0.92, f))
+	return smoothstep(0.0, 0.55, f) * (1.0 - smoothstep(0.62, 0.86, f))
+
+
+const BOARD := 176.0       # la altura de la tabla / the board's height
+const BATCH := 9           # cortes que aguanta cada verdura / how many cuts each vegetable lasts
+
+
+## Por dónde va la verdura: [cuál, cuánto queda (1..0), cuánto le falta para llegar] / Where the vegetable is at: [which, how much is left (1..0), how far from arriving]
+func _veg(now: float) -> Array:
+	var n := now / CHOP / BATCH
+	var f := n - floorf(n)
+	return [int(n) % 3, 1.0 - 0.72 * floorf(f * BATCH) / BATCH, 1.0 - smoothstep(0.0, 0.16, f)]
+
+
+## Cómo tira la harina: coge, echa el brazo atrás, lanza; y cómo encaja la suya / How he throws the flour: scoop, wind up, throw; and how he takes the other's
+func _flour(o: Dictionary, me: int, now: float) -> void:
+	var arm := Vector2(24.0, 22.0)
+	var k := 0.55
+	var lean := 0.02
+	var nod := 0.0
+	var hit := -9.0
+	for th: Array in THROWS:
+		var d: float = now - float(th[1])
+		if int(th[0]) == me:
+			if d > -0.55 and d < 0.55:
+				k = maxf(k, _key(d, [[-0.55, 0.55], [-0.4, 1.0], [0.25, 1.0], [0.55, 0.55]]))
+				arm = Vector2(_key(d, [[-0.55, 24.0], [-0.4, 30.0], [-0.12, -24.0], [0.03, 48.0], [0.2, 40.0], [0.55, 24.0]]), _key(d, [[-0.55, 22.0], [-0.4, 26.0], [-0.12, -20.0], [0.03, -22.0], [0.2, 10.0], [0.55, 22.0]]))
+				lean += _key(d, [[-0.45, 0.0], [-0.14, -0.16], [0.05, 0.2], [0.5, 0.0]])
+		elif d > FLIGHT and d < FLIGHT + 1.2:
+			hit = d - FLIGHT
+	if hit > -1.0:                   # le da en toda la cara / it gets him square in the face
+		lean += _key(hit, [[0.0, 0.0], [0.09, -0.2], [0.5, -0.06], [1.0, 0.0]])
+		nod += _key(hit, [[0.0, 0.0], [0.07, -0.36], [0.35, 0.1], [0.5, -0.06], [0.65, 0.06], [0.9, 0.0]])
+	o["torso"] = lean
+	o["nod"] = nod + 0.02 * sin(now * 5.0 + me * 2.0)
+	o["reach"] = k
+	o["reach_to"] = arm
+	o["hand"] = "fist" if k > 0.8 and arm.x < 40.0 else "open"
+	o["reach2"] = 0.8
+	o["reach2_to"] = Vector2(26.0, 24.0) if hit < 0.0 else Vector2(26.0, -22.0)      # se cubre / he covers up
+	o["laugh"] = 0.8 if hit > 0.3 or hit < 0.0 else 0.0
+	o["stiff"] = 1.7
+	o["dazed"] = hit > -0.01 and hit < 0.32
+
+
+## La harina en el aire y la que se les va quedando encima / The flour in the air, and what keeps building up on them
+func _flour_front(ci: CanvasItem) -> void:
+	const SPOTS := [[0.55, 0.62], [0.3, 0.8], [0.72, 0.3], [-0.1, 0.9], [0.5, -0.2], [0.8, -0.1], [0.1, 0.5], [-0.5, 0.7], [0.6, 0.9], [-0.3, 0.4], [0.35, 0.1], [-0.7, 0.3]]
+	for me in 2:
+		var key := "cooklet" if me == 0 else "pal_pinche"
+		var who := "cooklet" if me == 0 else "pinche"
+		var got := 0
+		for th: Array in THROWS:
+			if int(th[0]) != me and t > float(th[1]) + FLIGHT:
+				got += 1
+		if t < 27.6 and LifeRig.heads.has(key):
+			for k in mini(got * 3, SPOTS.size()):
+				var p := _on_head(key, who, Vector2(SPOTS[k][0], SPOTS[k][1]), Vector2.ZERO)
+				for q in 5:
+					ci.draw_circle(p + Vector2(sin(q * 2.4 + k) * 3.4, cos(q * 1.9 + k) * 2.4 + _y()), 1.4 + (q + k) % 3 * 0.8, Color(1.0, 0.99, 0.95, 0.9))
+	for i in THROWS.size():
+		var d := t - float(THROWS[i][1])
+		if d < 0.0 or d > 2.4:
+			continue
+		var k0: bool = int(THROWS[i][0]) == 0
+		var from := _hand("cooklet" if k0 else "pal_pinche", Vector2(_hx() + 40.0, 170.0)) if d < 0.05 else (_marks.get("fl%d" % i, Vector2(_hx() + (44.0 if k0 else 58.0), 168.0)) as Vector2)
+		if d < 0.05:
+			_marks["fl%d" % i] = from
+		var to := _on_head("pal_pinche" if k0 else "cooklet", "pinche" if k0 else "cooklet", Vector2(0.85, 0.05), Vector2(_hx() + 60.0, 130.0))
+		if d < FLIGHT:                # el puñado, abriéndose / the handful, spreading out
+			var f := d / FLIGHT
+			for k in 30:
+				var lag := clampf(f - (k % 6) * 0.05, 0.0, 1.0)
+				var q := from.lerp(to, lag) + Vector2(sin(k * 2.4), cos(k * 1.7)) * (2.0 + 10.0 * f) - Vector2(0, 12.0 * sin(lag * PI))
+				ci.draw_circle(q + Vector2(0, _y()), 1.0 + (k % 3) * 0.9, Color(1, 0.99, 0.95))
+		else:                         # y la nube al darle / and the cloud when it lands
+			var f := (d - FLIGHT) / 2.1
+			for k in 22:
+				var a := k * 2.399
+				var r := (10.0 + (k * 13) % 34) * (1.0 - pow(1.0 - f, 4.0))
+				_glow(ci, to.x + cos(a) * r, to.y + sin(a) * r * 0.8 - 8.0 * f, 22.0 + 26.0 * f, 20.0 + 24.0 * f, Color(1, 0.99, 0.95, 0.62 * pow(1.0 - f, 1.6)))
+			if f < 0.4:
+				for k in 26:
+					var a := k * 2.399
+					var g := d - FLIGHT
+					ci.draw_circle(Vector2(to.x + cos(a) * (40.0 + k * 3.0) * g, to.y + sin(a) * (34.0 + k * 2.0) * g + 120.0 * g * g + _y()), 1.4, Color(1, 0.99, 0.95, 1.0 - f / 0.4))
 
 
 func _paint_back(ci: CanvasItem, id: String, x: float, i: int) -> void:
@@ -115,18 +203,26 @@ func _paint_crowd(ci: CanvasItem, id: String, x: float, i: int) -> void:
 func _paint_pal(ci: CanvasItem, id: String, _x: float, i: int) -> void:
 	match id:
 		"p_home":
-			var toss := maxf(0.0, sin(t * 3.1))
-			_friend_small(ci, "pinche", 106.0, Color(1.06, 1.0, 0.92), {"face": -1.0, "droop": 0.04 - 0.1 * toss, "y": GY - 3.0 * toss, "reach": 0.8, "reach_to": Vector2(26.0, 4.0 - 26.0 * toss)})
+			var o := {"face": -1.0}
+			_flour(o, 1, t)
+			o["eyes"] = "_blink" if o["dazed"] else ("_laugh" if t > 16.8 else "")
+			_friend_small(ci, "pinche", 104.0, Color(1.06, 1.0, 0.92), o)
 		"p_door":
 			var a := 1.0 - smoothstep(32.4, 35.4, t)      # él se queda en la puerta / he stays at the door
 			if a > 0.0:
 				_friend(ci, "pinche", _arrive(i, -84.0) - (_table(_dist, t) - _table(_dist, 31.6)) * float(t > 31.6), Color(0.94, 0.98, 0.98, a), {"mv": _go(t) if t < 31.6 else 0.0, "droop": 0.1 * float(t > 31.6), "flail": 0.6 * smoothstep(32.0, 32.6, t) * (0.7 + 0.3 * sin(t * 8.0))})
 		"p_line":
+			for k in range(-3 if t > reveal else 0, 5 if t > reveal else 1):
+				_on_board(ci, STATION + k * STEP - _x)
 			if t > reveal:     # los demás son él / the others are him
 				for k in range(-3, 5):
 					if k != 0:
 						var o := _pose(0, t)
 						o["tint"] = Color(_light(scenes[-1][4]), 1.0)
+						for hand: String in ["reach_at", "reach2_at"]:
+							if o.has(hand):
+								o[hand] = (o[hand] as Vector2) + Vector2(k * STEP, 0)
+						o["key"] = "clone%d" % k
 						LifeRig.draw(ci, o["id"], (o["at"] as Vector2) + Vector2(k * STEP, 0), o)
 
 
@@ -134,30 +230,26 @@ func _paint_front(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 	match id:
 		"p_home":              # harina por todas partes / flour everywhere
 			_prop(ci, "p_table", 482.0 - x, 230)
-			if t > 24.8:
-				var up := 1.0 + 0.12 * _key(t, [[24.8, 0.0], [24.95, 1.0], [25.2, 0.0]])
-				_prop(ci, "p_cake", 482.0 - x, 228, Color.WHITE, Vector2(0.78 * (2.0 - up), 0.78 * up))
-			else:
-				_prop(ci, "p_bowl", 474.0 - x, 220)
-			for k in 34:
-				var f := fposmod(t * (0.34 + 0.05 * (k % 4)) + k * 0.31, 1.0)
-				var a := -PI * (0.15 + 0.7 * fposmod(k * 0.37, 1.0))
-				_px(ci, 482.0 - x + cos(a) * f * 90.0, 204.0 + sin(a) * f * 80.0 + f * f * 60.0, 1.6, 1.6, Color(1, 1, 1, 0.9 * (1.0 - f)))
-			for k in 5:
-				var f := fposmod(t * 0.5 + k * 0.2, 1.0)
-				_glow(ci, 482.0 - x + sin(k * 2.2) * 40.0 * f, 204.0 - f * 50.0, 50.0 + 60.0 * f, 34.0 + 30.0 * f, Color(1, 1, 1, 0.34 * (1.0 - f)))
+			# El montón de harina, que va bajando / The heap of flour, going down
+			var heap := 1.0 - 0.6 * smoothstep(17.5, 25.6, t)
+			_glow(ci, 482.0 - x, 226.0, 90, 30, Color(1, 1, 0.96, 0.4))
+			for k in 60:
+				var a := (k * 0.618) - floorf(k * 0.618)
+				var q := (a - 0.5) * 2.0
+				ci.draw_circle(Vector2(482.0 - x + q * 24.0, 229.0 - fposmod(k * 0.37, 1.0) * 17.0 * heap * (1.0 - q * q) + _y()), 2.6, Color(1.0, 0.99, 0.95).darkened(0.05 * (k % 3)))
+			_flour_front(ci)
 		"p_line":
 			var on := _at_work(t)
 			var from := -3 if t > reveal else 0
 			var to := 5 if t > reveal else 1
 			for s in range(from, to):
-				var bx := STATION + 58.0 + s * STEP - x
-				if on > 0.1:   # lo que corta sale volando / what he's cutting flies off
-					var f := fposmod(t / CHOP + 0.1, 1.0)
-					for k in 5:
-						_px(ci, bx + 4.0 + k * 3.0 + f * (6.0 + k * 5.0), 174.0 - (20.0 + k * 5.0) * f + 46.0 * f * f, 3, 3, Color("e8743a") if k % 2 == 0 else Color("6ab050"))
-				for k in 9:    # el montón / the pile
-					_px(ci, bx + 16.0 + (k * 5) % 22, 175.0 - (k % 3) * 2.6, 3.4, 2.6, Color("e8743a") if k % 3 == 0 else (Color("6ab050") if k % 3 == 1 else Color("f0e0c0")))
+				var bx := STATION + s * STEP - x
+				if on > 0.1:   # saltan trocitos con cada corte / bits jump with every cut
+					var f := fposmod(t / CHOP - 0.8, 1.0) * CHOP
+					for k in 7:
+						_px(ci, bx + 76.0 + (k - 3) * 3.0 + (k - 3) * 26.0 * f, BOARD - 5.0 - (50.0 + (k * 23) % 40) * f + 260.0 * f * f, 2.6, 2.6, _bit(k))
+				for k in 16:   # lo ya cortado / what's been cut already
+					_px(ci, bx + 87.0 + (k * 7) % 18, BOARD - 3.0 - ((k * 5) % 4) * 2.3 * (1.0 - absf(((k * 7) % 18) - 9.0) / 12.0), 3.4, 2.8, _bit(k))
 			for k in 6:        # vapor / steam
 				var f := fposmod(t * 0.3 + k * 0.167, 1.0)
 				_glow(ci, 209.0 + 240.0 * (k % 3) - fposmod(x, STEP) + sin(f * 6.0 + k) * 8.0, 150.0 - f * 90.0, 40.0 + 40.0 * f, 40.0 + 30.0 * f, Color(1, 1, 1, 0.16 * sin(f * PI)))
@@ -174,6 +266,19 @@ func _paint_front(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 			ci.draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.05, 0.14, 0.3))
 
 
+func _bit(k: int) -> Color:
+	return [Color("e0503a"), Color("5aa048"), Color("f0e6d8"), Color("e8743a")][k % 4]
+
+
+## La verdura que toca, detrás del cuchillo / The current vegetable, behind the knife
+func _on_board(ci: CanvasItem, bx: float) -> void:
+	var v := _veg(t)
+	var away := float(v[2]) * _at_work(t)
+	ci.draw_set_transform(Vector2(bx + 74.0 + 60.0 * away, BOARD - 26.0 * sin(away * PI) + _y()), 0.0, Vector2(0.55 + 0.45 * float(v[1]), 0.5 + 0.5 * float(v[1])) / EndingParts.D)
+	ci.draw_texture(LifeRig.tex("p_veg%d" % v[0]), EndingParts.AT["p_veg%d" % v[0]])
+	ci.draw_set_transform(Vector2.ZERO)
+
+
 ## Se apagan los puestos, desde los extremos hasta él / The stations go dark, from the ends towards him
 func _dark(ci: CanvasItem) -> void:
 	if t < LAST + 1.4:
@@ -185,30 +290,34 @@ func _dark(ci: CanvasItem) -> void:
 
 
 func _act(o: Dictionary, now: float) -> void:
-	if now > 16.4 and now < 26.0:                # bate la masa / he whisks the batter
-		var k := _key(now, [[16.6, 0.0], [17.4, 1.0], [24.4, 1.0], [25.2, 0.0]])
-		o["reach"] = k
-		o["reach_to"] = Vector2(42.0 + 5.0 * cos(now * 12.0), -17.0 + 3.0 * sin(now * 12.0))
-		if now < 24.8:
-			o["item"] = "p_whisk"
-			o["stiff"] = 2.0
-			o["item_fix"] = 0.2 * sin(now * 12.0)
-		o["nod"] = 0.06 + 0.04 * sin(now * 6.0) if now < 24.4 else -0.08
+	if now > 16.2 and now < 28.6:                # guerra de harina / flour fight
+		var on_ := smoothstep(16.4, 17.0, now)
+		_flour(o, 0, now)
+		o["reach"] = float(o["reach"]) * on_
+		o["reach2"] = float(o["reach2"]) * on_
+		o["shut"] = o["dazed"]
+		if not o["dazed"] and now > 16.8:
+			o["mouth"] = "laugh"
 	var on := _at_work(now)
 	var bus := 0.0
 	for s: Array in [[48.0, 52.4], [60.8, 64.8], [72.4, 75.8]]:
 		bus = maxf(bus, smoothstep(s[0], s[0] + 0.7, now) * (1.0 - smoothstep(s[1], s[1] + 0.8, now)))
 	if on > 0.0:
+		# La punta se queda en la tabla; la otra mano sujeta / The tip stays on the board; the other hand holds
 		var k := _knife(now)
+		var x := _left(_scene_at(now)) if scenes[_scene_at(now)][0] == "p_line" else _hx() - STATION
+		var turn := 0.05 + 0.44 * k
+		var v := _veg(now)
 		o["hold"] = ""
 		o["reach"] = on
-		# La hoja cae sobre la tabla, mida él lo que mida / The blade lands on the board, however tall he is
-		var sho: float = (o["at"] as Vector2).y - _y() + LifeRig.neck_rest(o["id"], o).y + 8.0
-		o["reach_to"] = Vector2(50.0, clampf(173.0 - sho, -24.0, 26.0) - 13.0 * k)
+		o["reach_at"] = _at(STATION + 92.0 - x - 36.0 * cos(turn), BOARD - 3.0 - 36.0 * sin(turn) - 6.0 * k)
 		o["item"] = "p_knife"
-		o["item_fix"] = -0.4 * k
+		o["item_fix"] = turn
 		o["stiff"] = 2.4
-		o["torso"] = float(o["lean"]) + 0.06 - 0.03 * k
+		o["reach2"] = on
+		o["reach2_at"] = _at(STATION + 78.0 - x + 60.0 * float(v[2]), BOARD - 9.0 - 13.0 * float(v[1]) - 26.0 * sin(float(v[2]) * PI))
+		o["hand2"] = "relax"
+		o["torso"] = float(o["lean"]) + 0.09 - 0.025 * k
 		o["nod"] = lerpf(float(o["lean"]) * 0.5 + float(o["droop"]), 0.3 - 0.03 * k, on)
 	elif bus > 0.0:     # en el autobús, agarrado a la barra / on the bus, holding the rail
 		o["reach"] = bus
@@ -228,13 +337,15 @@ func _light(c: Color) -> Color:
 
 func _frame(c: Dictionary) -> void:
 	# En la cocina baja un poco, para que se vea la tabla / In the kitchen it dips a little, so the board shows
-	c["at"].y -= 24.0 * maxf(_at_work(t), smoothstep(16.0, 17.4, t) * (1.0 - smoothstep(25.0, 26.4, t)))
+	var play := smoothstep(15.6, 17.0, t) * (1.0 - smoothstep(27.0, 28.6, t))
+	c["at"].y -= 24.0 * _at_work(t) + 8.0 * play
+	c["zoom"] -= 0.2 * play
 
 
 func _noises() -> void:
-	for k in 9:
-		_once("whisk%d" % k, 17.4 + k * 0.8, "fluff", -24.0, 1.6)
-	_once("cake", 24.8, "chime", -18.0, 1.1)
+	for k in THROWS.size():
+		_once("throw%d" % k, float(THROWS[k][1]) - 0.04, "throw", -24.0, 1.3)
+		_once("puff%d" % k, float(THROWS[k][1]) + FLIGHT, "fluff", -11.0, 0.9 + 0.1 * (k % 3))
 	_once("shout", 33.0, "giver_pinche", -24.0, 0.7)
 	if _at_work(t) > 0.5 and int(t / CHOP + 0.1) != int((t - get_process_delta_time()) / CHOP + 0.1):
 		Audio.play("wood_clack", -21.0 if t < reveal else -17.0, 0.03, 1.25)

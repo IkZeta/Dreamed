@@ -21,6 +21,7 @@ const GRAVE := 1560.0
 
 
 func _plan() -> void:
+	faceless = true
 	music = "music_ending_alone"
 	line = "ENDING_ALONE_NOBODY"
 	length = 155.6

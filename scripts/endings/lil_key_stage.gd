@@ -2,11 +2,11 @@ class_name LilKeyStage
 extends LifeStage
 ## Final de Lil Key: la música. De niño y de joven, el barrio y el radiocasete; el estudio, el primer
 ## tema; el escenario, miles de manos. Luego las fiestas, que ya no se acaban, y el camerino: en el
-## espejo todavía sale el chaval de la gorra. Cuando la cámara se aleja, canta para una sala vacía;
+## espejo todavía sale el chaval de los cascos. Cuando la cámara se aleja, canta para una sala vacía;
 ## Lil Key es el único en su butaca, y también se va.
 ## Lil Key's ending: music. As a boy and a teenager, the neighbourhood and the boombox; the studio, the
 ## first track; the stage, thousands of hands. Then the parties, which never end any more, and the
-## dressing room: the kid in the cap is still there in the mirror. When the camera pulls away he's
+## dressing room: the kid with the headphones is still there in the mirror. When the camera pulls away he's
 ## singing to an empty venue; Lil Key is the only one in his seat, and he leaves too.
 
 const BEAT := 60.0 / 90.0      # el pulso de la canción / the song's pulse
@@ -43,6 +43,15 @@ func _plan() -> void:
 		{"id": "crooner", "at": 85.4, "stride": 13.0, "pace": 30.0, "lean": 0.06, "droop": 0.18},
 	]
 	stops = [[-5.0, 8.4], [SING[0], 43.8], [SHOW[0], SHOW[1]], [74.6, 84.4], [CROON, 999.0]]
+
+
+## Qué boca pone al cantar: abre y cierra por sílabas, con respiros / Which mouth he makes when singing: it opens and shuts by syllable, with breaths
+func _sing(now: float, slow := 1.0) -> String:
+	var f := now / BEAT / slow
+	if fposmod(f, 8.0) > 7.0:
+		return ""
+	var syl := sin(f * PI * 2.0) + 0.6 * sin(f * PI * 3.0 + 1.0)
+	return "sing" if syl > 0.35 else ("ooh" if syl > -0.5 else "")
 
 
 ## Cabecea al ritmo / He nods along to the beat
@@ -110,8 +119,8 @@ func _led_wall(ci: CanvasItem, x: float) -> void:
 	_glow(ci, _hx() + 4.0, 130, 260, 260, Color(1, 0.9, 1, 0.34))
 
 
-## En el espejo sale el de antes, con su gorra y su sonrisa; las bombillas se van fundiendo
-## The mirror shows who he used to be, with his cap and his smile; the bulbs burn out one by one
+## En el espejo sale el de antes, con sus cascos y su sonrisa; las bombillas se van fundiendo
+## The mirror shows who he used to be, with his headphones and his smile; the bulbs burn out one by one
 func _mirror(ci: CanvasItem, x: float) -> void:
 	var m := Rect2(MIRROR.position + Vector2(-x, _y()), MIRROR.size)
 	ci.draw_rect(m, Color("39404c"))
@@ -167,7 +176,11 @@ func _paint_pal(ci: CanvasItem, id: String, x: float, i: int) -> void:
 			if grow > 0.0:
 				_friend(ci, "lilkey", 90.0, Color(1.04, 0.94, 0.86, grow), g)
 		"l_studio":
-			g["flail"] = 0.0 if t < SING[0] + 1.0 else 0.25 + 0.2 * sin(t / BEAT * PI)
+			var on := smoothstep(SING[0] + 0.6, SING[0] + 1.4, t) * (1.0 - smoothstep(SING[1] - 0.4, SING[1] + 0.4, t))
+			var clap := 1.0 - _groove(t + BEAT * 0.5)      # palmas a contratiempo / off-beat claps
+			g.merge({"reach": on, "reach_to": Vector2(30.0, 12.0 + 13.0 * clap), "reach2": on, "reach2_to": Vector2(27.0, 8.0 - 13.0 * clap), "hand": "open", "hand2": "open", "wrist": -0.9, "wrist2": -0.9, "stiff": 1.6, "crouch": 2.0 * _groove(t)})
+			if fposmod(t, 5.0) > 3.4:
+				g["eyes"] = "_laugh"
 			_friend(ci, "lilkey", _arrive(i, -88.0), Color(0.92, 0.82, 0.86), g)
 		"l_party":             # lo ve todo doble; los dobles, por detrás / he's seeing double; the doubles, behind him
 			var o := _pose(0, t)
@@ -183,8 +196,8 @@ func _paint_pal(ci: CanvasItem, id: String, x: float, i: int) -> void:
 		"l_stage":             # le deja el sitio / he leaves him the spot
 			var out := smoothstep(49.0, 52.0, t)
 			if out < 1.0:
-				g["flail"] = 0.5 + 0.3 * sin(t / BEAT * PI)
-				_friend(ci, "lilkey", -88.0 - 30.0 * out, Color(0.96, 0.9, 1.1, 1.0 - out), g)
+				g.merge({"reach": 1.0, "reach_to": Vector2(48.0, -8.0 + 3.0 * sin(t * 9.0)), "hand": "open", "eyes": "_laugh"} if t > 47.4 and t < 48.9 else {})      # una palmada en la espalda, y se aparta / a pat on the back, and he steps aside
+				_friend(ci, "lilkey", -88.0 - 80.0 * out, Color(0.96, 0.9, 1.1), g)
 
 
 func _paint_front(ci: CanvasItem, id: String, x: float, _i: int) -> void:
@@ -192,8 +205,8 @@ func _paint_front(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 		"l_court":
 			_glow(ci, 560.0 - x, 110, 420, 260, Color(1.0, 0.8, 0.5, 0.16))
 		"l_studio":
-			var px := 470.0 + 108.0 - x
-			_prop(ci, "l_stand", px, 158)
+			var px := 470.0 + 74.0 - x
+			_prop(ci, "l_stand", px, 150)
 			if t > SING[0] + 0.6 and t < SING[1]:
 				for k in 6:
 					var f := fposmod(t * 0.5 + k * 0.167, 1.0)
@@ -221,7 +234,7 @@ func _paint_front(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 			var at := Vector2(356.0 - x, 0)
 			_glow(ci, at.x + 2, 304, 150, 26, Color(1, 0.94, 0.8, 0.5 * (1.0 - off)))
 			ci.draw_rect(Rect2(Vector2(-300, -300), size + Vector2(600, 600)), Color(0, 0, 0.02, 0.8 * off))
-			_prop(ci, "l_stand", 356.0 + 106.0 - x, 159, Color(0.8, 0.78, 0.84).lerp(Color(0.2, 0.2, 0.26), off))
+			_prop(ci, "l_vint", 356.0 + 60.0 - x, 154, Color(0.8, 0.78, 0.84).lerp(Color(0.2, 0.2, 0.26), off))
 
 
 func _act(o: Dictionary, now: float) -> void:
@@ -231,18 +244,34 @@ func _act(o: Dictionary, now: float) -> void:
 		o["hold"] = ""
 		o["nod"] = -0.06 + 0.1 * _groove(now)
 		o["torso"] = 0.05 + 0.03 * sin(now / BEAT * PI * 0.5)
-		o["reach"] = _key(now, [[SING[0], 0.0], [SING[0] + 0.7, 1.0], [SING[1] - 0.8, 1.0], [SING[1], 0.0]])
-		o["reach_to"] = Vector2(38.0, -6.0 - 14.0 * _groove(now))
-		o["shut"] = fposmod(now, 4.0) > 2.2
+		# Una mano al casco y la otra marcando lo que canta / One hand on the headphone and the other marking what he sings
+		var k := _key(now, [[SING[0], 0.0], [SING[0] + 0.7, 1.0], [SING[1] - 0.6, 1.0], [SING[1] + 0.2, 0.0]])
+		o["reach"] = k
+		o["reach_at"] = _on_head("mc", "mc", Vector2(-0.08, -0.34), Vector2(_hx() + 2.0, 140.0)) + Vector2(0, _y())
+		o["hand"] = "open"
+		o["reach2"] = k
+		o["reach2_to"] = Vector2(40.0 + 5.0 * sin(now / BEAT * PI), 2.0 - 20.0 * _groove(now + 0.1))
+		o["hand2"] = "open"
+		o["wrist2"] = -0.5 + 0.5 * _groove(now)
+		o["at"].x += 3.0 * sin(now / BEAT * PI * 0.5)
+		o["crouch"] = 3.5 * _groove(now)
+		if _sing(now) != "" and now > SING[0] + 0.6 and now < SING[1] - 0.3:
+			o["mouth"] = _sing(now)
+		o["torso"] = 0.04 + 0.05 * sin(now / BEAT * PI * 0.5)
 	elif now > SHOW[0] and now < SHOW[1]:
 		var k := _key(now, [[SHOW[0], 0.0], [SHOW[0] + 0.7, 1.0], [SHOW[1] - 0.8, 1.0], [SHOW[1], 0.0]])
 		o["reach"] = k
-		o["reach_to"] = Vector2(34.0, -34.0)
+		o["reach_to"] = Vector2(38.0, -24.0)
 		o["item"] = "l_mic"
 		o["item_fix"] = 0.5
 		o["torso"] = -0.05 + 0.07 * sin(now / BEAT * PI * 0.5)
 		o["nod"] = -0.12 + 0.12 * _groove(now)
 		o["at"].y -= 4.0 * _groove(now) * k
+		o["reach2"] = k          # con la otra pide palmas / with the other he asks for claps
+		o["reach2_to"] = Vector2(34.0 + 6.0 * sin(now / BEAT * PI), -30.0 - 16.0 * _groove(now))
+		o["hand2"] = "open"
+		if _sing(now) != "" and k > 0.9:
+			o["mouth"] = _sing(now)
 	elif now > 57.8 and now < 72.0:              # se tambalea / he staggers
 		var k := smoothstep(58.6, 62.0, now)
 		o["torso"] = float(o["lean"]) + 0.09 * sin(now * 1.7) * k
@@ -254,7 +283,10 @@ func _act(o: Dictionary, now: float) -> void:
 	elif now > CROON - 0.4:                      # la última, a media voz / the last one, half-voiced
 		var up: float = o["lean"]
 		o["reach"] = _key(now, [[CROON, 0.0], [CROON + 1.4, 1.0], [length - 5.4, 1.0], [length - 4.4, 0.0]])
-		o["reach_to"] = Vector2(37.0, 0.0)
+		o["reach_to"] = Vector2(43.0, 26.0 - 3.0 * sin(now * 1.1))      # agarrado al pie del micro / holding the mic stand
+		o["hand"] = "fist"
+		if now > CROON + 1.6 and now < 104.0 and _sing(now, 2.0) != "":
+			o["mouth"] = _sing(now, 2.0)
 		o["torso"] = up + 0.025 * sin(now * 1.1)
 		o["nod"] = _key(now, [[CROON, 0.2], [CROON + 1.6, 0.0], [104.4, 0.0], [106.0, 0.34]]) + 0.03 * sin(now * 1.1)
 		o["shut"] = fposmod(now, 5.0) > 2.6 or now > 105.4

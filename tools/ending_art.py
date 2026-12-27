@@ -264,6 +264,14 @@ def hairdo(r, ry, hair, style, k):
     return o
 
 
+def arm_look(n, b):
+    """Cómo se pinta el brazo: ancho, manga, piel, puño y si va en manga corta / How the arm is painted: width, sleeve, skin, cuff and whether it's short-sleeved"""
+    kind, top = b["kind"], b["top"]
+    h = HEADS[n]
+    sk = b.get("hand", "#d8bcae" if n == "old" else mix(h.get("skin", SKIN), "#c8b0a8", 0.35 * h.get("lines", 0) / 3))
+    return b["aw"], top, sk, b.get("cuff", {"pj": "#e6e0ee", "robe": "#a8b4d0", "suit": "#dcd8da"}.get(kind, dk(top, 0.25))), 1 if b.get("short") else 0, "#e6e0ee" if kind == "pj" else ""
+
+
 NECK = {"kidpj": 4, "kid": 4, "kidwet": 4, "teen": 6, "suit": 7, "forty": 6, "mid": 5, "old": 4}     # cuánto cuello asoma / how much neck shows
 
 
@@ -490,7 +498,14 @@ def body(name, T, w, A, L, aw, lw, top, bot, kind, shoe, **opt):
 
 
 def hero():
+    import ending_faces
+    head2, hands, mouths = ending_faces.faces(sys.modules[__name__])
     for n, h in HEADS.items():
+        if h.get("two"):          # perfil con mandíbula / a profile with a jaw
+            head2(n, **{a: b for a, b in h.items() if a != "two"})
+            continue
+        if not h.get("own"):
+            mouths(n, h)
         if h.get("own"):          # se dibuja aparte / drawn on its own
             h["own"](n, h["r"])
             continue
@@ -499,8 +514,13 @@ def hero():
         if n in ("kidpj", "teen", "suit"):
             head(n, blink=True, bare=True, **h)
             head(n, blink=False, bare=True, **h)
+    done = {}
     for n, b in BODY.items():
         body(n, **b)
+        sk = arm_look(n, b)[2]
+        if sk not in done:
+            done[sk] = 1
+            hands(sk[1:], sk)
     # Maletín y bastón / Briefcase and cane
     b = S("M-6,2 Q-6,-5 0,-5 Q6,-5 6,2", "#2a1c18", 2.4) + V("M-20,2 L20,2 L21,28 L-21,28 Z", "#5a3a2a", 3, 2, 0.35, 0.25, F(-24, 12, 50, 1.4, "#3a241a")) + F(-3, 9, 6, 6, "#c8a050") + F(-14, 9, 4, 5, "#3a241a") + F(10, 9, 4, 5, "#3a241a")
     part("case", -25, -9, 50, 41, b)
@@ -604,6 +624,10 @@ def render(names=None):
         f.write("}\n\n## Medidas del esqueleto de cada edad: torso, brazo, antebrazo, muslo, espinilla\n## Skeleton measurements for each age: torso, arm, forearm, thigh, shin\nconst BONES := {\n")
         for n, b in BODY.items():
             f.write('\t"%s": [%g, %g, %g, %g, %g],\n' % (n, b["T"], b["A"][0], b["A"][1], b["L"][0], b["L"][1]))
+        f.write("}\n\n## El brazo: ancho, manga, piel, puño, manga corta, raya / The arm: width, sleeve, skin, cuff, short sleeve, stripe\nconst ARM := {\n")
+        for n, b in BODY.items():
+            aw, top, sk, cuff, short, st = arm_look(n, b)
+            f.write('\t"%s": [%g, Color("%s"), Color("%s"), Color("%s"), %s, "%s", "%s"],\n' % (n, aw, top, sk, cuff, "true" if short else "false", sk[1:], st))
         f.write("}\n\n## Radio de la cabeza de cada edad / Each age's head radius\nconst HEAD_R := {\n")
         for n, h in HEADS.items():
             f.write('\t"%s": %g,\n' % (n, h["r"]))

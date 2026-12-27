@@ -54,6 +54,11 @@ def cast(A):
                 + V(q("M-0.36,-0.2 C-0.36,-0.36 0.14,-0.36 0.16,-0.16 L0.16,0.36 C0.14,0.52 -0.34,0.52 -0.36,0.36 Z"), "#2c2a38", 2, 2, 0.35, 0.3) + E(-0.1 * r, 0.1 * ry, 0.13 * r, 0.16 * r, "#48e0c0") + E(-0.1 * r, 0.1 * ry, 0.07 * r, 0.09 * r, "#1a4a48")
                 + S(q("M0.0,0.42 Q0.3,0.86 0.8,0.8"), "#1a1822", 2.4) + E(0.84 * r, 0.8 * ry, 0.1 * r, 0.07 * r, "#1a1822"))
 
+    def phones(r, ry):            # cascos de música / music headphones
+        q = lambda d: scale(d, r, ry)
+        return (S(q("M-0.1,0.1 C-0.34,-0.7 -0.24,-1.34 0.02,-1.34"), "#7a1a28", 5.4) + S(q("M-0.13,0.0 C-0.34,-0.7 -0.24,-1.28 0.0,-1.3"), "#f0707e", 1.5)
+                + V(q("M-0.36,-0.2 C-0.36,-0.38 0.14,-0.38 0.16,-0.16 L0.16,0.36 C0.14,0.54 -0.34,0.54 -0.36,0.36 Z"), "#c83a48", 2, 2, 0.35, 0.35) + E(-0.1 * r, 0.1 * ry, 0.15 * r, 0.18 * r, "#2a2030") + E(-0.1 * r, 0.1 * ry, 0.08 * r, 0.1 * r, "#e8c050"))
+
     def beard(tip, w=0.34, col=None, n=9, moust=True):
         def f(r, ry, hair):
             c = col or hair
@@ -220,8 +225,8 @@ def cast(A):
         B[n] = b
     add("kidsmile", dict(r=36, sy=1.0, hair="#17151f", style="kid", blush=1, smile=1, neck=4), dict(B["kid"]))
     # Stolk: mala vida / a bad life
-    add("tagger", dict(smile=1, r=32, sy=1.03, hair="#191722", style="teen", acne=1, hat=beanie("#6a2a34"), neck=6), dict(teen, top="#2c2c38", bot="#2a2c3c", kind="hoodie", shoe="#d8d4d0"))
-    add("thug", dict(r=28, sy=1.08, hair=K, style="neat", bags=1, stubble=1, scar=1, hat=beanie("#26242e"), neck=7), dict(adult, top="#2a2830", bot="#26283a", kind="suit2", shoe="#1a1618", wear=leather))
+    add("tagger", dict(smile=1, r=32, sy=1.03, hair="#191722", style="teen", acne=1, neck=6), dict(teen, top="#2c2c38", bot="#2a2c3c", kind="hoodie", shoe="#d8d4d0"))
+    add("thug", dict(r=28, sy=1.08, hair=K, style="neat", bags=1, stubble=1, scar=1, neck=7), dict(adult, top="#2a2830", bot="#26283a", kind="suit2", shoe="#1a1618", wear=leather))
     add("con", dict(r=28, sy=1.08, hair="#3a3844", style="buzz", bags=1, stubble=1, scar=1, neck=7), dict(adult, w=40, top="#d8783a", bot="#d8783a", kind="con", shoe="#d8d4d0", wear=jumpsuit))
     add("conold", dict(r=27, sy=1.08, hair="#a8a6b0", style="buzz", bags=1, stubble=1, scar=1, lines=3, neck=5), dict(old, top="#c0743e", bot="#c0743e", kind="con", shoe="#d8d4d0", wear=jumpsuit))
     add("hollow", dict(r=31, sy=1.02, hair="#b4b2be", style="long", bags=1, lines=3, neck=2, beard=beard(0.56, 0.34)), dict(adult, T=68, w=54, A=(31, 35), aw=17, top="#6a4646", bot="#4a4a54", kind="tee", shoe="#5a7aa0", wear=bathrobe))
@@ -230,7 +235,7 @@ def cast(A):
     add("shutin", dict(r=30, sy=1.04, hair="#262430", style="long", bags=1, neck=4, beard=beard(0.12, 0.3)), dict(adult, T=72, w=46, top="#6a7a70", bot="#4a4a54", kind="tee", shoe="#5a7aa0", short=1, wear=tee(0.2)))
     add("recluse", dict(r=31, sy=1.02, hair="#6a6874", style="long", bags=1, lines=2, neck=2, beard=beard(0.42, 0.34)), dict(adult, T=70, w=52, A=(31, 35), aw=17, top="#7a4a4a", bot="#4a4a54", kind="tee", shoe="#5a7aa0", wear=bathrobe))
     # Lil Key: la música / music
-    add("mc", dict(smile=1, r=32, sy=1.03, hair="#191722", style="teen", acne=1, hat=cap("#d8d4de", "#c83a48"), neck=6), dict(teen, top="#c84a5a", bot="#26283a", kind="hoodie", shoe="#e8e4e0"))
+    add("mc", dict(smile=1, r=32, sy=1.03, hair="#191722", style="teen", acne=1, hat=phones, neck=6), dict(teen, top="#c84a5a", bot="#26283a", kind="hoodie", shoe="#e8e4e0"))
     add("star", dict(r=28, sy=1.08, hair="#d8c8e8", style="neat", shades=1, neck=7), dict(adult, w=40, top="#6a3aa8", bot="#1c1a26", kind="star", shoe="#e8e4e0", cuff="#e8c050", wear=bomber))
     add("fallen", dict(r=28, sy=1.08, hair="#8a7c98", style="long", bags=1, stubble=1, lines=2, neck=6), dict(adult, w=38, top="#4e3a74", bot="#1c1a26", kind="star", shoe="#a8a4a0", cuff="#8a7436", wear=bomber))
     add("crooner", dict(r=27, sy=1.06, hair="#b8b6c2", style="tail", bags=1, stubble=1, lines=3, neck=5), dict(old, w=40, top="#4a3e66", bot="#26242e", kind="star", shoe="#5a5658", cuff="#7a6a3a", wear=bomber))
@@ -242,7 +247,7 @@ def cast(A):
     add("keeper", dict(r=27.5, sy=1.08, hair="#8a8894", style="thin", bags=1, stubble=1, lines=2, temple="#b4b2be", neck=5), dict(old, w=44, top="#4a6a4a", bot="#3a4a3a", kind="track", shoe="#4a3a2a", wear=tracksuit))
     # SuperK: ayudar a los demás / helping others
     add("caped", dict(smile=1, r=36, sy=1.0, hair="#17151f", style="kid", blush=1, bed=1, neck=4), dict(kid, top="#3d5296", bot="#3d5296", kind="pj", shoe="#b8506a", wear=cape_over(pjwear, "#e8743a")))
-    add("volunteer", dict(r=32, sy=1.03, hair="#191722", style="teen", hat=beanie("#4a6a8a"), neck=5), dict(teen, w=39, top="#4a5668", bot="#3a4058", kind="parka", shoe="#6a4a34", wear=parka))
+    add("volunteer", dict(r=32, sy=1.03, hair="#191722", style="teen", neck=5), dict(teen, w=39, top="#4a5668", bot="#3a4058", kind="parka", shoe="#6a4a34", wear=parka))
     add("rescuer", dict(r=28, sy=1.08, hair=K, style="neat", hat=fire_helmet, neck=6), dict(adult, w=42, aw=16, top="#2c3040", bot="#2c3040", kind="fire", shoe="#1a1618", cuff="#e8d850", hand="#4a3a30", wear=firecoat))
     add("medalled", dict(r=28, sy=1.08, hair=K, style="neat", smile=1, hat=fire_helmet, neck=6), dict(B["rescuer"]))
     add("offduty", dict(r=28, sy=1.08, hair="#34323e", style="neat", bags=1, stubble=1, lines=1, temple="#7c7a86", neck=6), dict(adult, w=42, aw=16, top="#2c3040", bot="#2c3040", kind="fire", shoe="#1a1618", cuff="#e8d850", wear=firecoat))
@@ -256,12 +261,46 @@ def cast(A):
     add("cook5", dict(r=27, sy=1.06, hair="#d4d2da", style="bald", bags=1, lines=3, moustache=1, hat=cook_hat, neck=4), ck(old))
 
     # ---------------------------------------------------------------- Los amigos / The friends
-    add("stolk", dict(smile=1, r=30, sy=1.1, hair="#5a4030", style="buzz", nog=1, skin="#eec4ac", neck=7), dict(adult, T=70, w=46, L=(39, 37), aw=17, top="#a83440", bot="#34406a", kind="sweat", shoe="#e8e4ec", wear=sweater))
-    add("stolkold", dict(r=29, sy=1.1, hair="#9a948e", style="buzz", nog=1, bags=1, stubble=1, lines=3, skin="#e0bca8", neck=5), dict(adult, T=68, w=48, L=(38, 36), aw=17, top="#c0743e", bot="#c0743e", kind="con", shoe="#d8d4d0", wear=jumpsuit))
-    add("svinho", dict(smile=1, r=30, sy=1.08, hair="#1e1622", style="afro", nog=1, skin="#b87a50", neck=8), dict(adult, T=68, L=(41, 39), top="#f0cc48", bot="#2a50a8", kind="jersey", shoe="#1c1a26", short=1, wear=jersey("10", None, "#2c9a58")))
-    add("lilkey", dict(smile=1, r=30, sy=1.08, hair="#1a1620", style="buzz", shades=1, skin="#c08050", neck=8, hat=cap("#1c1e2c", None, True), beard=lambda r, ry, h: S(scale("M0.62,0.84 Q0.78,0.92 0.84,0.74", r, ry), "#2a1c20", 2.4)), dict(adult, T=70, w=42, aw=15, top="#d8344a", bot="#1c1e2c", kind="key", shoe="#f0ece4", wear=key_shirt))
-    add("superk", dict(smile=1, r=30, sy=1.1, hair="#5e4030", style="short", nog=1, skin="#f0c4a6", neck=8, beard=lambda r, ry, h: P(scale("M-0.3,-0.12 L0.98,-0.14 L1.0,0.3 L0.4,0.32 L0.1,0.12 L-0.3,0.1 Z", r, ry), "#221640") + P(scale("M0.54,0.02 Q0.68,-0.06 0.86,0.06 Q0.78,0.2 0.6,0.18 Z", r, ry), "#f8f4ff")), dict(adult, T=74, w=44, aw=16, top="#5a34a8", bot="#4a2a90", kind="hero", shoe="#e8c050", cuff="#e8c050", hand="#e8c050", wear=cape_over(hero_suit, "#f07a3a")))
-    add("pinche", dict(smile=1, r=30, sy=1.08, hair="#c0602c", style="short", nog=1, skin="#f4c8b0", neck=7, hat=cook_hat, beard=lambda r, ry, h: "".join(F(x * r, y * ry, 1.4, 1.4, "#c8805a") for x, y in ((0.3, 0.34), (0.42, 0.42), (0.24, 0.46), (0.52, 0.34), (0.38, 0.28)))), dict(adult, T=68, w=38, L=(39, 37), top="#e4e2f0", bot="#d8d6e4", kind="cook", shoe="#2a2632", cuff="#c4c0d4", wear=cookwear()))
+    def two(**k_):
+        return dict(k_, two=1)
+
+    def plaster(r, ry, sfx):      # la tirita de siempre / his usual plaster
+        return "<g transform='translate(%.1f,%.1f) rotate(-30) scale(0.74)'>%s</g>" % (0.26 * r, 0.42 * ry, V("M-6,-2.6 h12 q2,0 2,2.6 q0,2.6 -2,2.6 h-12 q-2,0 -2,-2.6 q0,-2.6 2,-2.6 Z", "#ecc88a", 1, 1) + F(-2.2, -2, 4.4, 4, "#f6e4bc"))
+
+    def goatee(r, ry, sfx):
+        q = lambda d: scale(d, r, ry)
+        return P(q("M0.62,0.8 Q0.76,0.76 0.88,0.76 Q0.92,0.94 0.72,1.03 Q0.58,1.02 0.62,0.8 Z"), "#2a1c20") + shades(r, ry)
+
+    def shades(r, ry):
+        q = lambda d: scale(d, r, ry)
+        return S(q("M0.4,0.0 L-0.08,0.02"), "#1a1822", 2) + V(q("M0.4,-0.1 L0.9,-0.12 L0.88,0.16 Q0.66,0.32 0.46,0.2 Z"), "#1a1826", 1, 1, 0.2, 0.5) + S(q("M0.52,0.12 L0.62,-0.04"), "#a8b8e0", 1.6)
+
+    def mask(r, ry, sfx):
+        q = lambda d: scale(d, r, ry)
+        eye = S(q("M0.5,0.12 Q0.62,0.0 0.76,0.1"), "#f8f4ff", 2) if sfx in ("_blink", "_laugh") else P(q("M0.48,0.06 Q0.62,-0.06 0.8,0.02 Q0.76,0.2 0.56,0.19 Z"), "#f8f4ff")
+        return P(q("M-0.3,-0.14 L0.86,-0.2 L0.86,0.02 L0.96,0.22 L0.8,0.28 L0.42,0.3 L0.12,0.1 L-0.3,0.08 Z"), "#221640") + eye
+
+    freck = lambda r, ry, sfx: "".join(F(x * r, y * ry, 1.4, 1.4, "#c8805a") for x, y in ((0.36, 0.34), (0.48, 0.4), (0.3, 0.44), (0.58, 0.34), (0.44, 0.3)))
+    add("stolk", two(r=28, sy=1.08, hair="#5a4030", style="buzz", skin="#eec4ac", neck=6, mouth="smirk", heavy=0.6, extra=plaster, brow="M0.36,-0.24 Q0.56,-0.26 0.84,-0.1", broww=3, shape=dict(chin=1.3, jaw=1.7, nose=0.9)), dict(adult, T=70, w=50, A=(32, 36), L=(39, 37), aw=18, top="#a83440", bot="#34406a", kind="sweat", shoe="#e8e4ec", wear=sweater))
+    add("stolkold", two(r=27, sy=1.08, hair="#9a948e", style="buzz", lines=2, stubble=1, skin="#e0bca8", neck=5, mouth="down", heavy=1.0, shape=dict(chin=1.3, jaw=1.7, nose=1.1)), dict(adult, T=68, w=48, L=(38, 36), aw=17, top="#c0743e", bot="#c0743e", kind="con", shoe="#d8d4d0", wear=jumpsuit))
+    add("svinho", two(r=26.5, sy=1.08, hair="#1e1622", style="afro", skin="#b87a50", neck=9, mouth="smile", brow="M0.38,-0.22 Q0.58,-0.36 0.84,-0.24", shape=dict(chin=0.8, jaw=0.7, nose=1.0)), dict(adult, T=68, w=36, L=(41, 39), top="#f0cc48", bot="#2a50a8", kind="jersey", shoe="#1c1a26", short=1, wear=jersey("10", None, "#2c9a58")))
+    add("lilkey", two(r=27.5, sy=1.08, hair="#1a1620", style="buzz", skin="#c08050", neck=8, mouth="smirk", extra=goatee, over=cap("#1c1e2c", None, True), shape=dict(chin=1.0, jaw=1.1, nose=1.1)), dict(adult, T=70, w=42, aw=15, top="#d8344a", bot="#1c1e2c", kind="key", shoe="#f0ece4", wear=key_shirt))
+    add("superk", two(r=28, sy=1.1, hair="#5e4030", style="short", skin="#f0c4a6", neck=8, mouth="smile", extra=mask, shape=dict(chin=1.7, jaw=1.5, nose=0.9)), dict(adult, T=74, w=46, aw=17, top="#5a34a8", bot="#4a2a90", kind="hero", shoe="#e8c050", cuff="#e8c050", hand="#e8c050", wear=cape_over(hero_suit, "#f07a3a")))
+    add("pinche", two(r=27.5, sy=1.06, hair="#c0602c", style="short", skin="#f4c8b0", neck=7, mouth="smile", blush=1, extra=freck, over=cook_hat, shape=dict(chin=0.7, jaw=0.8, nose=0.8)), dict(adult, T=68, w=38, L=(39, 37), top="#e4e2f0", bot="#d8d6e4", kind="cook", shoe="#2a2632", cuff="#c4c0d4", wear=cookwear()))
+
+    # ---------------------------------------------------------------- La gente, con cara / The people, with faces
+    def bun(c):
+        return lambda r, ry: ""
+    skins = ("#eac4ae", "#c89068", "#8a5a40", "#f2d2bc", "#d8a884", "#a87050")
+    kids = (("a", "kid", "#7a4a2a", 0, "#4a9a78"), ("b", "teen", "#2a2230", 2, "#e0a040"), ("c", "short", "#c88a3a", 3, "#5a78c8"), ("d", "tail", "#5a3426", 1, "#c8587a"))
+    for n_, st, hr, sk_, col in kids:
+        add("kid_" + n_, two(r=30, sy=1.0, hair=hr, style=st, skin=skins[sk_], neck=4, blush=1, shape=dict(chin=0.3, jaw=0.7, nose=0.55)), dict(kid, aw=12, top=col, bot="#4a5270", kind="tee", shoe="#e0dcd8", short=1, wear=tee(0.0)))
+    teens = (("a", "short", "#3a2a26", 1, "#5a6ab0", sweater), ("b", "tail", "#8a4a2a", 3, "#3a8a80", sweater), ("c", "afro", "#241a1e", 2, "#c87840", tracksuit), ("d", "teen", "#c8a050", 0, "#8a4a78", sweater))
+    for n_, st, hr, sk_, col, wr in teens:
+        add("teen_" + n_, two(r=27, sy=1.05, hair=hr, style=st, skin=skins[sk_], neck=6, hat_=0, shape=dict(chin=0.7, jaw=0.8, nose=0.9)), dict(teen, top=col, bot="#3a4260", kind="sweat", shoe="#d8d4d0", wear=wr))
+    adults = (("a", "neat", "#3a2c28", 0, "#4a5a7a", sweater, 0), ("b", "tail", "#5a3a2a", 4, "#9a4a4a", tracksuit, 0), ("c", "short", "#2a2226", 2, "#4a7a5a", sweater, 1), ("d", "buzz", "#6a5a4e", 5, "#8a7a4a", tracksuit, 1), ("e", "bald", "#c8c4cc", 3, "#6a5a7a", sweater, 2), ("f", "neat", "#9a5a32", 3, "#3a7a94", tracksuit, 0))
+    for n_, st, hr, sk_, col, wr, ln in adults:
+        add("man_" + n_, two(r=26, sy=1.08, hair=hr, style=st, skin=skins[sk_], neck=7, lines=ln, stubble=1 if n_ == "d" else 0, mouth="flat" if ln else "smile", shape=dict(chin=1.0, jaw=1.1, nose=1.1)), dict(adult, w=40, top=col, bot="#34384c", kind="sweat", shoe="#2a2428", wear=wr))
 
     # Mr. Ad: un robot hecho de anuncios / a robot made of adverts
     def ad_head(n, r):

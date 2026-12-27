@@ -120,12 +120,10 @@ func _glyphs(ci: CanvasItem, at: Vector2, txt: String, s: float, c: Color) -> vo
 func _paint_crowd(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 	match id:
 		"a_living":       # niños jugando ahí fuera / kids playing out there
-			for k in 3:
-				_child(ci, 196.0 + k * 44.0 + sin(t * 1.4 + k * 2.0) * 9.0 - x, 178.0 - absf(sin(t * 3.4 + k * 1.3)) * 9.0, 0.3, 160.0, 56.0, 170.0, 126.0, x, k)
+			_game(ci, 196.0 - x, 292.0 - x, 186.0, 0.32, 160.0 - x, 330.0 - x)
 		"a_hall1":        # le llaman desde la calle / they call him from the street
 			if t < PULL + 0.4:
-				for k in 3:
-					_child(ci, 288.0 + k * 50.0 - x, 190.0 - absf(sin(t * 4.0 + k * 1.1)) * 6.0, 0.52, 250.0, 60.0, 180.0, 118.0, x, k)
+				_game(ci, 278.0 - x, 398.0 - x, 200.0, 0.54, 250.0 - x, 430.0 - x)
 		"a_hall2":        # el repartidor / the courier
 			var k := _key(t, [[47.4, 0.0], [48.2, 1.0], [51.2, 1.0], [52.0, 0.0]])
 			var give := _key(t, [[48.5, 0.0], [49.1, 1.0], [49.6, 1.0], [50.3, 0.0]])      # se lo alarga / he holds it out
@@ -141,11 +139,40 @@ func _sill(ci: CanvasItem, tex_name: String, x: float, from: float, wide: float)
 	ci.draw_texture_rect_region(tx, Rect2(_r(from - x), y + _y(), wide, 70), Rect2(from * Z, (y - top) * Z, wide * Z, 70 * Z))
 
 
-## Una silueta pequeña al otro lado de un cristal / A small silhouette on the other side of a pane
-func _child(ci: CanvasItem, px: float, py: float, s: float, wx: float, _wy: float, ww: float, _wh: float, x: float, k: int) -> void:
-	if px < wx - x + 12.0 or px > wx + ww - x - 12.0:
-		return
-	LifeRig.draw(ci, "kid", Vector2(px, py + 34.0 * s + _y()), {"head": "head_crowd%d" % (k % 3), "size": s, "mv": 0.0, "face": 1.0 if k % 2 == 0 else -1.0, "flail": 0.5 + 0.5 * sin(t * 6.0 + k), "t": t, "droop": -0.1})
+## Juegan al balón ahí fuera: dos se lo pasan por encima del tercero, que corre de uno a otro y salta
+## They're playing ball out there: two throw it over the third, who runs from one to the other and jumps
+func _game(ci: CanvasItem, xa: float, xb: float, feet: float, s: float, from: float, to: float) -> void:
+	const TURN := 2.2
+	var id := "g%d" % int(s * 100.0)
+	for k in 2:
+		var px := xa if k == 0 else xb
+		if px < from + 10.0 or px > to - 10.0:
+			continue
+		var u := fposmod(t / TURN + 0.5 * k, 1.0)      # 0, lo suelta; 0,8, le llega / 0, he lets go; 0.8, it reaches him
+		LifeRig.draw(ci, "kid_a" if k == 0 else "kid_d", Vector2(px, feet + _y()), {"key": id + str(k), "size": s, "face": 1.0 if k == 0 else -1.0, "mv": 0.0, "t": t + k, "stiff": 1.5,
+			"crouch": _key(u, [[0.12, 0.0], [0.2, 7.0], [0.3, 0.0], [0.66, 0.0], [0.72, 9.0], [0.78, 0.0], [0.9, 8.0], [1.0, 0.0]]),
+			"torso": _key(u, [[0.0, 0.24], [0.16, 0.1], [0.3, 0.0], [0.76, -0.04], [0.9, -0.26], [1.0, 0.24]]), "nod": _key(u, [[0.0, 0.0], [0.3, -0.16], [0.76, -0.22], [0.9, 0.0], [1.0, 0.0]]),
+			"reach": 1.0, "reach_to": Vector2(_key(u, [[0.0, 40.0], [0.1, 36.0], [0.35, 16.0], [0.6, 18.0], [0.77, 32.0], [0.82, 22.0], [0.91, -14.0], [1.0, 40.0]]), _key(u, [[0.0, -22.0], [0.1, 6.0], [0.35, 26.0], [0.6, 20.0], [0.77, -24.0], [0.82, -8.0], [0.91, -34.0], [1.0, -22.0]])),
+			"reach2": 1.0, "reach2_to": Vector2(_key(u, [[0.0, 10.0], [0.35, 14.0], [0.6, 18.0], [0.77, 30.0], [0.84, 20.0], [1.0, 10.0]]), _key(u, [[0.0, 24.0], [0.35, 28.0], [0.6, 20.0], [0.77, -18.0], [0.84, 2.0], [1.0, 24.0]])),
+			"hand": "open", "hand2": "open", "eyes": "_laugh" if u < 0.4 else ""})
+	# El balón: vuela en arco, y mientras no, va en la mano / The ball: it flies in an arc, and otherwise it's in a hand
+	var w := fposmod(t / TURN, 1.0)
+	var a := 0 if w < 0.3 or w > 0.8 else 1
+	var f := fposmod(w - (0.0 if a == 0 else 0.5), 1.0) / 0.3
+	var ha := _hand(id + "0", Vector2(xa, feet - 60.0 * s))
+	var hb := _hand(id + "1", Vector2(xb, feet - 60.0 * s))
+	var p := (ha if a == 0 else hb)
+	if f <= 1.0:
+		p = (ha if a == 0 else hb).lerp(hb if a == 0 else ha, f) - Vector2(0, 4.0 * 46.0 * s * f * (1.0 - f))
+	# El del medio llega siempre tarde / The one in the middle always gets there late
+	var mid := (xa + xb) * 0.5 + (xb - xa) * 0.2 * _key(fposmod(t / TURN + 0.06, 1.0), [[0.0, -1.0], [0.4, 1.0], [0.5, 1.0], [0.9, -1.0], [1.0, -1.0]])
+	var dir := 1.0 if fposmod(t / TURN + 0.06, 1.0) < 0.46 else -1.0
+	if mid > from + 10.0 and mid < to - 10.0:
+		var hop := maxf(0.0, sin(fposmod(t / TURN * 2.0 + 0.12, 1.0) * TAU - 0.6)) 
+		LifeRig.draw(ci, "kid_c", Vector2(mid, feet - 15.0 * s * hop + _y()), {"key": id + "m", "size": s * 0.94, "face": dir, "mv": 1.0 - hop, "run": 0.7, "stride": 26.0, "phase": mid * 0.013 / s * dir, "t": t, "torso": 0.14 - 0.2 * hop, "nod": -0.2 - 0.2 * hop,
+			"reach": hop, "reach_to": Vector2(14.0, -46.0), "reach2": hop, "reach2_to": Vector2(20.0, -42.0), "hand": "open", "hand2": "open"})
+	if p.x > from + 6.0 and p.x < to - 6.0:
+		_spin(ci, "v_ball", p.x, p.y, t * 5.0, Color.WHITE, s * 0.95)
 
 
 func _paint_pal(ci: CanvasItem, id: String, x: float, i: int) -> void:
