@@ -621,13 +621,15 @@ def pinche(A, K, stars):
     W = 480
     H = 520
     b = GR(0, -80, W, H, [(0, "#1e2428", 1), (0.35, "#5a666a", 1), (0.7, "#8a9698", 1), (1, "#4a5456", 1)]) + "".join(F(x, 40, 1, 150, "#6e7a7c") for x in range(0, W, 24)) + "".join(F(0, y, W, 1, "#6e7a7c") for y in range(40, 190, 18))
+    front = ""                 # el mostrador va aparte: los camareros pasan por detrás / the counter goes apart: the waiters walk behind it
     for x in (0, 240):         # dos puestos por vuelta / two stations per lap
         b += B(x, -40, 240, 34, "#8a9296", 4, 4, "".join(F(x + k * 12, -40, 1.4, 34, "#6a7276") for k in range(20))) + B(x + 30, -6, 180, 20, "#a8b0b4", 4, 3) + F(x + 44, 10, 152, 5, "#fffbe4") + GLOW(x + 120, 30, 190, 90, "#fff6d0", 0.3)       # campana / extractor
         b += B(x + 6, 58, 228, 6, "#b8c0c4", 2, 1) + "".join(S("M%d,64 v12" % (x + 20 + k * 25), "#8a9296", 1.4) for k in range(9))
         b += "".join(E(x + 26 + k * 26, 90 + (k % 2) * 4, 12 - (k % 2) * 2, 12 - (k % 2) * 2, "#3a4044") + E(x + 24 + k * 26, 88 + (k % 2) * 4, 7, 7, "#5a6266") + S("M%d,78 v-8" % (x + 26 + k * 26), "#3a4044", 3) for k in (0, 1)) + "".join(V("M%d,78 h7 l-2,26 h-3 Z" % (x + 196 + k * 12), "#c8d0d4", 1, 1) + F(x + 197.4 + k * 12, 70, 4, 9, "#2a2428") for k in range(3))
-        b += "<g transform='translate(0 -22)'>" + B(x + 2, 208, 236, 10, "#c8d0d4", 3, 3) + F(x + 2, 211, 236, 1.4, "#eef4f6") + B(x + 6, 218, 228, 100, "#9aa4a8", 4, 3, F(x + 6, 256, 228, 3, "#7a8488")) + B(x + 20, 226, 90, 24, "#8a9498", -2, -2) + B(x + 130, 226, 90, 24, "#8a9498", -2, -2) + B(x + 98, 200, 74, 9, "#d8b888", 2, 2) + "".join(V("M%d,208 v-22 h20 v22 Z" % (x + 12 + k * 24), c, 2, 1) for k, c in enumerate(("#c8d0d4", "#d8dce0"))) + "".join(E(x + 22 + k * 24, 186, 10, 4, c) for k, c in enumerate(("#d8503a", "#6aa850"))) + B(x + 190, 176, 38, 32, "#4a5256", 3, 2) + E(x + 209, 176, 17, 4, "#2a3034") + "</g>"
+        front += F(x - 8, 196, 16, 100, "#5a6466") + "<g transform='translate(0 -22)'>" + B(x - 2, 208, 244, 10, "#c8d0d4", 3, 3) + F(x - 2, 211, 244, 1.4, "#eef4f6") + B(x + 6, 218, 228, 100, "#9aa4a8", 4, 3, F(x + 6, 256, 228, 3, "#7a8488")) + B(x + 20, 226, 90, 24, "#8a9498", -2, -2) + B(x + 130, 226, 90, 24, "#8a9498", -2, -2) + B(x + 98, 200, 88, 9, "#d8b888", 2, 2) + "".join(V("M%d,208 v-22 h20 v22 Z" % (x + 12 + k * 24), c, 2, 1) for k, c in enumerate(("#c8d0d4", "#d8dce0"))) + "".join(E(x + 22 + k * 24, 186, 10, 4, c) for k, c in enumerate(("#d8503a", "#6aa850"))) + B(x + 190, 176, 38, 32, "#4a5256", 3, 2) + E(x + 209, 176, 17, 4, "#2a3034") + "</g>"
     b += F(0, 296, W, 200, "#3a4244") + "".join(F(x - ((y // 26) % 2) * 13, y, 25, 25, ("#6a7274", "#525a5c")[((x // 26) + (y // 26)) % 2]) for y in range(296, 450, 26) for x in range(-26, W + 26, 26)) + F(0, 294, W, 4, INK)
     A.layer("p_line", W, b, "opaque", -80, H)
+    prop("p_counter", 0, 140, W, 160, front)
     # cuchillo de cocinero, cogido por el mango: la punta queda a 36 / chef's knife, held by the handle: the tip sits at 36
     b = V("M5,-4 L30,-3.4 Q35,-1 36,3 Q24,7 5,6.6 Z", "#c8d2dc", 1, 1.4, 0.2, 0.7, S("M6,4.6 Q22,5.4 35,2.6", "#f4f8fc", 1.2)) + V("M-12,-3.6 q-3,3 0,6.6 h16 v-7 Z", "#4a2e26", 1, 1, 0.3, 0.3) + F(3, -4.4, 2.6, 9.4, "#8a929c") + "".join(E(x, -0.4, 0.9, 0.9, "#d8c8a0") for x in (-9, -4, 0))
     prop("p_knife", -16, -7, 56, 17, b)

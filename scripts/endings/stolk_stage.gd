@@ -260,10 +260,10 @@ func _paint_crowd(ci: CanvasItem, id: String, x: float, i: int) -> void:
 			if t > 50.4:                # vienen detrás / they're behind him
 				var near := smoothstep(50.4, CAUGHT + 0.4, t)
 				for k in 2:
-					_person(ci, "suit", k, _hx() - 190.0 + 104.0 * near - k * 34.0, {"phase": t * 1.6 + k * 0.4, "stride": 32.0, "run": 1.0 - smoothstep(52.6, 53.2, t), "mv": 1.0 - smoothstep(52.6, 53.2, t), "lean": 0.16, "y": 299.0})
+					_person(ci, "suit", k, _hx() - 190.0 + 104.0 * near - k * 44.0, {"as": "cop_a" if k == 0 else "cop_b", "phase": t * 1.6 + k * 0.4, "stride": 32.0, "run": 1.0 - smoothstep(52.6, 53.2, t), "mv": 1.0 - smoothstep(52.6, 53.2, t), "lean": 0.16, "y": 299.0})
 		"k_gallery":
-			_person(ci, "suit", 0, _hx() + 74.0, {"phase": _table(_phase, t) + 0.4, "stride": 20.0, "mv": _go(t), "y": 300.0, "size": 1.05})
-			_person(ci, "forty", 1, _hx() - 76.0, {"phase": _table(_phase, t) + 0.1, "stride": 20.0, "mv": _go(t), "y": 300.0, "size": 1.05})
+			_person(ci, "suit", 0, _hx() + 82.0, {"as": "cop_b", "phase": _table(_phase, t) + 0.4, "stride": 20.0, "mv": _go(t), "y": 300.0, "size": 1.05})
+			_person(ci, "forty", 1, _hx() - 82.0, {"as": "cop_a", "phase": _table(_phase, t) + 0.1, "stride": 20.0, "mv": _go(t), "y": 300.0, "size": 1.05})
 
 
 func _paint_front(ci: CanvasItem, id: String, x: float, _i: int) -> void:

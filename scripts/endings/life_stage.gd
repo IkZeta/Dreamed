@@ -574,6 +574,10 @@ func _person(ci: CanvasItem, who: String, head: int, x: float, o: Dictionary) ->
 		return
 	if faceless:
 		o["head"] = "head_crowd%d" % head
+	elif o.has("as"):        # alguien en concreto: un guardia, un camarero / someone in particular: a guard, a waiter
+		who = o["as"]
+		if not o.has("eyes") and fposmod(t + head * 1.3, 3.9) < 0.14:
+			o["eyes"] = "_blink"
 	else:
 		var kin: String = {"kid": "kid_", "teen": "teen_"}.get(who, "man_")
 		var some: String = "abcd" if kin != "man_" else "abcdef"

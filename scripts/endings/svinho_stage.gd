@@ -123,7 +123,7 @@ func _paint_crowd(ci: CanvasItem, id: String, x: float, i: int) -> void:
 				for k in 3:
 					var gap := lerpf(70.0 + k * 46.0, 40.0 + k * 40.0, smoothstep(46.0, HIT, t))
 					var mv := 1.0 - smoothstep(HIT + 0.2, HIT + 1.0, t)
-					_person(ci, "teen" if k == 1 else "suit", k, _hx() - gap - (0.0 if t < HIT else 0.0), {"phase": _table(_phase, t) + 0.3 * k + maxf(0.0, t - HIT) * 0.6, "stride": 32.0, "run": mv, "mv": mv, "lean": 0.16, "y": 299.0})
+					_person(ci, "teen" if k == 1 else "suit", k, _hx() - gap, {"as": "rival_" + "abc"[k], "phase": _table(_phase, t) + 0.3 * k + maxf(0.0, t - HIT) * 0.6, "stride": 32.0, "run": mv, "mv": mv, "lean": 0.16, "y": 299.0})
 		"v_hospital":
 			_walker(ci, i, "forty", 2, 620.0, 60.0, -30.0, {"stride": 18.0, "y": 297.0})
 			_person(ci, "suit", 1, 560.0 - x, {"mv": 0.0, "sit": 1.0, "seat": 58.0, "face": -1.0, "y": 298.0, "droop": 0.1})
@@ -199,7 +199,7 @@ func _paint_front(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 			# Una sombra que entra a destiempo, y ya no se ve nada más / A shadow coming in too late, and that's all we see
 			var f := (t - HIT + 0.34) / 0.34
 			if f > 0.0:
-				LifeRig.draw(ci, "man_c", Vector2(_hx() + lerpf(210.0, 46.0, minf(f, 1.0)), GY + 8.0 + _y()), {"face": -1.0, "phase": t * 1.9, "stride": 34.0, "run": 1.0, "lean": -0.2, "t": t, "size": 1.12, "tint": Color(0.1, 0.1, 0.16), "droop": 0.0, "reach": 0.8, "reach_to": Vector2(40.0, -10.0)})
+				LifeRig.draw(ci, "rival_c", Vector2(_hx() + lerpf(210.0, 46.0, minf(f, 1.0)), GY + 8.0 + _y()), {"face": -1.0, "phase": t * 1.9, "stride": 34.0, "run": 1.0, "lean": -0.2, "t": t, "size": 1.12, "tint": Color(0.1, 0.1, 0.16), "droop": 0.0, "reach": 0.8, "reach_to": Vector2(40.0, -10.0)})
 		"v_plaza1":
 			var f := t - 76.6              # el balón se les escapa y se lo devuelve / the ball gets away and he gives it back
 			if f > 0.0 and f < 0.7:

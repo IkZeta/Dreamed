@@ -302,6 +302,35 @@ def cast(A):
     for n_, st, hr, sk_, col, wr, ln in adults:
         add("man_" + n_, two(r=26, sy=1.08, hair=hr, style=st, skin=skins[sk_], neck=7, lines=ln, stubble=1 if n_ == "d" else 0, mouth="flat" if ln else "smile", shape=dict(chin=1.0, jaw=1.1, nose=1.1)), dict(adult, w=40, top=col, bot="#34384c", kind="sweat", shoe="#2a2428", wear=wr))
 
+    # ---------------------------------------------------------------- Uniformes / Uniforms
+    def police_cap(r, ry):
+        q = lambda d: scale(d, r, ry)
+        o = V(q("M-1.0,-0.5 C-1.3,-1.06 -0.8,-1.36 -0.1,-1.36 C0.6,-1.4 1.24,-1.24 1.16,-0.94 L0.92,-0.62 Z"), "#26304e", 3, 2, 0.34, 0.25)
+        o += V(q("M-0.98,-0.34 C-0.3,-0.4 0.5,-0.5 0.94,-0.62 L0.94,-0.84 C0.4,-0.74 -0.4,-0.62 -1.0,-0.58 Z"), "#141828", 1, 1)
+        return o + V(q("M0.5,-0.56 L0.94,-0.62 C1.2,-0.56 1.36,-0.42 1.34,-0.3 C1.1,-0.36 0.8,-0.38 0.5,-0.4 Z"), "#10121e", 1, 1, 0.2, 0.5) + V(q("M0.66,-1.16 l0.12,0.08 l0,0.18 l-0.12,0.1 l-0.12,-0.1 l0,-0.18 Z"), "#e8c050", 1, 1)
+
+    def uniform(c):
+        T, w, tx, top = c["T"], c["w"], c["tx"], c["top"]
+        b = V(c["shape"], top, 4, 2, 0.32, 0.22, c["folds"] + S(tx("M0.18,-1.0 Q0.36,-0.6 0.34,0.1"), dk(top, 0.5), 1.4)) + c["collar"](lt(top, 0.08), 5, 9)
+        b += V("M%g,%g l3,2.4 l0,4.6 l-3,3 l-3,-3 l0,-4.6 Z" % (0.26 * w, -T * 0.68), "#e8c050", 1, 1) + V(tx("M-0.04,-0.46 h0.3 v0.17 h-0.3 Z"), lt(top, 0.06), 1, 1)
+        return b + F(-0.46 * w, -4, 0.92 * w, 7, "#14141c") + F(0.24 * w, -4, 6, 7, "#c8ccd4") + V("M%g,-5 h9 v13 h-9 Z" % (-0.2 * w), "#1e1e28", 1, 1), c["y1"]
+
+    def waistcoat(c):
+        T, w, tx, top = c["T"], c["w"], c["tx"], c["top"]
+        b = V(c["shape"], top, 4, 2, 0.2, 0.4, c["folds"]) + c["collar"]("#f4f2f8", 5, 9)
+        b += V(tx("M-0.46,0.04 C-0.48,-0.25 -0.57,-0.62 -0.46,-0.82 L-0.26,-0.96 L-0.02,-0.96 C0.02,-0.7 0.16,-0.6 0.24,-0.46 L0.44,-0.5 L0.44,0.04 Z"), "#2a2834", 3, 2, 0.3, 0.3) + "".join(E(0.32 * w, y * T, 1.4, 1.4, "#c8b070") for y in (-0.36, -0.2, -0.04))
+        n1, ny = c["n1"], c["ny"]
+        return b + V("M%g,%g l7,-3.4 v9 l-7,-3 l-6,3 v-8 Z" % (n1 + 1, ny + 5), "#a83440", 1, 1), c["y1"]
+
+    stern = "M0.36,-0.26 Q0.56,-0.24 0.84,-0.08"
+    for n_, sk_, st, hr in (("cop_a", 0, "short", "#4a3426"), ("cop_b", 5, "buzz", "#1e181c")):
+        add(n_, two(r=26, sy=1.08, hair=hr, style=st, skin=skins[sk_], neck=7, mouth="flat", heavy=0.4, brow=stern, broww=2.8, over=police_cap, shape=dict(chin=1.4, jaw=1.5, nose=1.1)), dict(adult, w=44, aw=16, top="#34466e", bot="#26304e", kind="sweat", shoe="#14121a", wear=uniform))
+    for n_, sk_, st, hr, nm in (("rival_a", 1, "short", "#2a2024", "1"), ("rival_b", 3, "buzz", "#a87840", "19"), ("rival_c", 2, "neat", "#1c161a", "90")):
+        add(n_, two(r=26, sy=1.08, hair=hr, style=st, skin=skins[sk_], neck=7, mouth="down", heavy=0.2, brow=stern, broww=2.8, shape=dict(chin=1.2, jaw=1.2, nose=1.0)), dict(adult, w=40, top="#c83a48", bot="#f0ece8", kind="jersey", shoe="#e8e4e0", short=1, wear=jersey(nm, None, "#f4f0e8")))
+    for n_, sk_, st, hr in (("waiter_a", 4, "neat", "#2a2226"), ("waiter_b", 0, "tail", "#7a3a24")):
+        add(n_, two(r=26, sy=1.08, hair=hr, style=st, skin=skins[sk_], neck=7, mouth="flat", shape=dict(chin=0.9, jaw=1.0, nose=1.0)), dict(adult, top="#ece8f0", bot="#2a2834", kind="sweat", shoe="#14121a", cuff="#ffffff", wear=waistcoat))
+    add("boss", two(r=28, sy=1.06, hair="#5a3a2a", style="neat", skin="#e8a890", neck=4, mouth="down", lines=1, brow=stern, broww=3.4, over=cook_hat, extra=lambda r, ry, sfx: V(scale("M0.98,0.4 C0.86,0.36 0.6,0.4 0.46,0.56 C0.62,0.6 0.84,0.56 0.96,0.52 Z", r, ry), "#5a3a2a", 1, 1), shape=dict(chin=1.2, jaw=1.9, nose=1.4)), dict(adult, w=52, aw=18, top="#e8e4ee", bot="#3a3a4a", kind="cook", shoe="#26222c", cuff="#c4c0d4", wear=cookwear()))
+
     # Mr. Ad: un robot hecho de anuncios / a robot made of adverts
     def ad_head(n, r):
         for sfx in ("", "_sleep"):

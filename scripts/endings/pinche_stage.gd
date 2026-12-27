@@ -63,18 +63,25 @@ func _at_work(now: float) -> float:
 ## El cuchillo: la punta no se levanta de la tabla y el mango sube y baja / The knife: the tip never leaves the board and the handle goes up and down
 func _knife(now: float) -> float:
 	var f := fposmod(now / CHOP, 1.0)
-	return smoothstep(0.0, 0.55, f) * (1.0 - smoothstep(0.62, 0.86, f))
+	return smoothstep(0.0, 0.55, f) * (1.0 - smoothstep(0.62, 0.86, f)) * float(_cutting(now / CHOP))
+
+
+## Los dos primeros golpes de cada tanda son para ir a por la verdura / The first two beats of every batch go into fetching the vegetable
+func _cutting(beat: float) -> bool:
+	return fposmod(beat, BATCH) >= 2.0
 
 
 const BOARD := 176.0       # la altura de la tabla / the board's height
+const DRAWER := Vector2(-26.0, 66.0)        # el cajón de donde la saca, desde la tabla / the drawer it comes out of, from the board
 const BATCH := 9           # cortes que aguanta cada verdura / how many cuts each vegetable lasts
 
 
-## Por dónde va la verdura: [cuál, cuánto queda (1..0), cuánto le falta para llegar] / Where the vegetable is at: [which, how much is left (1..0), how far from arriving]
+## Por dónde va la verdura: [cuál, cuánto queda (1..0), lo lejos que está la mano, si ya la trae] / Where the vegetable is at: [which, how much is left (1..0), how far the hand is, whether it has it yet]
 func _veg(now: float) -> Array:
 	var n := now / CHOP / BATCH
-	var f := n - floorf(n)
-	return [int(n) % 3, 1.0 - 0.72 * floorf(f * BATCH) / BATCH, 1.0 - smoothstep(0.0, 0.16, f)]
+	var beat := (n - floorf(n)) * BATCH
+	var got := smoothstep(0.98, 1.16, beat)
+	return [int(n) % 3, 1.0 - 0.72 * maxf(0.0, floorf(beat) - 2.0) / (BATCH - 2), _key(beat, [[0.0, 0.0], [1.0, 1.0], [1.95, 0.0], [9.0, 0.0]]), got]
 
 
 ## Cómo tira la harina: coge, echa el brazo atrás, lanza; y cómo encaja la suya / How he throws the flour: scoop, wind up, throw; and how he takes the other's
@@ -188,13 +195,13 @@ func _tickets(ci: CanvasItem, px: float, i: int) -> void:
 func _paint_crowd(ci: CanvasItem, id: String, x: float, i: int) -> void:
 	match id:
 		"p_door":              # el chef, a gritos / the chef, shouting
-			_person(ci, "forty", 0, 560.0 - x, {"mv": 0.0, "face": -1.0, "y": 296.0, "size": 1.12, "lean": 0.1 + 0.04 * sin(t * 13.0), "droop": 0.02 + 0.05 * sin(t * 13.0), "reach": 1.0, "reach_to": Vector2(46.0, -14.0 + 7.0 * sin(t * 11.0))})
-			_walker(ci, i, "suit", 1, 700.0, 30.0, -66.0, {"stride": 22.0, "y": 299.0})
-			_walker(ci, i, "forty", 2, 860.0, 30.0, -70.0, {"stride": 22.0, "y": 298.0})
+			_person(ci, "forty", 0, 560.0 - x, {"as": "boss", "mv": 0.0, "face": -1.0, "y": 296.0, "size": 1.12, "lean": 0.1 + 0.04 * sin(t * 13.0), "droop": 0.02 + 0.05 * sin(t * 13.0), "reach": 1.0, "reach_to": Vector2(46.0, -14.0 + 7.0 * sin(t * 11.0))})
+			_walker(ci, i, "suit", 1, 700.0, 30.0, -66.0, {"as": "waiter_a", "stride": 22.0, "y": 299.0})
+			_walker(ci, i, "forty", 2, 860.0, 30.0, -70.0, {"as": "waiter_b", "stride": 22.0, "y": 298.0})
 		"p_line":              # camareros que pasan / waiters going by
 			if t < reveal:
 				for k in 2:
-					_walker(ci, i, "suit", (k + i) % 3, STATION + 200.0 - k * 420.0, float(scenes[i][2]), -74.0 if k == 0 else 80.0, {"stride": 24.0, "y": 294.0, "size": 0.94})
+					_walker(ci, i, "suit", (k + i) % 3, STATION + 200.0 - k * 420.0, float(scenes[i][2]), -74.0 if k == 0 else 80.0, {"as": "waiter_a" if k == 0 else "waiter_b", "stride": 24.0, "y": 291.0, "size": 0.94})
 		"p_bus":
 			_person(ci, "suit", 0, 380.0 - x, {"mv": 0.0, "hold": "phone", "y": 299.0, "at_x": 0.0, "droop": 0.24})
 			_person(ci, "old", 2, 180.0 - x, {"mv": 0.0, "y": 299.0, "droop": 0.26})
@@ -212,8 +219,9 @@ func _paint_pal(ci: CanvasItem, id: String, _x: float, i: int) -> void:
 			if a > 0.0:
 				_friend(ci, "pinche", _arrive(i, -84.0) - (_table(_dist, t) - _table(_dist, 31.6)) * float(t > 31.6), Color(0.94, 0.98, 0.98, a), {"mv": _go(t) if t < 31.6 else 0.0, "droop": 0.1 * float(t > 31.6), "flail": 0.6 * smoothstep(32.0, 32.6, t) * (0.7 + 0.3 * sin(t * 8.0))})
 		"p_line":
+			_layer(ci, "p_counter", _x)
 			for k in range(-3 if t > reveal else 0, 5 if t > reveal else 1):
-				_on_board(ci, STATION + k * STEP - _x)
+				_on_board(ci, STATION + k * STEP - _x, String(_pose(0, t)["key"]) if k == 0 else "clone%d" % k)
 			if t > reveal:     # los demás son él / the others are him
 				for k in range(-3, 5):
 					if k != 0:
@@ -244,7 +252,7 @@ func _paint_front(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 			var to := 5 if t > reveal else 1
 			for s in range(from, to):
 				var bx := STATION + s * STEP - x
-				if on > 0.1:   # saltan trocitos con cada corte / bits jump with every cut
+				if on > 0.1 and _cutting(t / CHOP - 0.8):   # saltan trocitos con cada corte / bits jump with every cut
 					var f := fposmod(t / CHOP - 0.8, 1.0) * CHOP
 					for k in 7:
 						_px(ci, bx + 76.0 + (k - 3) * 3.0 + (k - 3) * 26.0 * f, BOARD - 5.0 - (50.0 + (k * 23) % 40) * f + 260.0 * f * f, 2.6, 2.6, _bit(k))
@@ -271,10 +279,16 @@ func _bit(k: int) -> Color:
 
 
 ## La verdura que toca, detrás del cuchillo / The current vegetable, behind the knife
-func _on_board(ci: CanvasItem, bx: float) -> void:
+func _on_board(ci: CanvasItem, bx: float, key: String) -> void:
 	var v := _veg(t)
 	var away := float(v[2]) * _at_work(t)
-	ci.draw_set_transform(Vector2(bx + 74.0 + 60.0 * away, BOARD - 26.0 * sin(away * PI) + _y()), 0.0, Vector2(0.55 + 0.45 * float(v[1]), 0.5 + 0.5 * float(v[1])) / EndingParts.D)
+	if float(v[3]) < 0.02 and _at_work(t) > 0.5:
+		return
+	var big := Vector2(0.55 + 0.45 * float(v[1]), 0.5 + 0.5 * float(v[1]))
+	var at := Vector2(bx + 74.0, BOARD) + DRAWER * away - Vector2(0, 14.0 * sin(minf(away, 0.5) * TAU))
+	var held := _hand(key + "2", at - Vector2(0, 22)) + Vector2(3.0, 21.0)      # va en la mano / it's in his hand
+	at = at.lerp(held, smoothstep(0.0, 0.3, away))
+	ci.draw_set_transform(at + Vector2(0, _y()), -0.2 * away, big / EndingParts.D)
 	ci.draw_texture(LifeRig.tex("p_veg%d" % v[0]), EndingParts.AT["p_veg%d" % v[0]])
 	ci.draw_set_transform(Vector2.ZERO)
 
@@ -306,16 +320,16 @@ func _act(o: Dictionary, now: float) -> void:
 		# La punta se queda en la tabla; la otra mano sujeta / The tip stays on the board; the other hand holds
 		var k := _knife(now)
 		var x := _left(_scene_at(now)) if scenes[_scene_at(now)][0] == "p_line" else _hx() - STATION
-		var turn := 0.05 + 0.44 * k
+		var turn := 0.05 + 0.27 * k
 		var v := _veg(now)
 		o["hold"] = ""
 		o["reach"] = on
-		o["reach_at"] = _at(STATION + 92.0 - x - 36.0 * cos(turn), BOARD - 3.0 - 36.0 * sin(turn) - 6.0 * k)
+		o["reach_at"] = _at(STATION + 92.0 - x - 36.0 * cos(turn), BOARD - 3.0 - 36.0 * sin(turn) - 2.0 * k)
 		o["item"] = "p_knife"
 		o["item_fix"] = turn
 		o["stiff"] = 2.4
 		o["reach2"] = on
-		o["reach2_at"] = _at(STATION + 78.0 - x + 60.0 * float(v[2]), BOARD - 9.0 - 13.0 * float(v[1]) - 26.0 * sin(float(v[2]) * PI))
+		o["reach2_at"] = _at(STATION + 78.0 - x + DRAWER.x * float(v[2]), BOARD - 9.0 - 13.0 * float(v[1]) + DRAWER.y * float(v[2]) - 14.0 * sin(minf(float(v[2]), 0.5) * TAU))
 		o["hand2"] = "relax"
 		o["torso"] = float(o["lean"]) + 0.09 - 0.025 * k
 		o["nod"] = lerpf(float(o["lean"]) * 0.5 + float(o["droop"]), 0.3 - 0.03 * k, on)
@@ -347,7 +361,7 @@ func _noises() -> void:
 		_once("throw%d" % k, float(THROWS[k][1]) - 0.04, "throw", -24.0, 1.3)
 		_once("puff%d" % k, float(THROWS[k][1]) + FLIGHT, "fluff", -11.0, 0.9 + 0.1 * (k % 3))
 	_once("shout", 33.0, "giver_pinche", -24.0, 0.7)
-	if _at_work(t) > 0.5 and int(t / CHOP + 0.1) != int((t - get_process_delta_time()) / CHOP + 0.1):
+	if _at_work(t) > 0.5 and _cutting(t / CHOP - 0.9) and int(t / CHOP + 0.1) != int((t - get_process_delta_time()) / CHOP + 0.1):
 		Audio.play("wood_clack", -21.0 if t < reveal else -17.0, 0.03, 1.25)
 	_once("bell", LAST, "bell", -12.0, 0.8)
 	for k in 4:
