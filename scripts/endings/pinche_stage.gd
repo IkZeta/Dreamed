@@ -202,7 +202,9 @@ func _act(o: Dictionary, now: float) -> void:
 		var k := _knife(now)
 		o["hold"] = ""
 		o["reach"] = on
-		o["reach_to"] = Vector2(50.0, 26.0 - 20.0 * k)
+		# La hoja cae sobre la tabla, mida él lo que mida / The blade lands on the board, however tall he is
+		var sho: float = (o["at"] as Vector2).y - _y() + LifeRig.neck_rest(o["id"], o).y + 8.0
+		o["reach_to"] = Vector2(50.0, clampf(173.0 - sho, -24.0, 26.0) - 13.0 * k)
 		o["item"] = "p_knife"
 		o["item_fix"] = -0.4 * k
 		o["stiff"] = 2.4

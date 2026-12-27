@@ -126,8 +126,6 @@ func _paint_crowd(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 			if t < PULL + 0.4:
 				for k in 3:
 					_child(ci, 288.0 + k * 50.0 - x, 190.0 - absf(sin(t * 4.0 + k * 1.1)) * 6.0, 0.52, 250.0, 60.0, 180.0, 118.0, x, k)
-				# Están al otro lado: el alféizar les tapa las piernas / They're on the far side: the sill hides their legs
-				_sill(ci, "a_hall1", x, 236.0, 208.0)
 		"a_hall2":        # el repartidor / the courier
 			var k := _key(t, [[47.4, 0.0], [48.2, 1.0], [51.2, 1.0], [52.0, 0.0]])
 			var give := _key(t, [[48.5, 0.0], [49.1, 1.0], [49.6, 1.0], [50.3, 0.0]])      # se lo alarga / he holds it out
@@ -151,6 +149,8 @@ func _child(ci: CanvasItem, px: float, py: float, s: float, wx: float, _wy: floa
 
 
 func _paint_pal(ci: CanvasItem, id: String, x: float, i: int) -> void:
+	if id == "a_hall1" and t < PULL + 0.4:     # los niños están al otro lado: el alféizar les tapa las piernas / the kids are on the far side: the sill hides their legs
+		_sill(ci, "a_hall1", x, 236.0, 208.0)
 	if id == "a_hall1" and t > PULL - 0.1:     # la persiana, cayendo / the blind, coming down
 		var f := clampf((t - PULL) / 0.5, 0.0, 1.0)
 		var h := (f * f if f < 1.0 else 1.0 + 0.03 * sin(minf(t - PULL - 0.5, 0.4) / 0.4 * PI)) * 116.0

@@ -147,12 +147,12 @@ func _paint_front(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 			# Cae una viga / A beam comes down
 			var f := t - 48.8
 			if f > 0.0 and f < 3.0:
-				var y := minf(-20.0 + 420.0 * f * f, 150.0)
+				var y := minf(-20.0 + 420.0 * f * f, 150.0) + 420.0 * pow(maxf(f - 2.1, 0.0), 2.0)      # y acaba cediendo / and it finally gives way
 				ci.draw_set_transform(Vector2(_hx() + 142.0, y + _y()), 0.5 - 0.1 * minf(f, 1.0), Vector2.ONE)
-				ci.draw_rect(Rect2(-90, -9, 180, 18), Color("15121c", 1.0 - smoothstep(2.4, 3.0, f)))
-				ci.draw_rect(Rect2(-88, -7, 176, 14), Color("3a1a12", 1.0 - smoothstep(2.4, 3.0, f)))
+				ci.draw_rect(Rect2(-90, -9, 180, 18), Color("15121c"))
+				ci.draw_rect(Rect2(-88, -7, 176, 14), Color("3a1a12"))
 				for k in 12:
-					ci.draw_rect(Rect2(-84 + k * 14, -5 + (k * 5) % 8, 7, 2), Color(1.0, 0.6, 0.2, 1.0 - smoothstep(2.4, 3.0, f)))
+					ci.draw_rect(Rect2(-84 + k * 14, -5 + (k * 5) % 8, 7, 2), Color(1.0, 0.6, 0.2))
 				ci.draw_set_transform(Vector2.ZERO)
 			# El crío, abrazado a su cuello / The child, arms round his neck
 			var o := _pose(0, t)
