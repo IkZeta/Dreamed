@@ -10,6 +10,7 @@ extends LifeStage
 ## leaves through the window: every other one has a family in it. They go dark, and his is the last.
 
 const BALLOON := 21.0
+const GIVEN := BALLOON + 1.9
 const SOUP := 35.4
 const WIN := Vector2(800, 272)       # su ventana, en la fachada / his window, on the facade
 const SEAT := 566.0
@@ -55,6 +56,20 @@ func _flying(ci: CanvasItem, dx: float, y: float, tint: Color, sc := 1.0, face :
 	LifeRig.draw(ci, "superk", feet, {"tilt": a, "face": face, "size": sc, "mv": 0.0, "t": t, "lean": 0.0, "nod": -0.86, "flail": 0.9, "tint": tint, "eyes": ""})
 
 
+## SuperK flotando a su lado, de pie en el aire / SuperK hovering beside him, upright in the air
+func _hover(ci: CanvasItem, dx: float, up: float, sc: float, tint: Color) -> void:
+	_friend(ci, "superk", dx, tint, {"mv": 0.0, "size": sc, "y": GY - 9.0 - up + 4.0 * sin(t * 2.4), "lean": 0.1 * _go(t) + 0.02, "droop": -0.02, "flail": 0.12 + 0.05 * sin(t * 2.0)})
+
+
+## Quién tiene el globo y dónde / Who's holding the balloon, and where
+func _balloon(ci: CanvasItem, x: float) -> void:
+	var free := Vector2(lerpf(516.0 - x, _hx() + 46.0, smoothstep(17.6, BALLOON, t)), lerpf(150.0, 128.0, smoothstep(17.6, 19.4, t)) + 4.0 * sin(t * 2.0))
+	var his := _hand("caped", free + Vector2(0, 60)) - Vector2(0, 60)
+	var kid := _hand("owner", Vector2(516.0 - x, 200.0)) - Vector2(0, 60)
+	var p := free.lerp(his, smoothstep(BALLOON - 0.5, BALLOON, t)).lerp(kid, smoothstep(GIVEN - 0.25, GIVEN + 0.1, t))
+	_spin(ci, "u_balloon", p.x, p.y, 0.05 * sin(t * 1.6))
+
+
 func _paint_back(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 	match id:
 		"u_park", "u_snow", "u_square":
@@ -88,7 +103,7 @@ func _flames(ci: CanvasItem, x: float, depth: float, base: float, a: float) -> v
 func _paint_crowd(ci: CanvasItem, id: String, x: float, i: int) -> void:
 	match id:
 		"u_park":              # el dueño del globo / the balloon's owner
-			_person(ci, "kid", 1, 520.0 - x, {"mv": 0.0, "face": -1.0, "y": 297.0 - 6.0 * absf(sin(t * 6.0)) * smoothstep(BALLOON + 1.4, BALLOON + 1.8, t), "size": 0.8, "droop": -0.2, "flail": 0.8 * smoothstep(18.0, 19.0, t) * (1.0 - smoothstep(24.0, 25.0, t))})
+			_person(ci, "kid", 1, 536.0 - x, {"mv": 0.0, "face": -1.0, "y": 297.0 - 6.0 * absf(sin(t * 6.0)) * smoothstep(BALLOON + 1.4, BALLOON + 1.8, t), "size": 0.8, "droop": -0.2, "key": "owner", "reach": smoothstep(18.0, 19.0, t), "reach_to": Vector2(22.0, _key(t, [[18.0, -20.0], [GIVEN - 0.4, -20.0], [GIVEN, 2.0], [GIVEN + 0.8, -14.0]]))})
 			for g: Array in [[250.0, 0], [790.0, 2], [846.0, 0]]:
 				_person(ci, "kid", g[1], float(g[0]) - x, {"mv": 0.0, "y": 295.0 - 4.0 * absf(sin(t * 4.0 + float(g[0]))), "flail": 0.4 + 0.4 * sin(t * 4.0 + float(g[0])), "size": 0.92})
 		"u_snow":              # los que no tienen adónde ir / those with nowhere to go
@@ -102,30 +117,25 @@ func _paint_crowd(ci: CanvasItem, id: String, x: float, i: int) -> void:
 				_person(ci, ["suit", "forty", "teen", "old"][k % 4], k % 3, px - x, {"mv": 0.0, "face": -1.0 if px - x > _hx() else 1.0, "y": 294.0 + (k % 2) * 4.0, "reach": 1.0, "reach_to": Vector2(30.0 + 8.0 * c, -4.0 - 10.0 * float(k % 3 == 0)), "droop": -0.08, "size": 0.9 + 0.05 * (k % 3)})
 
 
-func _paint_pal(ci: CanvasItem, id: String, _x: float, _i: int) -> void:
+func _paint_pal(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 	if id == "u_snow" and t >= SOUP + 0.3:       # y se lo queda entre las manos / and he keeps it in his hands
 		var p := _hand("homeless", Vector2(-200.0, 0.0))
 		_spin(ci, "u_cup", p.x, p.y, 0.0)
 	match id:
 		"u_park":
-			_flying(ci, 64.0, 152.0, Color(1.05, 1.03, 0.96), 0.8)
+			_hover(ci, -84.0, 0.0, 0.78, Color(1.05, 1.03, 0.96))
+			if t >= GIVEN + 0.4:
+				_balloon(ci, x)
 		"u_snow":              # ya casi no le hace falta / he hardly needs him any more
 			var a := 1.0 - smoothstep(38.6, 41.4, t)
-			_flying(ci, -44.0 - 60.0 * (1.0 - a), 128.0 - 70.0 * (1.0 - a), Color(0.78, 0.82, 1.02, a), 0.8)
+			_hover(ci, -88.0, 150.0 * (1.0 - a), 0.92, Color(0.78, 0.82, 1.02, a))
 
 
 func _paint_front(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 	match id:
 		"u_park":              # el globo: se escapa, lo coge, lo devuelve / the balloon: it gets away, he grabs it, he gives it back
-			var y := 112.0 + 4.0 * sin(t * 2.0)
-			var px := _hx() + 48.0
-			if t < BALLOON:
-				px = lerpf(510.0 - x, _hx() + 48.0, smoothstep(17.6, BALLOON, t))
-				y = lerpf(150.0, 112.0, smoothstep(17.6, 19.4, t)) + 4.0 * sin(t * 2.0)
-			elif t > BALLOON + 1.3:
-				px = lerpf(_hx() + 48.0, 508.0 - x, smoothstep(BALLOON + 1.3, BALLOON + 2.0, t))
-				y += 14.0 * smoothstep(BALLOON + 1.3, BALLOON + 2.0, t)
-			_spin(ci, "u_balloon", px, y, 0.1 * sin(t * 1.6))
+			if t < GIVEN + 0.4:
+				_balloon(ci, x)
 		"u_snow":
 			_flakes(ci, x, 220, Color(1, 1, 1, 0.9))
 		"u_fire":
@@ -198,7 +208,7 @@ func _act(o: Dictionary, now: float) -> void:
 		o["at"].y -= 3.0 * absf(sin(now * 4.0)) * _go(now)
 		if now > BALLOON - 1.0 and now < BALLOON + 2.8:
 			o["reach"] = _key(now, [[BALLOON - 0.9, 0.0], [BALLOON, 1.0], [BALLOON + 1.9, 1.0], [BALLOON + 2.7, 0.0]])
-			o["reach_to"] = Vector2(lerpf(44.0, 52.0, smoothstep(BALLOON + 1.2, BALLOON + 1.9, now)), lerpf(-44.0, 6.0, smoothstep(BALLOON + 1.2, BALLOON + 1.9, now)))
+			o["reach_to"] = Vector2(lerpf(44.0, 52.0, smoothstep(BALLOON + 1.2, BALLOON + 1.9, now)), lerpf(-24.0, 4.0, smoothstep(BALLOON + 1.2, BALLOON + 1.9, now)))
 			o["nod"] = _key(now, [[BALLOON - 1.0, 0.0], [BALLOON - 0.4, -0.3], [BALLOON + 1.0, -0.24], [BALLOON + 1.8, 0.1], [BALLOON + 2.8, -0.05]])
 	elif now > 32.0 and now < 38.8:              # un vaso de sopa / a cup of soup
 		o["reach"] = _key(now, [[32.2, 0.0], [33.4, 0.7], [SOUP - 0.7, 0.7], [SOUP, 1.0], [SOUP + 0.6, 1.0], [SOUP + 1.6, 0.0]])
@@ -231,7 +241,7 @@ func _act(o: Dictionary, now: float) -> void:
 			if now > d and now < d + 3.0:
 				o["reach"] = _key(now, [[d, 0.0], [d + 1.0, 1.0], [d + 1.5, 1.0], [d + 2.6, 0.0]])
 				# Pincha, se lo lleva a la boca y mastica / He spears some, brings it to his mouth and chews
-				o["reach_to"] = Vector2(_key(now, [[d + 0.3, 42.0], [d + 1.0, 47.0], [d + 1.6, 47.0], [d + 2.2, 42.0]]), _key(now, [[d + 0.3, 20.0], [d + 1.0, -7.0], [d + 1.6, -7.0], [d + 2.2, 20.0]]))
+				o["reach_to"] = Vector2(_key(now, [[d + 0.3, 42.0], [d + 1.0, 49.0], [d + 1.6, 49.0], [d + 2.2, 42.0]]), _key(now, [[d + 0.3, 20.0], [d + 1.0, -1.0], [d + 1.6, -1.0], [d + 2.2, 20.0]]))
 				o["item"] = "u_fork"
 				o["item_fix"] = _key(now, [[d + 0.4, 0.5], [d + 1.0, -1.15], [d + 1.6, -1.15], [d + 2.2, 0.4]])
 				o["nod"] += 0.1 * _key(now, [[d + 0.6, 0.0], [d + 1.1, 1.0], [d + 1.5, 1.0], [d + 1.9, 0.0]])

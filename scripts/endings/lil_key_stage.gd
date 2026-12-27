@@ -42,7 +42,7 @@ func _plan() -> void:
 		{"id": "fallen", "at": 71.8, "stride": 16.0, "pace": 36.0, "lean": 0.06, "droop": 0.2},
 		{"id": "crooner", "at": 85.4, "stride": 13.0, "pace": 30.0, "lean": 0.06, "droop": 0.18},
 	]
-	stops = [[-5.0, 8.4], [SING[0], SING[1]], [SHOW[0], SHOW[1]], [74.6, 81.6], [CROON, 999.0]]
+	stops = [[-5.0, 8.4], [SING[0], 43.8], [SHOW[0], SHOW[1]], [74.6, 84.4], [CROON, 999.0]]
 
 
 ## Cabecea al ritmo / He nods along to the beat
@@ -154,34 +154,45 @@ func _paint_crowd(ci: CanvasItem, id: String, x: float, i: int) -> void:
 			_person(ci, "forty", 2, 900.0 - (t - 86.0) * 4.0 - x, {"mv": 0.0, "face": -1.0, "y": 350.0, "size": 0.72, "lean": 0.12 + 0.04 * s, "droop": 0.2, "reach": 0.9, "reach_to": Vector2(24.0, 34.0), "item": "l_broom", "item_fix": 0.3 + 0.14 * s})
 
 
-func _paint_pal(ci: CanvasItem, id: String, x: float, _i: int) -> void:
+func _paint_pal(ci: CanvasItem, id: String, x: float, i: int) -> void:
 	var g := {"droop": -0.03 + 0.1 * _groove(t)}
-	match id:
-		"l_court":
-			var grow := smoothstep(22.6, 25.0, t)
-			if grow < 1.0:
-				_friend_small(ci, "lilkey", 64.0, Color(1.04, 0.94, 0.86, 1.0 - grow), g)
-			if grow > 0.0:
-				_friend(ci, "lilkey", 64.0, Color(1.04, 0.94, 0.86, grow), g)
-		"l_studio":
-			g["flail"] = 0.0 if t < SING[0] + 1.0 else 0.25 + 0.2 * sin(t / BEAT * PI)
-			_friend(ci, "lilkey", -66.0, Color(0.92, 0.82, 0.86), g)
-		"l_stage":             # le deja el sitio / he leaves him the spot
-			var out := smoothstep(49.0, 52.0, t)
-			if out < 1.0:
-				g["flail"] = 0.5 + 0.3 * sin(t / BEAT * PI)
-				_friend(ci, "lilkey", -66.0 - 30.0 * out, Color(0.96, 0.9, 1.1, 1.0 - out), g)
-
-
-func _paint_front(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 	match id:
 		"l_court":
 			for k in 5:        # notas en el aire / notes in the air
 				var f := fposmod(t * 0.32 + k * 0.2, 1.0)
 				_spin(ci, "l_note", _hx() + 132.0 - f * 16.0 + sin(f * 9.0 + k) * 8.0, 190.0 - f * 96.0, sin(f * 7.0 + k) * 0.3, Color(1, 1, 1, 0.85 * sin(f * PI)), 0.8 + 0.3 * (k % 2))
+			var grow := smoothstep(22.6, 25.0, t)
+			if grow < 1.0:
+				_friend_small(ci, "lilkey", 90.0, Color(1.04, 0.94, 0.86, 1.0 - grow), g)
+			if grow > 0.0:
+				_friend(ci, "lilkey", 90.0, Color(1.04, 0.94, 0.86, grow), g)
+		"l_studio":
+			g["flail"] = 0.0 if t < SING[0] + 1.0 else 0.25 + 0.2 * sin(t / BEAT * PI)
+			_friend(ci, "lilkey", _arrive(i, -88.0), Color(0.92, 0.82, 0.86), g)
+		"l_party":             # lo ve todo doble; los dobles, por detrás / he's seeing double; the doubles, behind him
+			var o := _pose(0, t)
+			var s := sin(t * 1.7) * 9.0
+			for d: float in [-1.0, 1.0]:
+				o["tint"] = Color(1.0, 0.6, 0.9, 0.4) if d < 0.0 else Color(0.6, 0.9, 1.0, 0.4)
+				LifeRig.draw(ci, o["id"], (o["at"] as Vector2) + Vector2(d * (13.0 + s), sin(t * 2.3) * 3.0), o)
+		"l_hall":
+			# Un solo foco / A single spotlight
+			var off := smoothstep(length - 4.4, length - 4.2, t)
+			var at := Vector2(356.0 - x, 0)
+			ci.draw_polygon(PackedVector2Array([Vector2(at.x + 70, -120 + _y()), Vector2(at.x + 84, -120 + _y()), Vector2(at.x + 58, 304 + _y()), Vector2(at.x - 54, 304 + _y())]), PackedColorArray([Color(1, 0.95, 0.8, 0.5 * (1.0 - off)), Color(1, 0.95, 0.8, 0.5 * (1.0 - off)), Color(1, 0.95, 0.8, 0.08 * (1.0 - off)), Color(1, 0.95, 0.8, 0.08 * (1.0 - off))]))
+		"l_stage":             # le deja el sitio / he leaves him the spot
+			var out := smoothstep(49.0, 52.0, t)
+			if out < 1.0:
+				g["flail"] = 0.5 + 0.3 * sin(t / BEAT * PI)
+				_friend(ci, "lilkey", -88.0 - 30.0 * out, Color(0.96, 0.9, 1.1, 1.0 - out), g)
+
+
+func _paint_front(ci: CanvasItem, id: String, x: float, _i: int) -> void:
+	match id:
+		"l_court":
 			_glow(ci, 560.0 - x, 110, 420, 260, Color(1.0, 0.8, 0.5, 0.16))
 		"l_studio":
-			var px := 470.0 + 66.0 - x
+			var px := 470.0 + 108.0 - x
 			_prop(ci, "l_stand", px, 158)
 			if t > SING[0] + 0.6 and t < SING[1]:
 				for k in 6:
@@ -201,23 +212,16 @@ func _paint_front(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 				if k % 4 == 1: # mecheros / lighters
 					_px(ci, px + 15.0 + 5.0 * a, 174.0 - h, 2.4, 5, Color("ffd870"))
 					_glow(ci, px + 16.0 + 5.0 * a, 174.0 - h, 34, 34, Color(1.0, 0.8, 0.4, 0.5))
-		"l_party":             # lo ve todo doble / he's seeing double
-			var o := _pose(0, t)
-			var s := sin(t * 1.7) * 9.0
-			for d: float in [-1.0, 1.0]:
-				o["tint"] = Color(1.0, 0.6, 0.9, 0.22) if d < 0.0 else Color(0.6, 0.9, 1.0, 0.22)
-				LifeRig.draw(ci, o["id"], (o["at"] as Vector2) + Vector2(d * (8.0 + s), sin(t * 2.3) * 3.0), o)
+		"l_party":
 			ci.draw_rect(Rect2(Vector2.ZERO, size), Color.from_hsv(fposmod(t * 0.14, 1.0), 0.7, 1.0, 0.1 + 0.08 * _groove(t)))
 		"l_dressing":
 			ci.draw_rect(Rect2(Vector2.ZERO, size), Color(0.03, 0.02, 0.07, 0.42 * smoothstep(75.0, 82.0, t)))
 		"l_hall":
-			# Un solo foco / A single spotlight
 			var off := smoothstep(length - 4.4, length - 4.2, t)
 			var at := Vector2(356.0 - x, 0)
-			ci.draw_polygon(PackedVector2Array([Vector2(at.x + 70, -120 + _y()), Vector2(at.x + 84, -120 + _y()), Vector2(at.x + 58, 304 + _y()), Vector2(at.x - 54, 304 + _y())]), PackedColorArray([Color(1, 0.95, 0.8, 0.5 * (1.0 - off)), Color(1, 0.95, 0.8, 0.5 * (1.0 - off)), Color(1, 0.95, 0.8, 0.08 * (1.0 - off)), Color(1, 0.95, 0.8, 0.08 * (1.0 - off))]))
 			_glow(ci, at.x + 2, 304, 150, 26, Color(1, 0.94, 0.8, 0.5 * (1.0 - off)))
 			ci.draw_rect(Rect2(Vector2(-300, -300), size + Vector2(600, 600)), Color(0, 0, 0.02, 0.8 * off))
-			_prop(ci, "l_stand", 356.0 + 67.0 - x, 159, Color(0.8, 0.78, 0.84).lerp(Color(0.2, 0.2, 0.26), off))
+			_prop(ci, "l_stand", 356.0 + 106.0 - x, 159, Color(0.8, 0.78, 0.84).lerp(Color(0.2, 0.2, 0.26), off))
 
 
 func _act(o: Dictionary, now: float) -> void:

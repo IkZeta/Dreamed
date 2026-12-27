@@ -12,6 +12,7 @@ extends LifeStage
 
 const TV := Rect2(632, 104, 110, 92)
 const WINDOW := 340.0      # la ventana del pasillo / the hallway's window
+const SILL := 176.0        # el alféizar / the window sill
 const DOOR := 607.0
 const SEAT := 446.0
 const SCREENS := [Rect2(640, 40, 100, 66), Rect2(746, 34, 84, 60), Rect2(636, 112, 70, 50), Rect2(560, 60, 72, 54), Rect2(566, 120, 62, 44), Rect2(712, 102, 116, 78), Rect2(640, 168, 66, 56), Rect2(712, 186, 72, 52), Rect2(790, 186, 58, 46)]
@@ -125,11 +126,21 @@ func _paint_crowd(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 			if t < PULL + 0.4:
 				for k in 3:
 					_child(ci, 288.0 + k * 50.0 - x, 190.0 - absf(sin(t * 4.0 + k * 1.1)) * 6.0, 0.52, 250.0, 60.0, 180.0, 118.0, x, k)
+				# Están al otro lado: el alféizar les tapa las piernas / They're on the far side: the sill hides their legs
+				_sill(ci, "a_hall1", x, 236.0, 208.0)
 		"a_hall2":        # el repartidor / the courier
 			var k := _key(t, [[47.4, 0.0], [48.2, 1.0], [51.2, 1.0], [52.0, 0.0]])
 			var give := _key(t, [[48.5, 0.0], [49.1, 1.0], [49.6, 1.0], [50.3, 0.0]])      # se lo alarga / he holds it out
 			if k > 0.0:
-				_person(ci, "suit", 1, DOOR + 46.0 - 6.0 * k - x, {"key": "courier", "mv": 0.0, "face": -1.0, "y": 296.0, "size": 0.96, "torso": 0.02 + 0.12 * give, "reach": maxf(0.62, give) * (1.0 - smoothstep(49.7, 50.4, t)), "reach_to": Vector2(40.0, 12.0)})
+				_person(ci, "suit", 1, DOOR + 76.0 - 6.0 * k - x, {"key": "courier", "mv": 0.0, "face": -1.0, "y": 296.0, "size": 0.96, "torso": 0.02 + 0.12 * give, "reach": maxf(0.62, give) * (1.0 - smoothstep(49.7, 50.4, t)), "reach_to": Vector2(40.0, 12.0)})
+
+
+## Repinta un trozo del decorado por debajo de la ventana / Repaints a piece of the set below the window
+func _sill(ci: CanvasItem, tex_name: String, x: float, from: float, wide: float) -> void:
+	var tx := LifeRig.tex(tex_name)
+	var top: float = EndingParts.AT[tex_name].y / EndingParts.D
+	var y := SILL
+	ci.draw_texture_rect_region(tx, Rect2(_r(from - x), y + _y(), wide, 70), Rect2(from * Z, (y - top) * Z, wide * Z, 70 * Z))
 
 
 ## Una silueta pequeña al otro lado de un cristal / A small silhouette on the other side of a pane
@@ -139,7 +150,7 @@ func _child(ci: CanvasItem, px: float, py: float, s: float, wx: float, _wy: floa
 	LifeRig.draw(ci, "kid", Vector2(px, py + 34.0 * s + _y()), {"head": "head_crowd%d" % (k % 3), "size": s, "mv": 0.0, "face": 1.0 if k % 2 == 0 else -1.0, "flail": 0.5 + 0.5 * sin(t * 6.0 + k), "t": t, "droop": -0.1})
 
 
-func _paint_pal(ci: CanvasItem, id: String, x: float, _i: int) -> void:
+func _paint_pal(ci: CanvasItem, id: String, x: float, i: int) -> void:
 	if id == "a_hall1" and t > PULL - 0.1:     # la persiana, cayendo / the blind, coming down
 		var f := clampf((t - PULL) / 0.5, 0.0, 1.0)
 		var h := (f * f if f < 1.0 else 1.0 + 0.03 * sin(minf(t - PULL - 0.5, 0.4) / 0.4 * PI)) * 116.0
@@ -153,16 +164,25 @@ func _paint_pal(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 		"a_living":       # sale de la tele y se queda / he steps out of the telly and stays
 			var a := smoothstep(20.8, 22.4, t)
 			var b: Array = EndingParts.BONES["ad"]
-			_friend(ci, "ad", 62.0, Color(1.04, 0.98, 0.9, a), {"bones": [b[0] * 0.72, b[1] * 0.72, b[2] * 0.72, b[3] * 0.6, b[4] * 0.6], "hscale": 0.92, "face": -1.0 if t < 25.8 else 1.0,
+			_friend(ci, "ad", 78.0, Color(1.04, 0.98, 0.9, a), {"bones": [b[0] * 0.72, b[1] * 0.72, b[2] * 0.72, b[3] * 0.6, b[4] * 0.6], "hscale": 0.92, "face": -1.0 if t < 25.8 else 1.0,
 				"y": GY - 2.0 * absf(sin(t * 5.0)), "flail": 0.35 + 0.3 * sin(t * 5.0) if t < 25.0 else 0.0})
 			if a > 0.0 and a < 1.0:
-				_static(ci, _hx() + 62.0, 1.0 - a)
+				_static(ci, _hx() + 78.0, 1.0 - a)
 		"a_hall1":
-			_friend(ci, "ad", -62.0, Color(0.94, 0.96, 1.0), {"hscale": 1.0, "y": GY - 1.5 * absf(sin(t * 5.0))})
+			_friend(ci, "ad", _arrive(i, -86.0), Color(0.94, 0.96, 1.0), {"hscale": 1.0, "y": GY - 1.5 * absf(sin(t * 5.0))})
+		"a_hall3":
+			for k in 5:   # avisos que caen junto a la puerta, sin cruzársele por la cara / notices dropping by the door, clear of his face
+				var f := (t - 60.0 - k * 0.9) / 1.6
+				if f > 0.0 and f < 1.0:
+					ci.draw_set_transform(Vector2(_hx() + 112.0 - 30.0 * f + sin(f * 9.0 + k) * 9.0, 150.0 + 110.0 * f + _y()), sin(f * 8.0 + k), Vector2(1.0, 0.5 + 0.5 * absf(cos(f * 10.0))))
+					ci.draw_rect(Rect2(-9, -12, 18, 24), Color("15121c"))
+					ci.draw_rect(Rect2(-8, -11, 16, 22), Color("cfc8ba"))
+					ci.draw_rect(Rect2(-6, -8, 12, 4), Color("b83a3a"))
+					ci.draw_set_transform(Vector2.ZERO)
 		"a_hall2":        # ya solo parpadea / by now he only flickers
 			var on := 0.55 + 0.3 * sin(t * 23.0) * sin(t * 7.0)
 			if t < 47.0 or t > 52.4:
-				_friend(ci, "ad", -64.0 + (3.0 if fposmod(t * 7.0, 1.0) < 0.1 else 0.0), Color(0.6, 0.9, 1.1, on * 0.8), {})
+				_friend(ci, "ad", -86.0 + (3.0 if fposmod(t * 7.0, 1.0) < 0.1 else 0.0), Color(0.6, 0.9, 1.1, on * 0.8), {})
 
 
 func _static(ci: CanvasItem, px: float, a: float) -> void:
@@ -187,14 +207,6 @@ func _paint_front(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 			_flies(ci, 3)
 		"a_hall3":
 			_flies(ci, 7)
-			for k in 5:   # avisos que entran por debajo de la puerta / notices coming under the door
-				var f := (t - 60.0 - k * 0.9) / 1.6
-				if f > 0.0 and f < 1.0:
-					ci.draw_set_transform(Vector2(_hx() + 90.0 - 150.0 * f + sin(f * 9.0 + k) * 16.0, 70.0 + 160.0 * f + _y()), sin(f * 8.0 + k), Vector2(1.0, 0.5 + 0.5 * absf(cos(f * 10.0))))
-					ci.draw_rect(Rect2(-9, -12, 18, 24), Color("15121c"))
-					ci.draw_rect(Rect2(-8, -11, 16, 22), Color("cfc8ba"))
-					ci.draw_rect(Rect2(-6, -8, 12, 4), Color("b83a3a"))
-					ci.draw_set_transform(Vector2.ZERO)
 		"a_den":
 			_prop(ci, "a_arm", SEAT - 2.0 - x, GY, Color(0.62, 0.62, 0.74))
 			var lit := 0.0
@@ -232,7 +244,7 @@ func _act(o: Dictionary, now: float) -> void:
 	elif now > 32.8 and now < 37.6:          # mira a los de la calle y baja la persiana / he looks at them and pulls the blind
 		o["droop"] = _key(now, [[32.8, 0.2], [33.6, -0.04], [35.4, -0.02], [36.4, 0.22]])
 		o["reach"] = _key(now, [[34.1, 0.0], [34.65, 1.0], [35.4, 1.0], [36.1, 0.0]])
-		o["reach_to"] = Vector2(48.0, _key(now, [[34.7, -42.0], [34.92, -46.0], [35.35, 14.0]]))
+		o["reach_to"] = Vector2(54.0, _key(now, [[34.7, -26.0], [34.92, -30.0], [35.35, 14.0]]))
 		o["torso"] = float(o["lean"]) + _key(now, [[34.2, 0.0], [34.9, -0.05], [35.3, 0.13], [36.0, 0.0]])
 		o["stiff"] = 1.3
 		o["hold"] = "" if now > 34.2 and now < 36.2 else o["hold"]

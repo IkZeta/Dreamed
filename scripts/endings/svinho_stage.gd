@@ -114,8 +114,8 @@ func _paint_crowd(ci: CanvasItem, id: String, x: float, i: int) -> void:
 			for g: Array in [[560.0, 0], [612.0, 2], [820.0, 1]]:
 				_person(ci, "kid", g[1], float(g[0]) - x, {"mv": 0.0, "face": -1.0 if int(g[1]) != 0 else 1.0, "y": 296.0 - 5.0 * absf(sin(t * 5.0 + float(g[0]))), "flail": 0.5 + 0.4 * sin(t * 5.0 + float(g[0])), "size": 0.94, "droop": -0.06})
 		"v_academy":           # los ojeadores / the scouts
-			_person(ci, "suit", 0, 478.0 - x, {"mv": 0.0, "face": -1.0, "hold": "talk" if t < 34.0 else "", "y": 298.0, "size": 0.98, "reach": _key(t, [[34.0, 0.0], [34.8, 1.0], [36.2, 1.0], [36.9, 0.0]]), "reach_to": Vector2(40.0, 26.0 + 3.0 * sin(t * 9.0))})
-			_person(ci, "forty", 2, 536.0 - x, {"mv": 0.0, "face": -1.0, "hold": "phone", "y": 298.0, "size": 0.95})
+			_person(ci, "suit", 0, 502.0 - x, {"mv": 0.0, "face": -1.0, "hold": "talk" if t < 34.0 else "", "y": 298.0, "size": 0.98, "reach": _key(t, [[34.0, 0.0], [34.8, 1.0], [36.2, 1.0], [36.9, 0.0]]), "reach_to": Vector2(40.0, 26.0 + 3.0 * sin(t * 9.0))})
+			_person(ci, "forty", 2, 574.0 - x, {"mv": 0.0, "face": -1.0, "hold": "phone", "y": 298.0, "size": 0.95})
 			for k in 3:
 				_walker(ci, i, "teen", k, 120.0 - k * 90.0, 29.0, 112.0 + k * 9.0, {"stride": 30.0, "run": 1.0, "lean": 0.18, "y": 290.0, "size": 0.9})
 		"v_stadium1":          # los defensas / the defenders
@@ -136,17 +136,17 @@ func _paint_crowd(ci: CanvasItem, id: String, x: float, i: int) -> void:
 				_person(ci, "kid", k, 604.0 + k * 52.0 - x, {"mv": 0.0, "face": -1.0, "y": 297.0 - 3.0 * absf(sin(t * 4.0 + k * 2.0)), "flail": 0.3 + 0.3 * sin(t * 4.0 + k * 2.0) if t < 77.0 or t > 79.6 else 0.2, "droop": -0.1, "size": 0.94})
 
 
-func _paint_pal(ci: CanvasItem, id: String, x: float, _i: int) -> void:
+func _paint_pal(ci: CanvasItem, id: String, x: float, i: int) -> void:
 	match id:
 		"v_plaza0":
 			var up := _header(false)
-			_friend_small(ci, "svinho", 88.0, Color(1.06, 1.02, 0.94), {"face": -1.0 if up else 1.0, "droop": -0.12 * _touch(false), "y": GY - 5.0 * _touch(false)})
+			_friend_small(ci, "svinho", 98.0, Color(1.06, 1.02, 0.94), {"face": -1.0 if up else 1.0, "droop": -0.12 * _touch(false), "y": GY - 5.0 * _touch(false)})
 		"v_academy":
-			_friend(ci, "svinho", -62.0, Color(1.02, 1.02, 1.0), {"run": _rush(t), "stride": _mix(t, "stride") * lerpf(1.0, 1.5, _rush(t)), "flail": 0.7 * smoothstep(35.0, 35.6, t) * (1.0 - smoothstep(37.0, 37.6, t)) * (0.7 + 0.3 * sin(t * 9.0))})
+			_friend(ci, "svinho", _arrive(i, -92.0), Color(1.02, 1.02, 1.0), {"run": _rush(t), "stride": _mix(t, "stride") * lerpf(1.0, 1.5, _rush(t)), "flail": 0.7 * smoothstep(35.0, 35.6, t) * (1.0 - smoothstep(37.0, 37.6, t)) * (0.7 + 0.3 * sin(t * 9.0))})
 		"v_stadium1":          # corre a su lado hasta que ya no / he runs beside him until he doesn't
 			var a := 1.0 - smoothstep(47.0, 50.0, t)
 			if a > 0.0:
-				_friend(ci, "svinho", 62.0, Color(1.0, 1.02, 1.1, a), {"run": _rush(t), "stride": _mix(t, "stride") * lerpf(1.0, 1.5, _rush(t)), "lean": 0.08})
+				_friend(ci, "svinho", _arrive(i, 94.0), Color(1.0, 1.02, 1.1, a), {"run": _rush(t), "stride": _mix(t, "stride") * lerpf(1.0, 1.5, _rush(t)), "lean": 0.08})
 		"v_hospital", "v_plaza1":
 			_crutch(ci)
 		"v_stadium0":          # en la grada, él solo / in the stands, all alone
@@ -177,7 +177,7 @@ func _paint_front(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 			if t > 14.0:
 				var f := fposmod(t / 0.9, 1.0)
 				var a := Vector2(_hx() + 8.0, 116.0)
-				var b := Vector2(_hx() + 84.0, 118.0)
+				var b := Vector2(_hx() + 96.0, 118.0)
 				var p := a.lerp(b, f) if _header(true) else b.lerp(a, f)
 				_spin(ci, "v_ball", p.x, p.y - 4.0 - 26.0 * sin(f * PI), t * 5.0, Color(1.04, 1.02, 0.96), 0.9)
 		"v_academy":

@@ -223,6 +223,11 @@ static func draw(ci: CanvasItem, who: String, at: Vector2, o: Dictionary) -> voi
 		arm[0] = [lerpf(arm[0][0], -2.3, flail), lerpf(arm[0][1], -2.7, flail)]
 		arm[1] = [lerpf(arm[1][0], -1.5, flail), lerpf(arm[1][1], -1.9, flail)]
 
+	var surrender: float = o.get("surrender", 0.0)      # las dos manos en alto, por delante / both hands up, in front
+	if surrender > 0.0:
+		arm[0] = [lerpf(arm[0][0], -1.45, surrender), lerpf(arm[0][1], -2.45, surrender)]
+		arm[1] = [lerpf(arm[1][0], -1.75, surrender), lerpf(arm[1][1], -2.7, surrender)]
+
 	# La mano sube a las gafas (o las baja) / The hand goes up to his glasses (or brings them down)
 	var hs: float = o.get("hscale", 1.0)
 	var droop: float = lerpf(float(o.get("droop", 0.3)) + sin(g * TAU * 2.0 - 0.7) * 0.018 * mv, 0.0, back)

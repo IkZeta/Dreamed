@@ -46,7 +46,7 @@ func _plan() -> void:
 		{"id": "cook4", "at": 72.8, "stride": 17.0, "pace": 36.0, "lean": 0.07, "droop": 0.22},
 		{"id": "cook5", "at": 80.4, "stride": 13.0, "pace": 28.0, "lean": 0.1, "droop": 0.24},
 	]
-	stops = [[-5.0, 8.4], [17.0, 25.6], [38.4, 46.6], [48.6, 52.0], [54.8, 59.6], [61.4, 64.4], [66.8, 71.0], [73.0, 75.4], [78.6, 999.0]]
+	stops = [[-5.0, 8.4], [17.0, 28.8], [38.4, 46.6], [48.6, 52.0], [54.8, 59.6], [61.4, 64.4], [66.8, 71.0], [73.0, 75.4], [78.6, 999.0]]
 
 
 ## Cuándo está cortando / When he's chopping
@@ -106,21 +106,21 @@ func _paint_crowd(ci: CanvasItem, id: String, x: float, i: int) -> void:
 		"p_line":              # camareros que pasan / waiters going by
 			if t < reveal:
 				for k in 2:
-					_walker(ci, i, "suit", (k + i) % 3, STATION + 200.0 - k * 420.0, float(scenes[i][2]), -74.0 if k == 0 else 80.0, {"stride": 24.0, "y": 294.0, "reach": 1.0, "reach_to": Vector2(30.0, -34.0), "size": 0.94})
+					_walker(ci, i, "suit", (k + i) % 3, STATION + 200.0 - k * 420.0, float(scenes[i][2]), -74.0 if k == 0 else 80.0, {"stride": 24.0, "y": 294.0, "size": 0.94})
 		"p_bus":
 			_person(ci, "suit", 0, 380.0 - x, {"mv": 0.0, "hold": "phone", "y": 299.0, "at_x": 0.0, "droop": 0.24})
 			_person(ci, "old", 2, 180.0 - x, {"mv": 0.0, "y": 299.0, "droop": 0.26})
 
 
-func _paint_pal(ci: CanvasItem, id: String, _x: float, _i: int) -> void:
+func _paint_pal(ci: CanvasItem, id: String, _x: float, i: int) -> void:
 	match id:
 		"p_home":
 			var toss := maxf(0.0, sin(t * 3.1))
-			_friend_small(ci, "pinche", 104.0, Color(1.06, 1.0, 0.92), {"face": -1.0, "droop": 0.04 - 0.1 * toss, "y": GY - 3.0 * toss, "reach": 0.8, "reach_to": Vector2(26.0, 14.0 - 30.0 * toss)})
+			_friend_small(ci, "pinche", 106.0, Color(1.06, 1.0, 0.92), {"face": -1.0, "droop": 0.04 - 0.1 * toss, "y": GY - 3.0 * toss, "reach": 0.8, "reach_to": Vector2(26.0, 4.0 - 26.0 * toss)})
 		"p_door":
 			var a := 1.0 - smoothstep(32.4, 35.4, t)      # él se queda en la puerta / he stays at the door
 			if a > 0.0:
-				_friend(ci, "pinche", -60.0 - (_table(_dist, t) - _table(_dist, 31.6)) * float(t > 31.6), Color(0.94, 0.98, 0.98, a), {"mv": _go(t) if t < 31.6 else 0.0, "droop": 0.1 * float(t > 31.6), "flail": 0.6 * smoothstep(32.0, 32.6, t) * (0.7 + 0.3 * sin(t * 8.0))})
+				_friend(ci, "pinche", _arrive(i, -84.0) - (_table(_dist, t) - _table(_dist, 31.6)) * float(t > 31.6), Color(0.94, 0.98, 0.98, a), {"mv": _go(t) if t < 31.6 else 0.0, "droop": 0.1 * float(t > 31.6), "flail": 0.6 * smoothstep(32.0, 32.6, t) * (0.7 + 0.3 * sin(t * 8.0))})
 		"p_line":
 			if t > reveal:     # los demás son él / the others are him
 				for k in range(-3, 5):
@@ -133,10 +133,12 @@ func _paint_pal(ci: CanvasItem, id: String, _x: float, _i: int) -> void:
 func _paint_front(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 	match id:
 		"p_home":              # harina por todas partes / flour everywhere
-			if t > 24.6 and t < 29.4:
-				_prop(ci, "p_cake", 484.0 - x, 226)
+			_prop(ci, "p_table", 482.0 - x, 230)
+			if t > 24.8:
+				var up := 1.0 + 0.12 * _key(t, [[24.8, 0.0], [24.95, 1.0], [25.2, 0.0]])
+				_prop(ci, "p_cake", 482.0 - x, 228, Color.WHITE, Vector2(0.78 * (2.0 - up), 0.78 * up))
 			else:
-				_prop(ci, "p_bowl", 482.0 - x, 222)
+				_prop(ci, "p_bowl", 474.0 - x, 220)
 			for k in 34:
 				var f := fposmod(t * (0.34 + 0.05 * (k % 4)) + k * 0.31, 1.0)
 				var a := -PI * (0.15 + 0.7 * fposmod(k * 0.37, 1.0))
@@ -186,13 +188,16 @@ func _act(o: Dictionary, now: float) -> void:
 	if now > 16.4 and now < 26.0:                # bate la masa / he whisks the batter
 		var k := _key(now, [[16.6, 0.0], [17.4, 1.0], [24.4, 1.0], [25.2, 0.0]])
 		o["reach"] = k
-		o["reach_to"] = Vector2(40.0 + 5.0 * cos(now * 12.0), 2.0 + 3.0 * sin(now * 12.0))
-		if now < 24.6:
+		o["reach_to"] = Vector2(42.0 + 5.0 * cos(now * 12.0), -17.0 + 3.0 * sin(now * 12.0))
+		if now < 24.8:
 			o["item"] = "p_whisk"
 			o["stiff"] = 2.0
 			o["item_fix"] = 0.2 * sin(now * 12.0)
 		o["nod"] = 0.06 + 0.04 * sin(now * 6.0) if now < 24.4 else -0.08
 	var on := _at_work(now)
+	var bus := 0.0
+	for s: Array in [[48.0, 52.4], [60.8, 64.8], [72.4, 75.8]]:
+		bus = maxf(bus, smoothstep(s[0], s[0] + 0.7, now) * (1.0 - smoothstep(s[1], s[1] + 0.8, now)))
 	if on > 0.0:
 		var k := _knife(now)
 		o["hold"] = ""
@@ -203,8 +208,8 @@ func _act(o: Dictionary, now: float) -> void:
 		o["stiff"] = 2.4
 		o["torso"] = float(o["lean"]) + 0.06 - 0.03 * k
 		o["nod"] = lerpf(float(o["lean"]) * 0.5 + float(o["droop"]), 0.3 - 0.03 * k, on)
-	elif now > 47.8 and now < 77.0 and _go(now) < 0.5:     # en el autobús, agarrado a la barra / on the bus, holding the rail
-		o["reach"] = 1.0
+	elif bus > 0.0:     # en el autobús, agarrado a la barra / on the bus, holding the rail
+		o["reach"] = bus
 		o["reach_to"] = Vector2(61.0, -30.0)
 		o["at"].x += 2.0 * sin(now * 1.9)
 		o["torso"] = float(o["lean"]) + 0.03 * sin(now * 1.9)

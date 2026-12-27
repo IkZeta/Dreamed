@@ -512,6 +512,15 @@ func _friend(ci: CanvasItem, who: String, dx: float, tint: Color, o := {}) -> vo
 	LifeRig.draw(ci, who, Vector2(_hx() + dx, float(o.get("y", GY)) + _y()), p)
 
 
+## Por dónde va un amigo que entra en la escena i: viene de fuera del plano, para no salir dos veces en
+## el fundido cuando antes iba al otro lado
+## Where a friend entering scene i is: he comes from off frame, so he doesn't show up twice in the
+## dissolve when he was on the other side before
+func _arrive(i: int, dx: float, late := 0.0) -> float:
+	var from := float(scenes[i - 1][1]) + xf * 0.1 + late
+	return dx + signf(dx) * 130.0 * (1.0 - _key(t, [[from, 0.0], [from + 2.4, 1.0]]))
+
+
 ## El amigo de cuando era niño: con cuerpo de niño / The friend from when he was a boy: with a boy's body
 func _friend_small(ci: CanvasItem, who: String, dx: float, tint: Color, o := {}) -> void:
 	var b: Array = EndingParts.BONES[who]

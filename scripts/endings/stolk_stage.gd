@@ -14,6 +14,7 @@ extends LifeStage
 const CORNER := 18.6       # acorralan al niño / they corner the kid
 const SNATCH := 20.9
 const TOSS := 22.5
+const GRAF := 0.62
 const SPRAY := 640.0       # dónde pinta / where he paints
 const SMASH := 47.3        # rompe el escaparate / he smashes the window
 const CAUGHT := 52.4
@@ -60,16 +61,15 @@ func _paint_back(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 			_layer(ci, "k_alley", x)
 			# La pintada va saliendo de izquierda a derecha / The graffiti appears from left to right
 			var done := smoothstep(31.2, 36.2, t)
-			var gx := SPRAY + 46.0 - x
 			var tx := LifeRig.tex("k_graf")
 			if done > 0.0:
 				# El borde va por gotas, no de un corte / The edge comes in droplets, not as a clean cut
 				const C := 8.0
 				var full := tx.get_width() + 90.0
 				var solid := clampf(floorf((full * done - 90.0) / C) * C, 0.0, tx.get_width())
-				var o := Vector2(_r(gx - 12.0), 86.0 + _y())
+				var o := Vector2(_r(SPRAY + 42.0 - x), 104.0 + _y())
 				if solid > 0.0:
-					ci.draw_texture_rect_region(tx, Rect2(o, Vector2(solid, tx.get_height()) / Z), Rect2(0, 0, solid, tx.get_height()))
+					ci.draw_texture_rect_region(tx, Rect2(o, Vector2(solid, tx.get_height()) * GRAF / Z), Rect2(0, 0, solid, tx.get_height()))
 				for i in 12:
 					var cx := solid + i * C
 					if cx >= tx.get_width():
@@ -77,11 +77,11 @@ func _paint_back(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 					for j in ceili(tx.get_height() / C):
 						var a := clampf((full * done - cx) / 90.0 * 2.2 - fposmod(sin((cx / C) * 12.9 + j * 78.2) * 437.5, 1.0) * 1.2, 0.0, 1.0)
 						if a > 0.0:
-							ci.draw_texture_rect_region(tx, Rect2(o + Vector2(cx, j * C) / Z, Vector2(C, C) / Z), Rect2(cx, j * C, C, C), Color(1, 1, 1, a))
+							ci.draw_texture_rect_region(tx, Rect2(o + Vector2(cx, j * C) * GRAF / Z, Vector2(C, C) * GRAF / Z), Rect2(cx, j * C, C, C), Color(1, 1, 1, a))
 		"k_shops":
 			_layer(ci, "k_shops", x)
 			if t > SMASH:
-				_prop(ci, "k_hole", 1606.0 - x, 160, Color.WHITE, Vector2(0.86, 0.8) * lerpf(0.35, 1.0, 1.0 - pow(1.0 - clampf((t - SMASH) / 0.12, 0.0, 1.0), 3.0)))
+				_prop(ci, "k_hole", 1610.0 - x, 170, Color.WHITE, Vector2(0.64, 0.64) * lerpf(0.35, 1.0, 1.0 - pow(1.0 - clampf((t - SMASH) / 0.12, 0.0, 1.0), 3.0)))
 		"k_mug":
 			_layer(ci, "k_mug", x)
 		"k_gallery":
@@ -109,14 +109,16 @@ func _paint_pal(ci: CanvasItem, id: String, _x: float, _i: int) -> void:
 		"s2":
 			if t < SNATCH:             # su bocadillo, todavía en su mano / his sandwich, still in his hand
 				_spin(ci, "k_lunch", _kid_x() - 21.0 + _key(t, [[19.5, 0.0], [19.72, 15.0], [20.12, 13.0], [20.36, -9.0], [20.8, 0.0]]), 211.0, -0.2)
-			_pal(ci, _key(t, [[16.6, 66.0], [18.6, 124.0], [23.9, 124.0], [25.6, 70.0]]), Color(1.0, 1.0, 0.96), 0.74, 1.0)
+			_pal(ci, _key(t, [[16.6, 84.0], [18.6, 124.0], [23.9, 124.0], [25.6, 88.0]]), Color(1.0, 1.0, 0.96), 0.74, 1.0)
 		"k_alley":
-			_pal(ci, -70.0, Color(0.72, 0.68, 0.92), 0.92, 1.0)
+			_beam(ci, smoothstep(36.2, 36.9, t) * (1.0 - smoothstep(38.6, 39.6, t)))
+			_pal(ci, _arrive(2, -84.0), Color(0.72, 0.68, 0.92), 0.92, 1.0)
 		"k_shops":
+			_beam(ci, smoothstep(CAUGHT - 0.2, CAUGHT + 0.1, t))
 			# Stolk se para, le mira y se da la vuelta / Stolk stops, looks at him and turns away
 			var left := smoothstep(43.4, 46.2, t)
 			if left < 1.0:
-				LifeRig.draw(ci, "stolk", Vector2(_hx() - 70.0 - (_table(_dist, t) - _table(_dist, 43.4)) * float(t > 43.4) - 12.0 * left, GY + _y()),
+				LifeRig.draw(ci, "stolk", Vector2(_hx() - 84.0 - (_table(_dist, t) - _table(_dist, 43.4)) * float(t > 43.4) - 12.0 * left, GY + _y()),
 					{"key": "pal_stolk", "face": 1.0 if t < 44.2 else -1.0, "mv": _go(t) if t < 43.4 else 0.6 * float(t > 44.6), "phase": _table(_phase, minf(t, 43.4)) + 0.2 + maxf(0.0, t - 44.6) * 0.7, "stride": 20.0, "t": t,
 					"droop": 0.16 * float(t > 43.4), "tint": Color(0.66, 0.68, 0.94, 1.0 - left)})
 
@@ -225,18 +227,16 @@ func _paint_front(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 			# La nube del espray / The spray's cloud
 			if t > 31.2 and t < 36.2:
 				var h := _hand("tagger", Vector2(_hx() + 44.0, 160.0)) + Vector2(9.0, -7.0)
-				var wall := Vector2(SPRAY + 40.0 + 104.0 * smoothstep(31.2, 36.2, t) - x, 116.0 + 22.0 * sin(t * 5.0))
+				var wall := Vector2(SPRAY + 48.0 + 134.0 * smoothstep(31.2, 36.2, t) - x, 138.0 + 22.0 * sin(t * 5.0))
 				var c := Color("e8486a") if fposmod(t, 1.9) < 1.1 else Color("48c8d8")
 				for k in 16:
 					var f := fposmod(t * 2.4 + k * 0.13, 1.0)
 					var p := h.lerp(wall, f) + Vector2(sin(k * 2.4), cos(k * 1.7)) * 13.0 * f
 					_glow(ci, p.x, p.y, 5.0 + 22.0 * f, 5.0 + 22.0 * f, Color(c, 0.42 * (1.0 - 0.7 * f)))
-			if t > 36.2:              # una linterna / a torch
-				_beam(ci, smoothstep(36.2, 36.9, t) * (1.0 - smoothstep(38.6, 39.6, t)))
 		"k_shops":
 			if t > SMASH - 0.2 and t < SMASH:
 				var f := (t - SMASH + 0.2) / 0.2
-				var p := _let_go("brick", SMASH - 0.2, "thug", Vector2(_hx() + 40.0, 140.0)).lerp(Vector2(1606.0 - x, 154.0), f)
+				var p := _let_go("brick", SMASH - 0.2, "thug", Vector2(_hx() + 40.0, 140.0)).lerp(Vector2(1606.0 - x, 178.0), f)
 				_spin(ci, "k_brick", p.x, p.y - 8.0 * sin(f * PI), f * 4.0, Color(0.7, 0.7, 0.95))
 			_let_go("brick", SMASH - 0.2, "thug", Vector2.ZERO)
 			var f2 := t - SMASH
@@ -244,7 +244,7 @@ func _paint_front(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 				for k in 46:
 					var a := k * 2.399
 					var sp := 40.0 + (k * 37) % 90
-					_px(ci, 1606.0 - x + cos(a) * sp * f2, 150.0 + sin(a) * sp * f2 * 0.8 + 150.0 * f2 * f2, 1.4 + k % 3, 1.4 + (k + 1) % 2, Color(0.8, 0.94, 1.0, 1.0 - f2 / 1.4))
+					_px(ci, 1606.0 - x + cos(a) * sp * f2, 176.0 + sin(a) * sp * f2 * 0.8 + 150.0 * f2 * f2, 1.4 + k % 3, 1.4 + (k + 1) % 2, Color(0.8, 0.94, 1.0, 1.0 - f2 / 1.4))
 			if t > SMASH + 0.3:       # la alarma y las sirenas / the alarm and the sirens
 				var on := smoothstep(SMASH + 0.3, SMASH + 0.8, t)
 				var red := maxf(0.0, sin(t * 9.0))
@@ -253,7 +253,6 @@ func _paint_front(ci: CanvasItem, id: String, x: float, _i: int) -> void:
 				ci.draw_rect(Rect2(Vector2.ZERO, size), Color(0.16, 0.3, 1.0, 0.2 * maxf(0.0, -sin(t * 9.0)) * cop))
 				_glow(ci, _hx() - 150.0, 170.0, 300, 220, Color(1.0, 0.2, 0.24, 0.5 * red * cop))
 				_glow(ci, _hx() - 60.0, 186.0, 300, 220, Color(0.24, 0.4, 1.0, 0.5 * maxf(0.0, -sin(t * 9.0)) * cop))
-			_beam(ci, smoothstep(CAUGHT - 0.2, CAUGHT + 0.1, t))
 		"k_mug":
 			_prop(ci, "k_plate", _hx() + 6.0, 178)
 			for f0: float in FLASHES:
@@ -324,12 +323,12 @@ func _act(o: Dictionary, now: float) -> void:
 		o["stiff"] = 1.5
 		o["nod"] = 0.1 - 0.12 * wind
 		o["reach"] = clampf(absf(wind) * 1.4, 0.0, 1.0)
-		o["reach_to"] = Vector2(62.0, -14.0).lerp(Vector2(-30.0, -46.0), smoothstep(-0.9, 0.9, wind)) if now < 47.2 else Vector2(60.0, -4.0)
+		o["reach_to"] = Vector2(62.0, -14.0).lerp(Vector2(-42.0, -12.0), smoothstep(-0.9, 0.9, wind)) if now < 47.2 else Vector2(60.0, -4.0)
 		if now < SMASH - 0.2:
 			o["item"] = "k_brick"
 	elif now > CAUGHT - 0.3 and now < 56.2:  # manos arriba / hands up
 		o["hold"] = ""
-		o["flail"] = smoothstep(CAUGHT, CAUGHT + 0.35, now) * (1.0 - smoothstep(54.5, 55.5, now))
+		o["surrender"] = smoothstep(CAUGHT, CAUGHT + 0.35, now) * (1.0 - smoothstep(54.5, 55.5, now))
 		o["droop"] = -0.06 - 0.12 * smoothstep(CAUGHT, CAUGHT + 0.3, now) * (1.0 - smoothstep(53.0, 54.0, now))
 	elif now > 48.4 and now < CAUGHT:
 		o["hold"] = ""
@@ -351,6 +350,7 @@ func _frame(c: Dictionary) -> void:
 	var gang := smoothstep(16.8, 18.8, t) * (1.0 - smoothstep(23.8, 26.0, t))      # caben los tres / room for all three
 	c["zoom"] -= 0.32 * gang
 	c["at"].x = lerpf(c["at"].x, size.x * 0.32, gang)
+	c["at"].x -= size.x * 0.1 * smoothstep(29.8, 31.6, t) * (1.0 - smoothstep(36.6, 38.6, t))      # cabe la pintada / room for the graffiti
 	var k := smoothstep(70.0, 73.6, t)
 	c["at"].x = lerpf(c["at"].x, size.x * 0.34, k)
 	var jolt := t - SMASH
