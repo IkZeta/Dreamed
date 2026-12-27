@@ -78,7 +78,7 @@ const BATCH := 9           # cortes que aguanta cada verdura / how many cuts eac
 
 ## Por dónde va la verdura: [cuál, cuánto queda (1..0), lo lejos que está la mano, si ya la trae] / Where the vegetable is at: [which, how much is left (1..0), how far the hand is, whether it has it yet]
 func _veg(now: float) -> Array:
-	var n := now / CHOP / BATCH
+	var n := minf(now, LAST) / CHOP / BATCH      # con el timbre se para todo / everything stops at the bell
 	var beat := (n - floorf(n)) * BATCH
 	var got := smoothstep(0.98, 1.16, beat)
 	return [int(n) % 3, 1.0 - 0.72 * maxf(0.0, floorf(beat) - 2.0) / (BATCH - 2), _key(beat, [[0.0, 0.0], [1.0, 1.0], [1.95, 0.0], [9.0, 0.0]]), got]
